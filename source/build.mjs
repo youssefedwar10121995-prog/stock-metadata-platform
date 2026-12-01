@@ -121,5 +121,5 @@ if(!cfg.site)gaps.push('siteUrl empty: no sitemap.xml.');
 if(!cfg.counter)gaps.push('counterUrl empty: the daily counter runs per device only (no central counter).');
 if(cfg.pub&&!cfg.verify)gaps.push('No verificationMeta set (only needed if AdSense asks for the meta-tag method).');
 if(TEST_ADS||E.TEST_PACE)gaps.unshift('THIS IS A TEST BUILD. Do not publish it.');
-fs.writeFileSync(path.join(OUT,'BUILD-INFO.json'),JSON.stringify({version:'15.2',test:!!(TEST_ADS||E.TEST_PACE),adsEnabled:adsOn,autoAds:cfg.auto&&adsOn,counter:!!cfg.counter,dailyLimit:cfg.limit,gaps},null,1));
+fs.writeFileSync(path.join(OUT,'BUILD-INFO.json'),JSON.stringify({version:'15.3',test:!!(TEST_ADS||E.TEST_PACE),adsEnabled:adsOn,autoAds:cfg.auto&&adsOn,counter:!!cfg.counter,dailyLimit:cfg.limit,gaps},null,1));
 console.log('release check:\n - '+gaps.join('\n - '));

@@ -297,7 +297,7 @@ function promptMain(){
   "Step 1: pick image_type from the allowed list. List visible_elements: 30 to 45 short items you clearly see: main subject, every secondary object, for people the visible body parts, hair, clothing, pose and expression, setting, colours, light, time of day, weather, camera angle, composition. Be exhaustive here, because keywords are checked against this list. Put abstract ideas the image clearly shows in concepts (max 6, only if obvious, e.g. teamwork only when people are visibly working together).\n"+
   "Step 2: title: a commercial search-engine title, 5 to 12 words and at most 70 characters, plain words, no commas, no colons, no quotes, no brand names. Start with the main subject, then the most searchable specifics (action, setting, key detail). It must be a natural phrase, not a keyword list. Example: Golden retriever puppy running on green grass in sunny park.\n"+
   "Step 3: description: ONE natural, factual English sentence, 100 to "+Math.min(prefs.descMax,PLATFORM.descMax+50)+" characters, never more than "+prefs.descMax+". Main subject first, then key visible elements, and place only if clearly identifiable (landmark or sign). No hype, no brand names, no people names, nothing that is not visible. Do not repeat the title word for word.\n"+
-  "Step 4: keywords: return 90 unique English keywords or short phrases (max 3 words), most important first. Every keyword must be something visible, or a colour/light/composition/mood term that is truly true for this image, or one of your concepts. Order: main subject, secondary objects, specific details, setting, colours, light, camera angle and composition, mood, style, then clearly supported concepts and buyer search terms. Do not include the same idea twice (no singular and plural twins, no reordered phrases). Forbidden: brand names, logos, people names, race or nationality of people, age in years, vague filler (photo, image, stock, hd, beautiful, nice, creative, concept, design, background alone), and anything that is not in the image.\n"+
+  "Step 4: keywords: return 90 unique English keywords or short phrases (max 3 words), most important first. Every keyword must be something visible, or a colour/light/composition term that is truly visible in this image, or one of your concepts. Do NOT list mood or abstract words (calm, elegance, confidence, wellness, skincare, health, chic, serene, simplicity), and do not list body parts one by one: at most 3 body-part words and only when they are the subject. Use only ONE background word, ONE hair-type word, ONE hair-colour word. Order: main subject, secondary objects, specific details, setting, colours, light, camera angle and composition, then clearly supported concepts and buyer search terms. Do not include the same idea twice (no singular and plural twins, no reordered phrases). Forbidden: brand names, logos, people names, race or nationality of people, age in years, vague filler (photo, image, stock, hd, beautiful, nice, creative, concept, design, background alone), and anything that is not in the image.\n"+
   "Step 5: category: the single best "+PLATFORM.name+" category.\n"+
   "Adapt to the image type. Guidance per type: "+TYPE_HINTS+"\nIf the image is unclear, describe only what you are sure of. Never invent places, people, activities or objects.";
 }
@@ -413,6 +413,24 @@ function limitTitle(t0,max){
   var c=t0.slice(0,max),p=c.lastIndexOf(" ");if(p>max*0.5)c=c.slice(0,p);
   return c.replace(/[\s,;:\-&]+$/,"").replace(/\b(and|with|of|in|on|at|for|the|a|an|to)$/i,"").replace(/[\s,;:\-]+$/,"");
 }
+/* v15.3 final polish: no mood/abstract guesses, no body-part filler, one word per synonym family. */
+var ABSTRACT=/^(serenity|serene|elegance|elegant|confidence|confident|simplicity|calm|calmness|wellness|skincare|skin care|health|healthy|youthful|chic|cheerful|relaxed|relaxation|peaceful|tranquil|tranquility|freshness|fresh|glowing|dewy|smooth|clean|simple|minimal|bright|neutral|stylish|sophisticated|luxury|glamour|glamorous|beauty|natural|happy|joy|joyful|lifestyle|wellbeing|well-being|vibe|mood|attractive|gorgeous|sensual|seductive|intimate|sexy)$/;
+var ABSTRACT_PH=/\b(glowing|dewy|smooth|clear|fresh|healthy|flawless|perfect|soft)\s+(skin|face|complexion)\b|\b(dark|light|fair|pale|brown|black|white|olive|tan)\s+skin\b|\bskin\s*(tone|colou?r)\b/;
+var BODYPART=/^(skin|shoulder|shoulders|arm|arms|leg|legs|foot|feet|torso|thigh|thighs|finger|fingers|nose|lips|lip|hand|hands|waist|hips|hip|neck|ear|ears|eye|eyes|collarbone|body|head|teeth|mouth|chin|cheek|cheeks|forehead|eyebrow|eyebrows|chest|back|stomach|belly|abdomen|knees|knee|ankles|ankle|wrist|wrists)$/;
+var BODY_ALWAYS=/^(skin|body|torso|thigh|thighs|hips|hip|waist|stomach|belly|abdomen|chest|fingers|finger|back)$/;
+var FILLER=/^(wear|wearing|look|looks|styling|body|apparel|attire|outfit style|person look)$/;
+var SENSITIVE_WEAR=/\b(lingerie|underwear|bikini|swimwear|swimsuit|bra|bra and|underwear|panties|nude|topless|undressed)\b/i;
+function grpKey(w){
+  if(/\bbackground$/.test(w)&&!/^(blurred|blurry|bokeh|out of focus|defocused|gradient|textured)\b/.test(w))return "bg";
+  if(/\b(hair|hairstyle|afro|curls|curly|braids|braid|ponytail|bun)\b/.test(w)){
+    if(/\b(curly|afro|wavy|straight|textured|curls|natural|hairstyle|texture|braids|braid)\b/.test(w))return "hairtype";
+    if(/\b(black|dark|brown|blonde|blond|red|gray|grey|white|silver|auburn)\b/.test(w))return "haircolor";
+    if(/\b(short|long|medium|shoulder|cropped|bob|bald)\b/.test(w))return "hairlen";
+    return "hairtype";
+  }
+  if(w==="afro"||w==="curly")return "hairtype";
+  return "";
+}
 function reviewLocal(o){
   var flags=[],desc=trimDesc(scrubText(cleanText(o.description)),prefs.descMax),kwIn=Array.isArray(o.keywords)?o.keywords:String(o.keywords||"").split(",");
   if(BRANDS.test(desc))flags.push("brand");
@@ -424,13 +442,16 @@ function reviewLocal(o){
   var useEv=evSrc.length>=3;
   var ev=[];evSrc.concat([title,desc,String(o.category||"").replace(/\//g," ")]).forEach(function(x){evTok(x).forEach(function(t0){ev.push(t0)})});
   var ppl=/^people/.test(String(o.image_type||""))||ev.some(function(t0){return PPL_EV.test(t0)});
-  var seenSyn={},seen={},seenStem={},seenSort={},kw=[],dg={in:kwIn.length,len:0,generic:0,brand:0,sens:0,unsup:0,dup:0,unsupSample:[],sensSample:[],useEv:useEv,evN:evSrc.length,ppl:ppl};
+  var seenGrp={},bodyN=0,wearSens=SENSITIVE_WEAR.test(title+" "+desc+" "+kwIn.join(" ")),seenSyn={},seen={},seenStem={},seenSort={},kw=[],dg={in:kwIn.length,abs:0,body:0,grp:0,len:0,generic:0,brand:0,sens:0,unsup:0,dup:0,unsupSample:[],sensSample:[],useEv:useEv,evN:evSrc.length,ppl:ppl};
   kwIn.forEach(function(x){
     var w=cleanText(x).toLowerCase().replace(/^[\s"'.,;:!?()\-]+|[\s"'.,;:!?()\-]+$/g,"");
     if(!w||w.length<2||w.length>40||w.split(" ").length>3){dg.len++;return}
     if(GENERIC.test(w)){dg.generic++;return}
     if(BRANDS.test(w)){dg.brand++;return}
     if(isSensitive(w)){dg.sens++;if(dg.sensSample.length<8)dg.sensSample.push(w);return}
+    if(ABSTRACT.test(w)||ABSTRACT_PH.test(w)||FILLER.test(w)){dg.abs++;return}
+    if(BODYPART.test(w)){if(BODY_ALWAYS.test(w)||wearSens||bodyN>=3){dg.body++;return}bodyN++}
+    var gk=grpKey(w);if(gk){if(seenGrp[gk]){dg.grp++;return}seenGrp[gk]=1}
     if(useEv&&!evSupported(w,ev,ppl)){dg.unsup++;if(dg.unsupSample.length<25)dg.unsupSample.push(w);return}
     var st=w.split(" ").map(stem).join(" "),so=st.split(" ").sort().join(" ");
     var sk=synKey(w);
@@ -438,6 +459,7 @@ function reviewLocal(o){
     if(sk)seenSyn[sk]=1;
     seen[w]=1;seenStem[st]=1;seenSort[so]=1;kw.push(w);
   });
+  if(kw.some(function(k){return /\b(woman|man|girl|boy|child|baby|toddler)\b/.test(k)}))kw=kw.filter(function(k){return k!=="person"&&k!=="people"});
   dg.kept=Math.min(kw.length,PLATFORM.kwMax);kw=kw.slice(0,PLATFORM.kwMax);
   var cat=SS_CATS.filter(function(c){return c.toLowerCase()===String(o.category||"").toLowerCase()})[0]||"Miscellaneous";
   var type=TYPES.indexOf(o.image_type)>=0?o.image_type:"other";
