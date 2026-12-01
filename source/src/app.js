@@ -122,6 +122,7 @@ function applyLang(){
   fillSelect($("sLang"),LANGS.map(function(x){return [x[0],x[1]]}),lang);
   $("netdot").title=navigator.onLine?t("net_on"):t("net_off");
   Array.prototype.forEach.call(document.querySelectorAll("#foot a[data-pg]"),function(a){a.href=a.getAttribute("data-pg")+"?lang="+lang});
+  if($("dailyNote"))$("dailyNote").textContent=t("daily_note",{l:DAILY_LIMIT});
   var lb=$("bLang");if(lb){lb.title=t("choose_lang");lb.setAttribute("aria-label",t("choose_lang"))}
   if(window.SMAds)window.SMAds.relabel();
   renderAll();

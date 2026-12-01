@@ -28,6 +28,12 @@ const res=[];const T=(n,ok,info)=>{res.push([n,!!ok]);console.log((ok?'PASS ':'F
    const o=JSON.parse(r);if(o.l!==l||o.d!==(l==='ar'?'rtl':'ltr')||o.e.length||!o.h||o.ov)bad.push(l+':'+r)}
   T('12 languages: lang/dir set, no raw keys shown, no overflow',bad.length===0,bad.join(' || '));
   const missing=await ev(`(()=>{const en=Object.keys(LOCALES.en),out=[];for(const l in LOCALES){const m=en.filter(k=>!LOCALES[l][k]);if(m.length)out.push(l+':'+m.slice(0,5))}return out.join(' ; ')})()`);
+  let ph=[];
+  for(const tab of ['nHome','nResults','nSettings']){await ev(`document.getElementById('${tab}').click();1`);
+   for(const l of LANGS){await ev(`setLang('${l}');1`);await sleep(60);const m=await ev(`(document.body.innerText.match(/\\{\\w+\\}/g)||[]).join()`);if(m)ph.push(tab+'/'+l+':'+m)}}
+  await ev(`setLang('en');document.getElementById('nHome').click();1`);
+  T('no unreplaced {placeholders} on 3 tabs x 12 languages',ph.length===0,ph.slice(0,4).join(' | '));
+  T('globe button is an SVG (no emoji glyph)',(await ev(`!!document.querySelector('#bLang svg')&&document.getElementById('bLang').textContent.trim()===''`))===true);
   T('all locale keys complete in all 12 languages',missing==='',missing);
   const lw=await ev(`(()=>{const o=[];for(const l in LOCALES)if(Object.keys(LOCALES[l]).some(k=>/^(gate_|lic_|pro_|buy)/.test(k)))o.push(l);return o.join()})()`);
   T('no gate/licence/buy locale keys',lw==='',lw);
@@ -85,8 +91,8 @@ const res=[];const T=(n,ok,info)=>{res.push([n,!!ok]);console.log((ok?'PASS ':'F
   // pages
   const PAGES=['about','contact','privacy','terms','how-to-use','help'];let pb=[];
   for(const p of PAGES)for(const l of LANGS){await send('Page.navigate',{url:`http://localhost:8131/${p}.html?lang=${l}`});await sleep(250);
-   const r=JSON.parse(await ev(`JSON.stringify({v:Array.from(document.querySelectorAll('section[data-l]')).filter(s=>!s.hidden).map(s=>s.dataset.l),h1:(document.querySelector('section:not([hidden]) h1')||{}).textContent,len:(document.querySelector('section:not([hidden])')||{innerText:''}).innerText.length,dir:document.documentElement.dir,ov:document.documentElement.scrollWidth>390})`));
-   if(r.v.length!==1||r.v[0]!==l||!r.h1||r.len<(p==='contact'?60:150)||r.dir!==(l==='ar'?'rtl':'ltr')||r.ov)pb.push(p+'/'+l+JSON.stringify(r))}
+   const r=JSON.parse(await ev(`JSON.stringify({ph:(document.body.innerText.match(/\\{\\w+\\}/g)||[]).length,v:Array.from(document.querySelectorAll('section[data-l]')).filter(s=>!s.hidden).map(s=>s.dataset.l),h1:(document.querySelector('section:not([hidden]) h1')||{}).textContent,len:(document.querySelector('section:not([hidden])')||{innerText:''}).innerText.length,dir:document.documentElement.dir,ov:document.documentElement.scrollWidth>390})`));
+   if(r.ph||r.v.length!==1||r.v[0]!==l||!r.h1||r.len<(p==='contact'?60:150)||r.dir!==(l==='ar'?'rtl':'ltr')||r.ov)pb.push(p+'/'+l+JSON.stringify(r))}
   T('6 pages x 12 languages: one visible language section, text present, RTL for ar, no overflow',pb.length===0,pb.slice(0,3).join(' || '));
   await send('Page.navigate',{url:'http://localhost:8131/privacy.html?lang=en'});await sleep(400);
   const pv=await ev(`document.body.innerText`);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lsaSdsomjV13NJfj5rizokz4KXkb+Lre/NCgjGdipCE=' 'sha256-HWCriWTUJQ2Ok5De+xzVLQRCjIuCQVGxAinYCE1dqQE='; style-src 'sha256-MXcwicOBCDBF//wqaasfFC8z8lblboc19pZ/FxTiH48='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lsaSdsomjV13NJfj5rizokz4KXkb+Lre/NCgjGdipCE=' 'sha256-qvtrYDIckfIQz7CoF4IgbXWJ4Kf8y4Ey+Pvt1ULYloc='; style-src 'sha256-MXcwicOBCDBF//wqaasfFC8z8lblboc19pZ/FxTiH48='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -95,7 +95,7 @@ nav button[aria-current=true]{color:var(--pri);font-weight:700;box-shadow:inset 
 </style>
 </head>
 <body>
-<header><h1 id="appTitle"></h1><button type="button" id="bLang" class="sm" aria-label="Language">&#127760;</button><span id="netdot" title=""></span></header>
+<header><h1 id="appTitle"></h1><button type="button" id="bLang" class="sm" aria-label="Language"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></button><span id="netdot" title=""></span></header>
 <main>
 <div id="banner"></div>
 
@@ -373,6 +373,7 @@ function applyLang(){
   fillSelect($("sLang"),LANGS.map(function(x){return [x[0],x[1]]}),lang);
   $("netdot").title=navigator.onLine?t("net_on"):t("net_off");
   Array.prototype.forEach.call(document.querySelectorAll("#foot a[data-pg]"),function(a){a.href=a.getAttribute("data-pg")+"?lang="+lang});
+  if($("dailyNote"))$("dailyNote").textContent=t("daily_note",{l:DAILY_LIMIT});
   var lb=$("bLang");if(lb){lb.title=t("choose_lang");lb.setAttribute("aria-label",t("choose_lang"))}
   if(window.SMAds)window.SMAds.relabel();
   renderAll();
