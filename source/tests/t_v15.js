@@ -93,6 +93,15 @@ const res=[];const T=(n,ok,info)=>{res.push([n,!!ok]);console.log((ok?'PASS ':'F
   for(const p of PAGES)for(const l of LANGS){await send('Page.navigate',{url:`http://localhost:8131/${p}.html?lang=${l}`});await sleep(250);
    const r=JSON.parse(await ev(`JSON.stringify({ph:(document.body.innerText.match(/\\{\\w+\\}/g)||[]).length,v:Array.from(document.querySelectorAll('section[data-l]')).filter(s=>!s.hidden).map(s=>s.dataset.l),h1:(document.querySelector('section:not([hidden]) h1')||{}).textContent,len:(document.querySelector('section:not([hidden])')||{innerText:''}).innerText.length,dir:document.documentElement.dir,ov:document.documentElement.scrollWidth>390})`));
    if(r.ph||r.v.length!==1||r.v[0]!==l||!r.h1||r.len<(p==='contact'?60:150)||r.dir!==(l==='ar'?'rtl':'ltr')||r.ov)pb.push(p+'/'+l+JSON.stringify(r))}
+  let csp=b.logs.filter(l=>/Content Security Policy/i.test(l));
+  for(const p of PAGES){await send('Page.navigate',{url:`http://localhost:8131/${p}.html`});await sleep(300)}
+  csp=b.logs.filter(l=>/Content Security Policy|violates/i.test(l));
+  T('no CSP violations on app or any page',csp.length===0,csp.slice(0,2).join('|'));
+  await send('Page.navigate',{url:'http://localhost:8131/contact.html'});await sleep(400);
+  T('static pages are styled (app font/colors applied)',(await ev(`getComputedStyle(document.body).backgroundColor!=='rgba(0, 0, 0, 0)'&&getComputedStyle(document.body).fontFamily.indexOf('Times')<0`))===true,await ev(`getComputedStyle(document.body).fontFamily`));
+  await send('Page.navigate',{url:'http://localhost:8131/'});await sleep(800);
+  await ev(`window.scrollTo(0,document.body.scrollHeight);1`);await sleep(200);
+  T('app footer links not hidden behind the bottom nav',(await ev(`(()=>{const a=Array.from(document.querySelectorAll('#foot a')).filter(x=>x.offsetParent);const l=a[a.length-1].getBoundingClientRect(),n=document.querySelector('nav').getBoundingClientRect();return l.bottom<=n.top+1})()`))===true);
   T('6 pages x 12 languages: one visible language section, text present, RTL for ar, no overflow',pb.length===0,pb.slice(0,3).join(' || '));
   await send('Page.navigate',{url:'http://localhost:8131/privacy.html?lang=en'});await sleep(400);
   const pv=await ev(`document.body.innerText`);

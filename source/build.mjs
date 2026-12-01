@@ -35,8 +35,8 @@ if(errs.length){console.error('SETTINGS ERRORS:\n - '+errs.join('\n - '));proces
 const adsOn=!!cfg.pub;
 const GAD={script:'https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.google.com https://*.doubleclick.net https://*.adtrafficquality.google https://www.googletagservices.com https://partner.googleadservices.com',
  frame:'https://*.googlesyndication.com https://*.google.com https://*.doubleclick.net https://*.adtrafficquality.google',img:'https:',connect:'https://*.google.com https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google'};
-function csp({scripts,self,connect=[],ads}){
-  const a=[`default-src 'none'`,`script-src ${scripts.map(sha).join(' ')}${ads?' '+GAD.script:''}`,(ads?"style-src 'unsafe-inline'":`style-src ${sha(css)}`),
+function csp({scripts,self,connect=[],ads,styleCss=css}){
+  const a=[`default-src 'none'`,`script-src ${scripts.map(sha).join(' ')}${ads?' '+GAD.script:''}`,(ads?"style-src 'unsafe-inline'":`style-src ${sha(styleCss)}`),
    `img-src data: blob: 'self'${ads?' '+GAD.img:''}`,`connect-src ${connect.join(' ')}${ads?' '+GAD.connect:''}`.trim(),`manifest-src 'self'`,`worker-src 'self' blob:`,`base-uri 'none'`,`form-action 'none'`];
   if(ads)a.push(`frame-src ${GAD.frame}`);
   return a.join('; ');
@@ -57,7 +57,7 @@ const FILES={about:'about.html',contact:'contact.html',privacy:'privacy.html',te
 const today=new Date().toISOString().slice(0,10);
 const L=PG.labels;
 const pageCss=css+`
-body.pg{max-width:760px;margin:0 auto;padding:12px 16px 40px}.pg header{position:static;margin:0 -16px 12px}.pg h2{font-size:18px;margin:22px 0 6px}.pg p,.pg li{line-height:1.65}.pg section[hidden]{display:none}.pg .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0 14px}.pg .tools select{min-height:44px}.pg a{color:var(--pri)}#foot{margin-top:30px}.pg .contactbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}`;
+body.pg h1,body.pg main{overflow-wrap:anywhere}body.pg main{padding:0}body.pg header h1{font-size:18px;margin:0;flex:1}body.pg{max-width:760px;margin:0 auto;padding:12px 16px 40px}.pg header{position:static;margin:0 -16px 12px}.pg h2{font-size:18px;margin:22px 0 6px}.pg p,.pg li{line-height:1.65}.pg section[hidden]{display:none}.pg .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0 14px}.pg .tools select{min-height:44px}.pg a{color:var(--pri)}#foot{margin-top:30px}.pg .contactbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}`;
 const pageJs=`(function(){var L=${JSON.stringify(langs)},R={ar:1},d="en";try{var q=new URLSearchParams(location.search).get("lang");var p=JSON.parse(localStorage.getItem("sm_prefs")||"{}");d=(q&&L.indexOf(q)>=0)?q:(p.lang&&L.indexOf(p.lang)>=0?p.lang:"en");if(q&&L.indexOf(q)>=0)localStorage.setItem("sm_prefs",JSON.stringify({lang:q,theme:p.theme||"auto"}))}catch(e){}
 function set(l){document.documentElement.lang=l;document.documentElement.dir=R[l]?"rtl":"ltr";Array.prototype.forEach.call(document.querySelectorAll("section[data-l]"),function(s){s.hidden=s.getAttribute("data-l")!==l});Array.prototype.forEach.call(document.querySelectorAll("[data-t]"),function(e){var m=JSON.parse(e.getAttribute("data-t"));e.textContent=m[l]||m.en});Array.prototype.forEach.call(document.querySelectorAll("a[data-pg]"),function(a){a.href=a.getAttribute("data-pg")+"?lang="+l});var s=document.getElementById("pl");if(s)s.value=l;var T=window.SM_L||{};document.title=(T.title&&T.title[l])||document.title;window.__lang=l;if(window.SMAds)window.SMAds.fill()}
 window.SM_TXT=function(k){var m=(window.SM_C||{})[k];return m?(m[window.__lang]||m.en):k};
@@ -86,12 +86,12 @@ function pageHtml(key){
   const lab=JSON.stringify(Object.fromEntries(langs.map((l,i)=>[l,L.lang[i]]))).replace(/"/g,'&quot;');
   return `<!DOCTYPE html>
 <html lang="en" dir="ltr" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="${esc(csp({scripts,connect:[],ads:adsOn}))}">
+<meta http-equiv="Content-Security-Policy" content="${esc(csp({scripts,connect:[],ads:adsOn,styleCss:pageCss}))}">
 <meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">
 ${metas()}<link rel="icon" href="icons/icon-192.png"><title>${esc(titles.en)}</title><style>${pageCss}</style></head>
-<body class="pg"><header><h1 style="font-size:18px;margin:0;flex:1">Stock Metadata</h1></header>
+<body class="pg"><header><h1>Stock Metadata</h1></header>
 <div class="tools"><a href="index.html" data-pg="index.html" data-t="${back}">${esc(L.back[0])}</a><label><span data-t="${lab}">${esc(L.lang[0])}</span> <select id="pl">${opts}</select></label></div>
-<main style="padding:0">${secs.join('\n')}</main>
+<main>${secs.join('\n')}</main>
 <footer id="foot">${foot} <a href="#" id="fAds" hidden data-t='${esc(JSON.stringify(tmap('consent_manage'))).replace(/'/g,'&#39;')}'>${esc(loc.en.consent_manage)}</a></footer>
 <script>${inl1}</script>
 <script>${adsSrc}</script>
