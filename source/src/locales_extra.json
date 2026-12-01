@@ -461,6 +461,48 @@
   "ja": "カウンターサービスに接続できないため、この端末での上限を使用しています。",
   "ko": "카운터 서비스에 연결할 수 없어 이 기기의 한도를 사용합니다."
  },
+ "btn_diag": {
+  "en": "Download diagnostics",
+  "ar": "تنزيل سجل التشخيص",
+  "fr": "Télécharger le diagnostic",
+  "es": "Descargar diagnóstico",
+  "de": "Diagnose herunterladen",
+  "it": "Scarica diagnostica",
+  "pt": "Baixar diagnóstico",
+  "ru": "Скачать диагностику",
+  "tr": "Tanılamayı indir",
+  "zh": "下载诊断日志",
+  "ja": "診断ログをダウンロード",
+  "ko": "진단 로그 다운로드"
+ },
+ "kw_reason": {
+  "en": "Of {r} candidates: {u} not visible in the photo, {s} brand or sensitive, {g} generic or too long, {d} duplicates.",
+  "ar": "من {r} كلمة مرشحة: {u} غير ظاهرة في الصورة، {s} علامات تجارية أو حساسة، {g} عامة أو طويلة، {d} مكررة.",
+  "fr": "Sur {r} candidats : {u} non visibles, {s} marques ou sensibles, {g} génériques ou trop longs, {d} doublons.",
+  "es": "De {r} candidatas: {u} no visibles, {s} marcas o sensibles, {g} genéricas o largas, {d} duplicadas.",
+  "de": "Von {r} Kandidaten: {u} nicht sichtbar, {s} Marken oder sensibel, {g} allgemein oder zu lang, {d} doppelt.",
+  "it": "Su {r} candidate: {u} non visibili, {s} marchi o sensibili, {g} generiche o troppo lunghe, {d} duplicate.",
+  "pt": "De {r} candidatas: {u} não visíveis, {s} marcas ou sensíveis, {g} genéricas ou longas, {d} duplicadas.",
+  "ru": "Из {r} кандидатов: {u} не видны на фото, {s} бренды или чувствительные, {g} общие или длинные, {d} дубли.",
+  "tr": "{r} adaydan: {u} fotoğrafta görünmüyor, {s} marka veya hassas, {g} genel veya uzun, {d} tekrar.",
+  "zh": "{r} 个候选词中：{u} 个画面中不可见，{s} 个品牌或敏感词，{g} 个过于笼统或过长，{d} 个重复。",
+  "ja": "候補 {r} 件中：画像に写っていない {u} 件、ブランド・センシティブ {s} 件、一般的または長い {g} 件、重複 {d} 件。",
+  "ko": "후보 {r}개 중: 사진에 보이지 않음 {u}, 브랜드·민감 {s}, 일반적이거나 긺 {g}, 중복 {d}."
+ },
+ "prob_kw": {
+  "en": "Fewer than 50 keywords",
+  "ar": "أقل من 50 كلمة مفتاحية",
+  "fr": "Moins de 50 mots-clés",
+  "es": "Menos de 50 palabras clave",
+  "de": "Weniger als 50 Schlagwörter",
+  "it": "Meno di 50 parole chiave",
+  "pt": "Menos de 50 palavras-chave",
+  "ru": "Меньше 50 ключевых слов",
+  "tr": "50'den az anahtar kelime",
+  "zh": "少于 50 个关键词",
+  "ja": "キーワードが 50 未満",
+  "ko": "키워드 50개 미만"
+ },
  "ag_long_names": {
   "en": "Warning: {n} file name(s) are longer than 30 characters, the Adobe Stock limit for the Filename column. Adobe may reject those rows. Rename those files before uploading.",
   "ar": "تنبيه: {n} اسم ملف أطول من 30 حرفًا، وهو حد Adobe Stock لعمود اسم الملف. قد ترفض Adobe هذه الصفوف. غيّر أسماء هذه الملفات قبل الرفع.",
