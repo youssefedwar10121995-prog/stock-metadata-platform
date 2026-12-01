@@ -28,3 +28,9 @@ A real Android phone, real Gemini output, real AdSense, a deployed Worker. Only 
 
 ## Test result
 release 38/38, ads 11/11, new data-quality suite 29/29 (tests/t_quality.js), worker suite re-run.
+
+# v15.1 round 2: request count and exactly 50 keywords
+Cause of 5.3 requests per image (from the code): (1) main call; (2) a full second regeneration call whenever the first result had too few keywords or a short description; (3) up to 4 top-up rounds; (4) the optional AI review pass (off by default); (5) every 429 attempt counted as a request.
+Fix: one main request per image asks for 70 candidate keywords plus 12-30 visible elements. Local code filters, dedupes and ranks them. Regeneration was removed. At most ONE targeted retry runs, only when fewer than 50 valid keywords remain after local filtering; it asks for extra visible elements and keywords. If still under 50, the image is marked failed (few_keywords) and is never padded; "Retry failed" can run it again. Rate limits: wait for Google's retryDelay or an exponential backoff (5s, 10s... max 60s), pace per key grows after a 429, same call is retried (not regenerated). Default pace per key is 2500 ms.
+Stored keys, results and projects use the same IndexedDB name and version; no migration or deletion code was added.
+Test (mock Gemini only, tests/t_r15.js): 15 distinct images, 6 simulated 429s, 12 images with enough visible items, 2 needing one targeted retry, 1 with too few real keywords.

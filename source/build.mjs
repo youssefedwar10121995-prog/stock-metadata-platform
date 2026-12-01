@@ -47,7 +47,7 @@ fs.rmSync(OUT,{recursive:true,force:true});fs.mkdirSync(OUT,{recursive:true});
 // ---------- app ----------
 let js=fs.readFileSync('src/app.js','utf8').replace('/*LOCALES*/{}',()=>JSON.stringify(loc))
  .replace('"/*COUNTER*/"',()=>JSON.stringify(cfg.counter)).replace('/*DAILYLIMIT*/2000',String(cfg.limit))
- .replace('var PACE_MS=1800,PACE_MIN=900',E.TEST_PACE?'var PACE_MS=100,PACE_MIN=100':'var PACE_MS=1800,PACE_MIN=900');
+ .replace('var PACE_MS=2500,PACE_MIN=900,PACE_MAX=20000,KEY_INFLIGHT=3,BACKOFF_MS=5000',E.TEST_PACE?'var PACE_MS=100,PACE_MIN=100,PACE_MAX=20000,KEY_INFLIGHT=3,BACKOFF_MS=300':'var PACE_MS=2500,PACE_MIN=900,PACE_MAX=20000,KEY_INFLIGHT=3,BACKOFF_MS=5000');
 const connectApp=['https://generativelanguage.googleapis.com'];if(cfg.counter){try{connectApp.push(new URL(cfg.counter).origin)}catch(e){}}
 let t=fs.readFileSync('src/template.html','utf8').replace('__CSP__',csp({scripts:[adsSrc,js],connect:connectApp,ads:adsOn})).replace('__METAS__',()=>metas().trim())
  .replace('/*CSS*/',()=>css).replace('/*ADSJS*/',()=>adsSrc).replace('/*JS*/',()=>js);

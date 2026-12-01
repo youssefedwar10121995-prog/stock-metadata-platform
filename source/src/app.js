@@ -6,7 +6,7 @@ var COUNTER_URL="/*COUNTER*/";   // Cloudflare Worker counter URL, empty = not c
 var DAILY_LIMIT=/*DAILYLIMIT*/2000;   // free photos per day per visitor (platform fair-use limit, not a Google quota)
 var LANGS=[["ar","العربية","rtl"],["en","English","ltr"],["fr","Français","ltr"],["es","Español","ltr"],["de","Deutsch","ltr"],["it","Italiano","ltr"],["pt","Português","ltr"],["ru","Русский","ltr"],["tr","Türkçe","ltr"],["zh","简体中文","ltr"],["ja","日本語","ltr"],["ko","한국어","ltr"]];
 var API="https://generativelanguage.googleapis.com/v1beta/";
-var PACE_MS=1800,PACE_MIN=900,PACE_MAX=20000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=70000,STALL_MS=90000,MAX_WORKERS=16,PREP_SLOTS=3;   // tuning (tests may shrink the times)
+var PACE_MS=2500,PACE_MIN=900,PACE_MAX=20000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=70000,STALL_MS=90000,MAX_WORKERS=16,PREP_SLOTS=3;   // tuning (tests may shrink the times)
 var $=function(i){return document.getElementById(i)};
 
 /* ================= Platforms (add new stock sites here) ================= */
@@ -281,7 +281,7 @@ function pickModels(names){
   var s=function(a,b){return ver(b)-ver(a)};lite.sort(s);fl.sort(s);
   return lite.concat(fl);
 }
-var KW_TARGET=50,KW_SCHEMA={type:"OBJECT",properties:{keywords:{type:"ARRAY",items:{type:"STRING"}}},required:["keywords"]};
+var KW_TARGET=50,TOPUP_MAX=1,KW_SCHEMA={type:"OBJECT",properties:{visible_elements:{type:"ARRAY",items:{type:"STRING"}},keywords:{type:"ARRAY",items:{type:"STRING"}}},required:["keywords"]};
 var SCHEMA={type:"OBJECT",properties:{
   image_type:{type:"STRING",enum:TYPES},
   visible_elements:{type:"ARRAY",items:{type:"STRING"}},
@@ -674,14 +674,14 @@ function alias(ex,file){
   return Promise.resolve();
 }
 function promptMore(r,n){
-  return "You are a stock-photo keyword editor for "+PLATFORM.name+". Look at the image carefully. Title: "+r.title+"\nDescription: "+r.description+"\nThings already confirmed as visible: "+JSON.stringify((r.evid||[]).slice(0,40))+"\nKeywords already chosen (do not repeat them, no plural or singular twins, no reordered phrases): "+JSON.stringify(r.keywords)+"\nReturn JSON with exactly "+n+" MORE unique English keywords or short phrases (max 3 words). EVIDENCE RULE: each one must be something you can see in this image, or a colour, light, composition, camera-view or mood term that is truly true here. Look again for small visible details, textures, materials, background items, colours and light. Most important first. Forbidden: brand names, people names, race, ethnicity, nationality, religion, age in years, health, personality, vague filler (photo, image, stock, hd, beautiful, creative, concept), and anything not in the image. If you cannot find more real ones, return fewer.";
+  return "You are a stock-photo keyword editor for "+PLATFORM.name+". Look at the image carefully. Title: "+r.title+"\nDescription: "+r.description+"\nThings already confirmed as visible: "+JSON.stringify((r.evid||[]).slice(0,40))+"\nKeywords already chosen (do not repeat them, no plural or singular twins, no reordered phrases): "+JSON.stringify(r.keywords)+"\nReturn JSON with \"visible_elements\" (every additional item, detail, colour or texture you really see that is NOT in the confirmed list) and \"keywords\" (exactly "+n+" MORE unique English keywords or short phrases (max 3 words). EVIDENCE RULE: each one must be something you can see in this image, or a colour, light, composition, camera-view or mood term that is truly true here. Look again for small visible details, textures, materials, background items, colours and light. Most important first. Forbidden: brand names, people names, race, ethnicity, nationality, religion, age in years, health, personality, vague filler (photo, image, stock, hd, beautiful, creative, concept), and anything not in the image. If you cannot find more real ones, return fewer.";
 }
 function topUp(b64,r,round){
-  if(r.flags.indexOf("kw")>=0||r.keywords.length>=KW_TARGET||round>=4)return Promise.resolve(r);
+  if(r.keywords.length>=KW_TARGET||round>=TOPUP_MAX)return Promise.resolve(r);
   var need=PLATFORM.kwMax-r.keywords.length;
-  ctl.topups++;return callModel(b64,promptMore(r,need+10),KW_SCHEMA).then(function(j){
+  ctl.topups++;return callModel(b64,promptMore(r,need+15),KW_SCHEMA).then(function(j){
     var o=modelText(j),more=Array.isArray(o.keywords)?o.keywords:[];
-    var m=reviewLocal({image_type:r.imageType,title:r.title,description:r.description,category:r.category,evid:r.evid,keywords:r.keywords.concat(more)});
+    var ve=Array.isArray(o.visible_elements)?o.visible_elements.map(function(x){return String(x)}).slice(0,40):[];var m=reviewLocal({image_type:r.imageType,title:r.title,description:r.description,category:r.category,evid:(r.evid||[]).concat(ve),keywords:r.keywords.concat(more)});m.evid=(r.evid||[]).concat(ve);
     m.flags=r.flags.concat(m.flags.filter(function(f){return r.flags.indexOf(f)<0}));
     if(m.keywords.length<=r.keywords.length)return r;
     return topUp(b64,m,round+1);
@@ -691,11 +691,6 @@ function analyse(file,buf,hash,release){
   var b64,th={};
   return prepare(file,buf,th).then(function(x){b64=x;buf=null;if(release)release();return counterTake().then(function(ok){if(!ok)throw new Error("PLATFORM_LIMIT");return callModel(b64,promptMain())})},function(e){if(release)release();throw e}).then(function(j){
     var raw=modelText(j),r=reviewLocal(raw);
-    if(r.flags.indexOf("kw")>=0||r.flags.indexOf("desc")>=0){
-      return callModel(b64,promptMain()+"\nThe previous attempt returned too few valid keywords or a too short description. Be thorough but accurate.").then(function(j2){
-        var r2=reviewLocal(modelText(j2));return r2.keywords.length>=r.keywords.length?r2:r;
-      }).catch(function(e){if(e.message==="OFFLINE"||e.message==="QUOTA_ALL"||e.message==="stopped")throw e;return r});
-    }
     return r;
   }).then(function(r){
     return topUp(b64,r,0);
@@ -707,7 +702,7 @@ function analyse(file,buf,hash,release){
     }).catch(function(e){if(e.message==="OFFLINE"||e.message==="QUOTA_ALL"||e.message==="stopped")throw e;return r});
   }).then(function(r){
     b64=null;
-    if(r.flags.indexOf("kw")>=0||r.flags.indexOf("desc")>=0)throw new Error("few_keywords");
+    if(r.keywords.length<KW_TARGET||r.flags.indexOf("desc")>=0)throw new Error("few_keywords");
     var stub=items.get("p:"+file.name+"|"+file.size),old=items.get(nameIdx.get(file.name+"|"+file.size));
     var names=[file.name];
     if(stub){delItems([stub.hash])}
