@@ -490,18 +490,18 @@
   "ko": "후보 {r}개 중: 사진에 보이지 않음 {u}, 브랜드·민감 {s}, 일반적이거나 긺 {g}, 중복 {d}."
  },
  "prob_kw": {
-  "en": "Fewer than 50 keywords",
-  "ar": "أقل من 50 كلمة مفتاحية",
-  "fr": "Moins de 50 mots-clés",
-  "es": "Menos de 50 palabras clave",
-  "de": "Weniger als 50 Schlagwörter",
-  "it": "Meno di 50 parole chiave",
-  "pt": "Menos de 50 palavras-chave",
-  "ru": "Меньше 50 ключевых слов",
-  "tr": "50'den az anahtar kelime",
-  "zh": "少于 50 个关键词",
-  "ja": "キーワードが 50 未満",
-  "ko": "키워드 50개 미만"
+  "en": "Fewer than 7 accurate keywords",
+  "ar": "أقل من 7 كلمات دقيقة",
+  "fr": "Moins de 7 mots-clés précis",
+  "es": "Menos de 7 palabras clave precisas",
+  "de": "Weniger als 7 genaue Schlagwörter",
+  "it": "Meno di 7 parole chiave accurate",
+  "pt": "Menos de 7 palavras-chave precisas",
+  "ru": "Меньше 7 точных ключевых слов",
+  "tr": "7'den az doğru anahtar kelime",
+  "zh": "少于 7 个准确关键词",
+  "ja": "正確なキーワードが 7 未満",
+  "ko": "정확한 키워드 7개 미만"
  },
  "ag_long_names": {
   "en": "Warning: {n} file name(s) are longer than 30 characters, the Adobe Stock limit for the Filename column. Adobe may reject those rows. Rename those files before uploading.",

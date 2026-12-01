@@ -294,7 +294,7 @@ function promptMain(){
   return "You are a senior stock-photo metadata editor for "+PLATFORM.name+". Analyse the image and return JSON only.\n"+
   "EVIDENCE RULE (most important): only state what you can actually SEE in this image. Never guess, never assume. If unsure, leave it out.\n"+
   "PEOPLE RULE: for people describe only what is visible: number of people, age group (child, teenager, adult, senior), clothing, pose, action, expression, setting. NEVER state or guess race, ethnicity, nationality, religion, skin colour, sexual orientation, health, disability, wealth, job success, personality, name, or exact age.\n"+
-  "Step 1: pick image_type from the allowed list. List visible_elements: 12 to 30 short items you clearly see (main subject, every secondary object, setting, colours, light, time of day, weather, angle, composition, mood). Put abstract ideas the image clearly shows in concepts (max 6, only if obvious, e.g. teamwork only when people are visibly working together).\n"+
+  "Step 1: pick image_type from the allowed list. List visible_elements: 30 to 45 short items you clearly see: main subject, every secondary object, for people the visible body parts, hair, clothing, pose and expression, setting, colours, light, time of day, weather, camera angle, composition. Be exhaustive here, because keywords are checked against this list. Put abstract ideas the image clearly shows in concepts (max 6, only if obvious, e.g. teamwork only when people are visibly working together).\n"+
   "Step 2: title: a commercial search-engine title, 5 to 12 words and at most 70 characters, plain words, no commas, no colons, no quotes, no brand names. Start with the main subject, then the most searchable specifics (action, setting, key detail). It must be a natural phrase, not a keyword list. Example: Golden retriever puppy running on green grass in sunny park.\n"+
   "Step 3: description: ONE natural, factual English sentence, 100 to "+Math.min(prefs.descMax,PLATFORM.descMax+50)+" characters, never more than "+prefs.descMax+". Main subject first, then key visible elements, and place only if clearly identifiable (landmark or sign). No hype, no brand names, no people names, nothing that is not visible. Do not repeat the title word for word.\n"+
   "Step 4: keywords: return 70 unique English keywords or short phrases (max 3 words), most important first. Every keyword must be something visible, or a colour/light/composition/mood term that is truly true for this image, or one of your concepts. Order: main subject, secondary objects, specific details, setting, colours, light, camera angle and composition, mood, style, then clearly supported concepts and buyer search terms. Do not include the same idea twice (no singular and plural twins, no reordered phrases). Forbidden: brand names, logos, people names, race or nationality of people, age in years, vague filler (photo, image, stock, hd, beautiful, nice, creative, concept, design, background alone), and anything that is not in the image.\n"+
@@ -376,6 +376,12 @@ function isSensitive(w){return SENS_NAT.test(w)||SENS_BARE.test(w)}
 var EV_STOP=/^(a|an|the|of|in|on|at|and|with|for|to|by|from|over|under|into|near|its|is|are)$/;
 var EV_LEX="red orange yellow green blue purple pink brown black white gray grey golden gold silver beige turquoise teal cyan magenta violet maroon navy colorful colourful colors colours color colour pastel bright dark light lighting lit warm cool soft hard natural artificial shadow shadows silhouette backlit bokeh blur blurred blurry sharp focus shallow depth field macro close closeup up top aerial overhead flat lay wide angle low high view panoramic panorama horizontal vertical square symmetrical symmetry centered minimal minimalist minimalism simple empty plain copy space copyspace background isolated cutout nobody no people outdoors outdoor indoors indoor daytime texture textured pattern patterned detail details composition horizon reflection reflections contrast vibrant vivid muted monochrome black-and-white sepia calm peaceful serene tranquil quiet relaxed relaxing cozy cosy happy joyful cheerful fun playful romantic dramatic moody mysterious energetic dynamic elegant luxury clean fresh cold hot sunny cloudy rainy foggy misty stormy still motion movement style space tone tones hue shades shade gradient".split(/\s+/);
 var EV_LEXSET={};EV_LEX.forEach(function(w){EV_LEXSET[w]=1});
+var PPL_LEX="person people human individual female male woman man girl boy adult face head eye eyes eyebrow eyebrows lip lips mouth nose cheek cheeks chin forehead skin hair neck shoulder shoulders collarbone arm arms hand hands finger fingers body torso expression gaze pose posing posture portrait headshot clothing clothes apparel attire garment outfit wear short long curly wavy straight sleeveless bare shot studio scene interior room front side profile angle crop framing looking".split(/\s+/);
+var PPL_SET={};PPL_LEX.forEach(function(w){PPL_SET[w]=1});
+var PPL_EV=/^(person|people|woman|women|man|men|girl|boy|child|human|female|male|portrait|couple|family|baby|teen|lady|guy)$/;
+var SYN_GROUPS=["person human individual","woman female lady","man male guy","clothing apparel attire garment outfit clothes","portrait headshot","photo photograph picture","smile smiling","studio shot studio photo studio portrait studio style","indoor indoors interior","closeup close-up","pose posing","gaze stare","teenager teen","kid child","adult grownup"];
+var SYN_MAP={};SYN_GROUPS.forEach(function(g,i){g.split(" ").forEach(function(w){SYN_MAP[w]="g"+i})});
+function synKey(w){var t0=w.split(" ");if(t0.length===1&&SYN_MAP[t0[0]])return SYN_MAP[t0[0]];var full=SYN_MAP[w];return full||""}
 function evTok(str){return String(str||"").toLowerCase().replace(/[^a-z0-9\u00c0-\u024f\s-]/g," ").split(/[\s-]+/).filter(function(x){return x&&!EV_STOP.test(x)})}
 function evMatch(a,b){
   if(a===b)return true;
@@ -383,10 +389,10 @@ function evMatch(a,b){
   var cp=0;while(cp<n&&a.charCodeAt(cp)===b.charCodeAt(cp))cp++;
   return cp>=4&&cp>=n-1&&Math.abs(a.length-b.length)<=4;
 }
-function evSupported(w,ev){
+function evSupported(w,ev,ppl){
   var toks=evTok(w);if(!toks.length)return false;
   return toks.every(function(t0){
-    if(EV_LEXSET[t0]||/^\d+$/.test(t0))return true;
+    if(EV_LEXSET[t0]||/^\d+$/.test(t0)||(ppl&&PPL_SET[t0]))return true;
     for(var i=0;i<ev.length;i++)if(evMatch(t0,ev[i]))return true;
     return false;
   });
@@ -417,16 +423,19 @@ function reviewLocal(o){
   var evSrc=(o.evid||(o.visible_elements||[]).concat(o.concepts||[])).map(function(x){return cleanText(x)}).filter(Boolean).slice(0,120);
   var useEv=evSrc.length>=3;
   var ev=[];evSrc.concat([title,desc,String(o.category||"").replace(/\//g," ")]).forEach(function(x){evTok(x).forEach(function(t0){ev.push(t0)})});
-  var seen={},seenStem={},seenSort={},kw=[],dg={in:kwIn.length,len:0,generic:0,brand:0,sens:0,unsup:0,dup:0,unsupSample:[],sensSample:[],useEv:useEv,evN:evSrc.length};
+  var ppl=/^people/.test(String(o.image_type||""))||ev.some(function(t0){return PPL_EV.test(t0)});
+  var seenSyn={},seen={},seenStem={},seenSort={},kw=[],dg={in:kwIn.length,len:0,generic:0,brand:0,sens:0,unsup:0,dup:0,unsupSample:[],sensSample:[],useEv:useEv,evN:evSrc.length,ppl:ppl};
   kwIn.forEach(function(x){
     var w=cleanText(x).toLowerCase().replace(/^[\s"'.,;:!?()\-]+|[\s"'.,;:!?()\-]+$/g,"");
     if(!w||w.length<2||w.length>40||w.split(" ").length>3){dg.len++;return}
     if(GENERIC.test(w)){dg.generic++;return}
     if(BRANDS.test(w)){dg.brand++;return}
     if(isSensitive(w)){dg.sens++;if(dg.sensSample.length<8)dg.sensSample.push(w);return}
-    if(useEv&&!evSupported(w,ev)){dg.unsup++;if(dg.unsupSample.length<25)dg.unsupSample.push(w);return}
+    if(useEv&&!evSupported(w,ev,ppl)){dg.unsup++;if(dg.unsupSample.length<25)dg.unsupSample.push(w);return}
     var st=w.split(" ").map(stem).join(" "),so=st.split(" ").sort().join(" ");
-    if(seen[w]||seenStem[st]||seenSort[so]){dg.dup++;return}
+    var sk=synKey(w);
+    if(seen[w]||seenStem[st]||seenSort[so]||(sk&&seenSyn[sk])){dg.dup++;return}
+    if(sk)seenSyn[sk]=1;
     seen[w]=1;seenStem[st]=1;seenSort[so]=1;kw.push(w);
   });
   dg.kept=Math.min(kw.length,PLATFORM.kwMax);kw=kw.slice(0,PLATFORM.kwMax);
@@ -775,7 +784,7 @@ function filtered(){
 function validate(it){
   var p=[];
   if(!it.description||it.description.length>prefs.descMax||it.description.split(" ").length<5)p.push("desc");
-  if(!it.keywords||it.keywords.length<KW_TARGET||it.keywords.length>PLATFORM.kwMax)p.push("kw");
+  if(!it.keywords||it.keywords.length<PLATFORM.kwMin||it.keywords.length>PLATFORM.kwMax)p.push("kw");
   if(SS_CATS.indexOf(it.category)<0)p.push("cat");
   return p;
 }
