@@ -41,3 +41,6 @@ Fix: the prompt asks for 30-45 visible elements (body parts, hair, clothing, pos
 
 # v15.1e: accuracy check separate from count check (user decision 2 Dec 2026)
 Accuracy: every keyword must pass the evidence, people-attribute, brand, generic and duplicate checks. Count: exactly 50 is the target (one targeted retry, never padding). A result with 7 to 49 accurate keywords is accepted and exportable with its true count, with an "Under 50 keywords (N)" notice and a reason line on the card. Fewer than 7 accurate keywords goes to review and is not exported (Shutterstock minimum is 7, maximum 50). 
+
+# v15.1f: from the v15.1e real run
+15 of 15 done, 14 at exactly 50, 1 at 44, 0 failed, 28 requests (1.87 per image), 0 rate limits. 13 images needed the retry because the first call kept 38 to 49 after filtering. Fix: the main prompt asks for 90 candidates (output stays about 700 tokens), a few more visible words are accepted (grayscale, solid, backdrop, camera, upper body, hairstyle, ears, legs, feet), and the diagnostics file now also holds the final keyword list so order and synonyms can be checked.
