@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="__CSP__">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+__METAS__
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<title>Stock Metadata</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header><h1 id="appTitle"></h1><button type="button" id="bLang" class="sm" aria-label="Language">&#127760;</button><span id="netdot" title=""></span></header>
+<main>
+<div id="banner"></div>
+
+<section id="v-home">
+  <div class="card">
+    <div class="grid" id="stats"></div>
+    <div id="bar"><i></i></div>
+    <p id="status" class="muted"></p>
+    <p id="timeLine" class="muted" hidden></p>
+    <p id="qLine" class="muted" hidden></p>
+    <p id="dailyLine" class="muted" hidden></p>
+    <p id="bgNote" class="bgnote" hidden></p>
+    <p id="pickInfo" class="muted"></p>
+    <div class="row">
+      <button class="pri grow" id="bPick"></button>
+      <button class="pri" id="bStart"></button>
+      <button id="bPause"></button>
+    </div>
+    <div class="row">
+      <button id="bRetry"></button>
+    </div>
+    <input type="file" id="files" multiple hidden accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif">
+  </div>
+  <div class="card"><h2 id="tPriv"></h2><p class="muted" id="privShort"></p><p class="muted" id="dailyNote"></p></div>
+  <div class="adslot" data-slot="home" hidden></div>
+</section>
+
+<section id="v-results" hidden>
+  <div id="rProg" class="rprog"><div class="rbar"><i></i></div><div id="rCounts" class="rcounts"></div><div id="rTime" class="rcounts" hidden></div></div>
+  <div class="card">
+    <input type="search" id="q">
+    <div class="row">
+      <select id="fStatus" class="grow"></select>
+      <select id="fSort" class="grow"></select>
+    </div>
+    <div class="row">
+      <button class="sm" id="bSelAll"></button>
+      <button class="sm" id="bSelNone"></button>
+      <button class="sm" id="bCopyAll"></button>
+      <button class="sm danger" id="bDelSel"></button>
+    </div>
+    <p class="muted" id="selInfo"></p>
+  </div>
+  <div class="card" id="exportCard">
+    <h2 id="tExport"></h2>
+    <div class="row"><label class="grow"><input type="radio" name="expMode" value="all" checked> <span id="lExpAll"></span></label>
+    <label class="grow"><input type="radio" name="expMode" value="sel"> <span id="lExpSel"></span></label></div>
+    <div class="row"><label class="grow"><span id="lAg"></span> <select id="agSel"><option value="shutterstock">Shutterstock</option><option value="adobe">Adobe Stock</option><option value="freepik">Freepik</option><option value="vecteezy">Vecteezy</option></select></label></div>
+    <div class="row" id="agExtRow" hidden><label class="grow"><input type="checkbox" id="agNoExt"> <span id="lAgExt"></span></label></div>
+    <p class="muted" id="agNote"></p>
+    <p class="muted" id="expInfo"></p>
+    <div class="row"><button class="pri grow" id="bExport"></button></div>
+  </div>
+  <div class="card" id="list"></div>
+  <div class="row"><button class="grow" id="bMore"></button></div>
+  <div class="adslot" data-slot="results" hidden></div>
+</section>
+
+<section id="v-settings" hidden>
+  <div class="card">
+    <h2 id="tGeneral"></h2>
+    <label id="lLang" for="sLang"></label><select id="sLang"></select>
+    <label id="lTheme" for="sTheme"></label><select id="sTheme"></select>
+    <label id="lPar" for="sPar"></label><input type="number" id="sPar" min="1" max="6" inputmode="numeric">
+    <label id="lDescMax" for="sDescMax"></label><input type="number" id="sDescMax" min="100" max="200" inputmode="numeric">
+    <label id="lModel" for="sModel"></label><select id="sModel"></select>
+    <div class="row"><button class="sm" id="bAutoModel"></button></div>
+    <label class="row"><input type="checkbox" id="sReview"> <span id="lReview"></span></label>
+    <p class="muted" id="hReview"></p>
+  </div>
+  <div class="card">
+    <h2 id="tKeys"></h2>
+    <p class="muted" id="keysNote"></p>
+    <textarea id="keysIn" class="en" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+    <div class="row"><button class="pri sm" id="bAddKeys"></button><button class="sm" id="bTestKeys"></button></div>
+    <div id="keyList"></div>
+  </div>
+  <div class="card">
+    <h2 id="tBackup"></h2>
+    <p class="muted" id="backNote"></p>
+    <div class="row"><button class="sm" id="bBackup"></button><button class="sm" id="bRestore"></button></div>
+    <input type="file" id="restoreFile" hidden accept=".json,application/json">
+    <p class="muted" id="storeInfo"></p>
+  </div>
+  <div class="card">
+    <h2 id="tPrivacy"></h2>
+    <p class="muted" id="privBody"></p>
+    <h2 id="tCosts"></h2>
+    <p class="muted" id="costBody"></p>
+    <p class="muted" id="aboutBody"></p>
+    <div class="row"><button class="sm danger" id="bWipe"></button></div>
+  </div>
+</section>
+<footer id="foot"><a data-pg="about.html" id="fAbout" href="about.html"></a> <a data-pg="how-to-use.html" id="fHowto" href="how-to-use.html"></a> <a data-pg="help.html" id="fHelp" href="help.html"></a> <a data-pg="privacy.html" id="fPrivacy" href="privacy.html"></a> <a data-pg="terms.html" id="fTerms" href="terms.html"></a> <a data-pg="contact.html" id="fContact" href="contact.html"></a> <a href="#" id="fAds" hidden></a></footer>
+</main>
+<nav>
+  <button id="nHome"></button><button id="nResults"></button><button id="nSettings"></button>
+</nav>
+
+<div id="overlay" hidden><div class="sheet"><h2 id="tLang"></h2><div class="langs" id="langBtns"></div></div></div>
+<div id="modal" hidden><div class="sheet" id="sheet"></div></div>
+
+<script>/*ADSJS*/</script>
+<script>/*JS*/</script>
+</body>
+</html>

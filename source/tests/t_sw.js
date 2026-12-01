@@ -1,0 +1,11 @@
+const C=require('./cdp');
+(async()=>{const b=await C.start(require('path').resolve(__dirname,'../dist/index.html'),8126,9445,[390,844]);
+const U='https://youssefedwar10121995-prog.github.io/stock-metadata/';
+await b.send('Page.navigate',{url:U});await b.sleep(4000);
+console.log('sw',await b.ev(`navigator.serviceWorker.getRegistration().then(r=>r?r.scope+' '+(r.active?r.active.state:'noactive'):'none')`));
+console.log('caches',await b.ev(`caches.keys().then(k=>JSON.stringify(k))`));
+console.log('persist',await b.ev(`navigator.storage&&navigator.storage.persisted?navigator.storage.persisted():'n/a'`));
+console.log('secure',await b.ev(`isSecureContext+' '+location.origin`));
+console.log('manifestlink',await b.ev(`document.querySelector('link[rel=manifest]')&&document.querySelector('link[rel=manifest]').href`));
+console.log('warnbanner',await b.ev(`!!(document.getElementById('fileWarn')&&!document.getElementById('fileWarn').hidden)`));
+b.close();process.exit(0)})();

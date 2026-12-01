@@ -1,0 +1,114 @@
+{
+ "gate_title": {
+  "ar": "النسخة الاحترافية",
+  "en": "Pro edition"
+ },
+ "gate_note": {
+  "ar": "اكتب كود الترخيص اللي وصلك على واتساب عشان تفتح النسخة الاحترافية.",
+  "en": "Enter the licence code you received on WhatsApp to unlock the Pro edition."
+ },
+ "gate_ph": {
+  "ar": "كود الترخيص",
+  "en": "Licence code"
+ },
+ "gate_btn": {
+  "ar": "تفعيل",
+  "en": "Unlock"
+ },
+ "gate_checking": {
+  "ar": "جاري التحقق...",
+  "en": "Checking..."
+ },
+ "gate_bad": {
+  "ar": "الكود غير صحيح. اتأكد من كتابته، أو اطلب كود على واتساب.",
+  "en": "The code is not valid. Check it, or request a code on WhatsApp."
+ },
+ "gate_net": {
+  "ar": "مقدرتش أتحقق من الكود. اتأكد من الإنترنت وجرب تاني.",
+  "en": "Could not verify the code. Check your internet and try again."
+ },
+ "lic_line": {
+  "ar": "مرخّص لـ {name}",
+  "en": "Licensed to {name}"
+ },
+ "export_title_pro": {
+  "ar": "تصدير لمواقع الصور",
+  "en": "Export for stock sites"
+ },
+ "ag_label": {
+  "ar": "الموقع",
+  "en": "Site"
+ },
+ "ag_vec_ext": {
+  "ar": "خلي امتداد الملف في اسم الملف (Vecteezy)",
+  "en": "Keep the file extension in the filename (Vecteezy)"
+ },
+ "ag_split": {
+  "ar": "هيتقسم لـ {n} ملفات عشان حد Adobe (5000 صف و1 ميجا للملف).",
+  "en": "Will be split into {n} files because of Adobe's limit (5,000 rows and 1 MB per file)."
+ },
+ "ag_freepik_note": {
+  "ar": "Freepik: الكلمات بالإنجليزي بس، واتشالت وسوم صيغ الملفات.",
+  "en": "Freepik: English keywords only; file-format tags are removed."
+ },
+ "export_done_files": {
+  "ar": "اتنزل {f} ملف ({n} صورة).",
+  "en": "Downloaded {f} file(s) ({n} photos)."
+ },
+ "pro_title": {
+  "ar": "النسخة الاحترافية",
+  "en": "Pro edition"
+ },
+ "pro_body": {
+  "ar": "كل ما في النسخة المجانية، وتصدير CSV جاهز لـ Adobe Stock وFreepik وVecteezy.",
+  "en": "Everything in the free edition, plus ready CSV export for Adobe Stock, Freepik and Vecteezy."
+ },
+ "pro_price": {
+  "ar": "السعر: 7 دولار أو 200 جنيه.",
+  "en": "Price: 7 USD or 200 EGP."
+ },
+ "pro_btn": {
+  "ar": "اطلب على واتساب",
+  "en": "Order on WhatsApp"
+ },
+ "pro_wa_msg": {
+  "ar": "مرحبا، عايز أطلب النسخة الاحترافية من Stock Metadata (7 دولار / 200 جنيه). ممكن كود الترخيص؟",
+  "en": "Hello, I want to order the Stock Metadata Pro edition (7 USD / 200 EGP). Can I get a licence code?"
+ },
+ "time_elapsed": {
+  "ar": "الوقت المنقضي {t}",
+  "en": "Elapsed {t}"
+ },
+ "time_left": {
+  "ar": "المتبقي حوالي {t}",
+  "en": "about {t} left"
+ },
+ "time_speed": {
+  "ar": "السرعة {n} صورة/دقيقة",
+  "en": "{n} photos/min"
+ },
+ "time_calc": {
+  "ar": "بيتم حساب السرعة...",
+  "en": "measuring speed..."
+ },
+ "status_stalled": {
+  "ar": "فيه تأخير في الاتصال، بيتم الاستئناف تلقائيا...",
+  "en": "Connection stalled, resuming automatically..."
+ },
+ "err_timeout": {
+  "ar": "انتهت مهلة الطلب",
+  "en": "Request timed out"
+ },
+ "status_bg": {
+  "ar": "الصفحة كانت في الخلفية أو الشاشة اتقفلت لمدة {t}، فوقفت شوية. رجعت واستأنفت لوحدها. سيب الصفحة مفتوحة قدامك والشاشة شغالة عشان تكمل بسرعة.",
+  "en": "The page was in the background or the screen was off for {t}, so it paused. It resumed by itself. Keep this page open with the screen on to run at full speed."
+ },
+ "q_line": {
+  "ar": "طلبات جوجل: {c} (حوالي {p} لكل صورة) · مرات حد السرعة: {r} · المسافة بين طلبات المفتاح: {g} ث",
+  "en": "Google requests: {c} (about {p} per photo) · rate-limit hits: {r} · gap per key: {g} s"
+ },
+ "q_wait": {
+  "ar": "جوجل بيبطّأ السرعة دلوقتي (حد الحصة)، والتطبيق بيهدّى تلقائيا",
+  "en": "Google is limiting the speed right now; the app is slowing down automatically"
+ }
+}

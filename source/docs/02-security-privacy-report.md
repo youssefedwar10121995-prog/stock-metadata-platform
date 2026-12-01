@@ -1,0 +1,10 @@
+# Security and privacy report
+- Photos: resized to max 1024 px in the browser and sent only to Google's Gemini API with the user's own key. Nothing is uploaded to our servers (we have none for photos).
+- Gemini keys: stay in the browser (localStorage). Sent only in a request header to generativelanguage.googleapis.com. No Worker/D1 sees them; the counter receives only `{n}`. Test: no key appears in any request URL, and every non-local request goes to Gemini (t_v15.js).
+- Counter Worker: stores only (UTC day, sha256(secret+day+IP), count). Raw IPs are never stored (tested), no body logging, rows older than today are purged, CORS restricted to the allowed origin.
+- CSP on every page: default-src none; scripts by hash. Google ad domains are added to the CSP ONLY when a Publisher ID is set.
+- Ads: with no Publisher ID nothing from Google loads, no consent banner, no AdSense meta, no ads.txt (tested). With an ID, the ad script loads only after the visitor presses Accept; Decline loads nothing and is remembered; "Ad settings" in the footer reopens the choice.
+- Honest limit: the ad script, once accepted, runs on the same origin as the key storage. Google's scripts are trusted by the CSP, so a compromise of an ad script could in theory read localStorage. Mitigation options: keep ads off the app page (set only help/how-to slots, which is already how the app page can be configured: leave `slots.home` and `slots.results` empty), or host the app and the content pages on different origins.
+- No phone number or personal email anywhere in the build (grep clean). Contact page shows an email only if `contactEmail` is set, else the GitHub issues link if `repoUrl` is set.
+- Privacy page (12 languages) states: photos, keys, ads, cookies, counter, local storage.
+- EEA/UK/Switzerland: Google requires a Google-certified Consent Management Platform for personalised ads there. The built-in banner is a basic consent gate, NOT certified. Before serving ads to those regions, enable Google's free consent message in AdSense (Privacy & messaging).

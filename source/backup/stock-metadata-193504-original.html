@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cIaUV8T7fg9drbraJfUlMqJD35zJXo9e5RMLb+lO4kM='; style-src 'sha256-KALYNK6M0Lom8+2EFiswxPgBtFoHH62pJ4FPZ1k2dRM='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<title>Stock Metadata</title>
+<style>:root{--bg:#f4f6f8;--card:#fff;--text:#1b2430;--muted:#5d6b7a;--line:#d9e0e7;--pri:#1d6fe0;--priText:#fff;--ok:#16794a;--bad:#c0392b;--warn:#9a6700;--chip:#e8eef5}
+:root[data-theme=dark]{--bg:#0f1419;--card:#1a2129;--text:#e8eaed;--muted:#9aa5b1;--line:#2a3440;--pri:#3b8bff;--priText:#fff;--ok:#6fd18b;--bad:#ff8a80;--warn:#f3d98a;--chip:#26313c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+html[lang=ar]{font-family:"Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif}
+html[lang=zh]{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+html[lang=ja]{font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif}
+html[lang=ko]{font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+html[lang=ru],html[lang=tr]{font-family:"Noto Sans","Roboto",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font-size:16px;line-height:1.5}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:8px}
+header h1{font-size:18px;margin:0;flex:1}
+#netdot{width:10px;height:10px;border-radius:50%;background:var(--ok)}
+#netdot.off{background:var(--bad)}
+main{max-width:820px;margin:0 auto;padding:12px 12px 96px}
+section[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--bg);border-radius:10px;padding:8px;text-align:center}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:12px;color:var(--muted)}
+button,.btn{font:inherit;min-height:48px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+button.pri{background:var(--pri);color:var(--priText);border-color:var(--pri)}
+button.danger{color:var(--bad);border-color:var(--bad)}
+button:disabled{opacity:.45;cursor:default}
+button.sm{min-height:40px;padding:6px 12px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.grow{flex:1}
+.muted{color:var(--muted);font-size:14px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+#bar{height:12px;background:var(--bg);border-radius:8px;overflow:hidden;margin-top:10px}
+#bar i{display:block;height:100%;width:0;background:var(--pri)}
+input[type=text],input[type=search],input[type=number],textarea,select{width:100%;min-height:46px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+textarea{min-height:90px;resize:vertical}
+.en{direction:ltr;text-align:left;unicode-bidi:plaintext}
+label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
+.item{border-top:1px solid var(--line);padding:12px 0}
+.item:first-child{border-top:0}
+.item .fn{font-weight:600;word-break:break-all;direction:ltr;text-align:start;unicode-bidi:plaintext}
+.item .ds{margin:4px 0;direction:ltr;text-align:left}
+.item .kw{font-size:13px;color:var(--muted);direction:ltr;text-align:left;word-break:break-word}
+.chip{display:inline-block;background:var(--chip);border-radius:999px;padding:1px 10px;font-size:12px;margin-inline-end:6px}
+.chip.bad{color:var(--bad)}.chip.ok{color:var(--ok)}.chip.warn{color:var(--warn)}
+nav{position:fixed;bottom:0;inset-inline:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:6}
+nav button{flex:1;border:0;border-radius:0;min-height:56px;background:transparent}
+nav button[aria-current=true]{color:var(--pri);font-weight:700;box-shadow:inset 0 -3px 0 var(--pri)}
+#banner .b{background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;font-size:14px;display:flex;gap:8px;align-items:flex-start}
+#banner .b.err{border-color:var(--bad)}
+#banner .b span{flex:1}
+#overlay,#modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:center;justify-content:center;padding:12px}
+#overlay[hidden],#modal[hidden]{display:none}
+.sheet{background:var(--card);border-radius:16px;padding:16px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
+.langs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.langs button{font-size:17px}
+.keyrow{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0;flex-wrap:wrap}
+.keyrow code{direction:ltr}
+.sel{width:24px;height:24px;min-height:0;flex:none}
+
+.rprog{position:sticky;top:var(--hh,52px);z-index:4;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.rbar{height:8px;background:var(--bg);border-radius:6px;overflow:hidden}.rbar i{display:block;height:100%;width:0;background:var(--pri);transition:width .3s}
+.rcounts{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin-top:6px;color:var(--muted)}.rcounts b{color:var(--fg,inherit)}
+.cbody{display:flex;gap:10px;align-items:flex-start;direction:ltr;margin-top:6px}
+.cbody .txt{flex:1;min-width:0}
+.thumb{width:84px;height:84px;flex:none;border-radius:10px;object-fit:cover;background:var(--bg);border:1px solid var(--line)}
+.thumb.ph{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:28px}
+.chip.warn.short{background:transparent;border:1px solid var(--warn)}
+
+#gate{position:fixed;inset:0;z-index:40;background:var(--bg,#fff);display:flex;align-items:center;justify-content:center;padding:16px}#gate[hidden]{display:none}#gate .sheet{max-width:420px}#gKey{width:100%;direction:ltr;text-align:left;margin:8px 0}#gMsg{min-height:1.4em}a.btnlink{display:block;text-align:center;text-decoration:none;padding:12px;border-radius:12px;border:1px solid currentColor;margin-top:8px}#licLine{margin:4px 14px;font-size:13px}
+.bgnote{background:var(--chip);border-radius:10px;padding:8px 10px;font-size:13px}
+</style>
+</head>
+<body>
+<header><h1 id="appTitle"></h1><span id="netdot" title=""></span></header>
+
+<main>
+<div id="banner"></div>
+
+<section id="v-home">
+  <div class="card">
+    <div class="grid" id="stats"></div>
+    <div id="bar"><i></i></div>
+    <p id="status" class="muted"></p>
+    <p id="timeLine" class="muted" hidden></p>
+    <p id="qLine" class="muted" hidden></p>
+    <p id="bgNote" class="bgnote" hidden></p>
+    <p id="pickInfo" class="muted"></p>
+    <div class="row">
+      <button class="pri grow" id="bPick"></button>
+      <button class="pri" id="bStart"></button>
+      <button id="bPause"></button>
+    </div>
+    <div class="row">
+      <button id="bRetry"></button>
+    </div>
+    <input type="file" id="files" multiple hidden accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif">
+  </div>
+  <div class="card"><h2 id="tPriv"></h2><p class="muted" id="privShort"></p></div>
+</section>
+
+<section id="v-results" hidden>
+  <div id="rProg" class="rprog"><div class="rbar"><i></i></div><div id="rCounts" class="rcounts"></div><div id="rTime" class="rcounts" hidden></div></div>
+  <div class="card">
+    <input type="search" id="q">
+    <div class="row">
+      <select id="fStatus" class="grow"></select>
+      <select id="fSort" class="grow"></select>
+    </div>
+    <div class="row">
+      <button class="sm" id="bSelAll"></button>
+      <button class="sm" id="bSelNone"></button>
+      <button class="sm" id="bCopyAll"></button>
+      <button class="sm danger" id="bDelSel"></button>
+    </div>
+    <p class="muted" id="selInfo"></p>
+  </div>
+  <div class="card" id="exportCard">
+    <h2 id="tExport"></h2>
+    <div class="row"><label class="grow"><input type="radio" name="expMode" value="all" checked> <span id="lExpAll"></span></label>
+    <label class="grow"><input type="radio" name="expMode" value="sel"> <span id="lExpSel"></span></label></div>
+    
+    <p class="muted" id="expInfo"></p>
+    <div class="row"><button class="pri grow" id="bExport"></button></div>
+  </div>
+  <div class="card" id="list"></div>
+  <div class="row"><button class="grow" id="bMore"></button></div>
+</section>
+
+<section id="v-settings" hidden>
+  <div class="card">
+    <h2 id="tGeneral"></h2>
+    <label id="lLang" for="sLang"></label><select id="sLang"></select>
+    <label id="lTheme" for="sTheme"></label><select id="sTheme"></select>
+    <label id="lPar" for="sPar"></label><input type="number" id="sPar" min="1" max="6" inputmode="numeric">
+    <label id="lDescMax" for="sDescMax"></label><input type="number" id="sDescMax" min="100" max="200" inputmode="numeric">
+    <label id="lModel" for="sModel"></label><select id="sModel"></select>
+    <div class="row"><button class="sm" id="bAutoModel"></button></div>
+    <label class="row"><input type="checkbox" id="sReview"> <span id="lReview"></span></label>
+    <p class="muted" id="hReview"></p>
+  </div>
+  <div class="card">
+    <h2 id="tKeys"></h2>
+    <p class="muted" id="keysNote"></p>
+    <textarea id="keysIn" class="en" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+    <div class="row"><button class="pri sm" id="bAddKeys"></button><button class="sm" id="bTestKeys"></button></div>
+    <div id="keyList"></div>
+  </div>
+  <div class="card">
+    <h2 id="tBackup"></h2>
+    <p class="muted" id="backNote"></p>
+    <div class="row"><button class="sm" id="bBackup"></button><button class="sm" id="bRestore"></button></div>
+    <input type="file" id="restoreFile" hidden accept=".json,application/json">
+    <p class="muted" id="storeInfo"></p>
+  </div>
+  <div class="card">
+    <h2 id="tPrivacy"></h2>
+    <p class="muted" id="privBody"></p>
+    <h2 id="tCosts"></h2>
+    <p class="muted" id="costBody"></p>
+    <p class="muted" id="aboutBody"></p>
+    <div class="row"><button class="sm danger" id="bWipe"></button></div>
+  </div>
+  
+</section>
+</main>
+<nav>
+  <button id="nHome"></button><button id="nResults"></button><button id="nSettings"></button>
+</nav>
+
+
+<div id="overlay" hidden><div class="sheet"><h2 id="tLang"></h2><div class="langs" id="langBtns"></div></div></div>
+<div id="modal" hidden><div class="sheet" id="sheet"></div></div>
+
+<script>"use strict";
+/* Stock Metadata v14. Single-file browser app. No external libraries, no third-party requests except Google Gemini. */
+var LOCALES={"ar":{"app_name":"بيانات الستوك","tab_home":"الرئيسية","tab_results":"النتائج","tab_settings":"الإعدادات","choose_lang":"اختر لغتك","stat_total":"الإجمالي","stat_done":"مكتمل","stat_failed":"فاشل","stat_pending":"متبقي","stat_dups":"مكرر","stat_keys":"مفاتيح شغالة","btn_pick":"اختيار الصور","btn_start":"ابدأ","btn_resume":"استكمال","btn_pause":"إيقاف مؤقت","btn_retry_failed":"إعادة الفاشل","picked_summary":"تم اختيار {n}. الجديد: {new}. المكتمل سابقًا: {done}. غير مدعوم: {bad}.","pending_restored":"فيه {n} صورة لم تكتمل. اختر نفس الصور مرة تانية لتكمل.","status_ready":"جاهز.","status_running":"شغال…","status_pausing":"بيتوقف بعد الصور الجارية…","status_paused":"متوقف. النتائج محفوظة.","status_offline":"مفيش اتصال. متوقف. هيكمل لما النت يرجع.","status_quota":"حصة اليوم خلصت على كل المفاتيح. النتائج محفوظة. هيكمل لوحده الساعة {time} تقريبًا لو الصفحة فضلت مفتوحة.","status_finished":"خلص.","privacy_title":"الخصوصية","privacy_short":"الصور بتتبعت لـGoogle Gemini بس لما تدوس ابدأ. مفيش أي رفع لمكان تاني.","search_ph":"ابحث باسم الملف أو الوصف أو الكلمة","filter_all":"الكل","filter_done":"المكتمل","filter_failed":"الفاشل","filter_pending":"المتبقي","filter_review":"يحتاج مراجعة","sort_new":"الأحدث أولًا","sort_old":"الأقدم أولًا","sort_name":"حسب اسم الملف","btn_select_all":"تحديد الكل","btn_clear_sel":"إلغاء التحديد","btn_copy_all":"نسخ الكل","btn_copy_one":"نسخ","btn_delete":"حذف","btn_delete_sel":"حذف المحدد","btn_edit":"تعديل","btn_save":"حفظ","btn_cancel":"إلغاء","btn_yes":"نعم، نفّذ","btn_more":"عرض المزيد","sel_info":"المحدد {n} من {total} معروض.","no_results":"لسه مفيش نتايج هنا.","export_title":"تصدير لشترستوك","export_all":"كل النتايج الناجحة","export_selected":"المحدد فقط","export_info":"هيكون في ملف CSV عدد {n} صف. اتخطّى {skip} لأنهم محتاجين تصليح.","btn_export":"تحميل CSV","export_done":"اتحمل ملف CSV فيه {n} صف. ارفع الصور على شترستوك الأول وبعدين الملف.","export_dupnames":"فيه {n} اسم ملف مكرر.","set_general":"عام","set_language":"اللغة","set_theme":"المظهر","theme_auto":"زي التليفون","theme_light":"فاتح","theme_dark":"داكن","set_parallel":"عدد الصور في نفس الوقت (من 1 إلى 6)","set_desc_max":"أقصى طول للوصف (من 100 إلى 200 حرف)","set_model":"موديل Gemini","btn_auto_model":"اختيار الموديل تلقائيًا","model_ok":"تم اختيار الموديل: {m}","model_fail":"مقدرتش أجيب قائمة الموديلات. راجع المفتاح والنت.","set_review_ai":"مراجعة ثانية بالذكاء الاصطناعي لكل نتيجة","set_review_ai_hint":"مقفول افتراضيًا. بيضاعف عدد الطلبات فحصة اليوم المجانية بتخلص أسرع مرتين. فيه فحص محلي دايمًا (تكرار، علامات تجارية، الطول، أقل عدد كلمات).","keys_title":"مفاتيح Gemini","keys_note":"المفاتيح بتفضل في المتصفح ده بس وبتتبعت لجوجل بس. المفاتيح من نفس مشروع جوجل بتشارك نفس الحصة، فالمفاتيح الزيادة بتفيد بس لو من مشاريع مختلفة.","keys_ph":"AIza… / AQ.… (مفتاح في كل سطر)","btn_add_keys":"إضافة المفاتيح","btn_test_keys":"اختبار المفاتيح","btn_remove":"إزالة","keys_none":"مفيش مفاتيح لسه.","keys_none_found":"مفيش مفتاح صالح في النص.","keys_added":"اتضاف {n} مفتاح جديد من {total} موجود.","keys_tested":"{ok} من {total} مفتاح شغالين.","key_ok":"شغال","key_untested":"لم يُختبر","key_invalid":"غير صالح","key_exhausted":"الحصة خلصت النهارده","key_cooldown":"انتظار (حد السرعة)","key_used":"استخدام النهارده: {n}","backup_title":"النسخ الاحتياطي والاستعادة","backup_note":"ملف النسخة الاحتياطية فيه النتايج بس. مفيهوش مفاتيحك أبدًا. الاستعادة بتضيف الناقص وبتسيب الموجود.","btn_backup":"حفظ نسخة احتياطية","btn_restore":"استرجاع من نسخة","backup_done":"اتحفظت نسخة احتياطية فيها {n} نتيجة.","restore_done":"اتسترجع {n} نتيجة جديدة. اتخطّى {skip} عنصر غير صالح.","restore_keys_ignored":"المفاتيح الموجودة في ملفات النسخ القديمة مش بتتستورد. ضيفها تاني من الإعدادات.","restore_bad":"الملف ده مش نسخة احتياطية صالحة.","storage_info":"مساحة المتصفح المستخدمة: {used} ميجا من حوالي {quota} ميجا.","storage_full":"مساحة التخزين في المتصفح قربت تخلص أو خلصت. احفظ نسخة احتياطية دلوقتي وامسح نتايج قديمة.","storage_fail":"الحفظ في مخزن المتصفح فشل أو مش متاح. النتايج ممكن تضيع لما تقفل الصفحة. احفظ نسخة احتياطية.","store_warn_file":"الصفحة مفتوحة من ملف. المتصفح بيربط البيانات بعنوان الصفحة، فلو فتحتها بطريقة تانية (زي اختصار الشاشة) هتلاقي البيانات فاضية. افتحها دايمًا بنفس الطريقة، واحفظ نسخة احتياطية بعد كل دفعة.","costs_title":"التكاليف","costs_body":"التطبيق مجاني وبدون إعلانات. Gemini فيه مستوى مجاني بحدود يومية وبالدقيقة تحددها جوجل (بتظهر في Google AI Studio). فوق الحدود دي جوجل بتحاسب بس لو فعّلت الدفع على مشروعك. التطبيق عمره ما بيفعّل الدفع.","privacy_body":"الصور بتتقرا على تليفونك ونسخة مصغرة منها (أطول ضلع 1280 بكسل) بتتبعت لـGoogle Gemini بس لما تدوس ابدأ. الملفات الأصلية عمرها ما بتتغير ولا بتترفع لمكان تاني. النتايج والمفاتيح بتتخزن في المتصفح ده بس. التطبيق ملوش سيرفر ولا تحليلات ولا إعلانات، ومبيبيعش ولا بيجمع حاجة. جوجل بتتعامل مع اللي بتستلمه حسب شروط Gemini بتاعتها، وفي المستوى المجاني ممكن جوجل تستخدم المحتوى المرسل لتحسين منتجاتها، فمتبعتش صور مينفعش تتشارك. التحليل محتاج نت، لكن النتايج المحفوظة تقدر تشوفها وتعدلها وتصدرها بدون نت.","about_body":"الإصدار 14.0. الوصف والكلمات المفتاحية بتتكتب بالإنجليزي دايمًا مهما كانت لغة التطبيق.","btn_wipe":"مسح كل حاجة (النتايج والمفاتيح والقائمة)","confirm_wipe":"تمسح كل النتايج والمفاتيح من المتصفح ده؟ احفظ نسخة احتياطية الأول لو محتاج النتايج.","confirm_delete":"تمسح {n} نتيجة؟","copied_one":"اتنسخ.","copied_n":"اتنسخ {n} نتيجة.","copy_fail":"النسخ فشل. استخدم تحميل CSV.","nothing_to_copy":"مفيش حاجة تتنسخ.","chip_done":"تم","chip_failed":"فشل","chip_pending":"في الانتظار","pending_hint":"في الانتظار. اختر الصورة دي تاني عشان تتعالج.","lbl_description":"الوصف (إنجليزي)","lbl_keywords":"الكلمات المفتاحية (إنجليزي، بينها فاصلة)","lbl_keywords_short":"كلمة","lbl_chars":"حرف","lbl_title_internal":"عنوان داخلي (مش بيتصدّر)","lbl_category":"التصنيف","edit_too_long":"الوصف أطول من {max} حرف.","prob_desc":"الوصف قصير أو طويل","prob_kw":"أقل من 7 كلمات","prob_cat":"التصنيف ناقص","flag_brand":"ممكن فيه اسم علامة تجارية","flag_desc":"وصف قصير","kw_short":"أقل من 50 كلمة مفتاحية ({n} فقط)","flag_kw":"كلمات قليلة","err_no_keys":"ضيف مفتاح Gemini شغال واحد على الأقل من الإعدادات الأول.","err_no_model":"اختار موديل من الإعدادات الأول (استخدم زرار الاختيار التلقائي).","err_bad_image":"مقدرتش أقرا الصورة دي","err_model_404":"الموديل المختار مش متاح لمفتاحك. اختار موديل تاني من الإعدادات.","err_server":"خطأ من سيرفر جوجل","err_network":"خطأ في الشبكة","err_parse":"رد غير مفهوم من الموديل","err_empty":"رد فاضي من الموديل","err_blocked":"اتحجبت بفلتر الأمان بتاع جوجل","err_few_keywords":"ملقيتش كلمات مفتاحية دقيقة كفاية","err_dup_failed":"الصورة المطابقة ليها فشلت","err_generic":"خطأ","retry_missing":"{n} صورة فاشلة مش في الذاكرة. اخترهم تاني.","net_on":"متصل","net_off":"غير متصل","gate_title":"النسخة الاحترافية","gate_note":"اكتب كود الترخيص اللي وصلك على واتساب عشان تفتح النسخة الاحترافية.","gate_ph":"كود الترخيص","gate_btn":"تفعيل","gate_checking":"جاري التحقق...","gate_bad":"الكود غير صحيح. اتأكد من كتابته، أو اطلب كود على واتساب.","gate_net":"مقدرتش أتحقق من الكود. اتأكد من الإنترنت وجرب تاني.","lic_line":"مرخّص لـ {name}","export_title_pro":"تصدير لمواقع الصور","ag_label":"الموقع","ag_vec_ext":"خلي امتداد الملف في اسم الملف (Vecteezy)","ag_split":"هيتقسم لـ {n} ملفات عشان حد Adobe (5000 صف و1 ميجا للملف).","ag_freepik_note":"Freepik: الكلمات بالإنجليزي بس، واتشالت وسوم صيغ الملفات.","export_done_files":"اتنزل {f} ملف ({n} صورة).","pro_title":"النسخة الاحترافية","pro_body":"كل ما في النسخة المجانية، وتصدير CSV جاهز لـ Adobe Stock وFreepik وVecteezy.","pro_price":"السعر: 7 دولار أو 200 جنيه.","pro_btn":"اطلب على واتساب","pro_wa_msg":"مرحبا، عايز أطلب النسخة الاحترافية من Stock Metadata (7 دولار / 200 جنيه). ممكن كود الترخيص؟","time_elapsed":"الوقت المنقضي {t}","time_left":"المتبقي حوالي {t}","time_speed":"السرعة {n} صورة/دقيقة","time_calc":"بيتم حساب السرعة...","status_stalled":"فيه تأخير في الاتصال، بيتم الاستئناف تلقائيا...","err_timeout":"انتهت مهلة الطلب","status_bg":"الصفحة كانت في الخلفية أو الشاشة اتقفلت لمدة {t}، فوقفت شوية. رجعت واستأنفت لوحدها. سيب الصفحة مفتوحة قدامك والشاشة شغالة عشان تكمل بسرعة.","q_line":"طلبات جوجل: {c} (حوالي {p} لكل صورة) · مرات حد السرعة: {r} · المسافة بين طلبات المفتاح: {g} ث","q_wait":"جوجل بيبطّأ السرعة دلوقتي (حد الحصة)، والتطبيق بيهدّى تلقائيا"},"en":{"app_name":"Stock Metadata","tab_home":"Home","tab_results":"Results","tab_settings":"Settings","choose_lang":"Choose your language","stat_total":"Total","stat_done":"Done","stat_failed":"Failed","stat_pending":"Left","stat_dups":"Duplicates","stat_keys":"Active keys","btn_pick":"Choose photos","btn_start":"Start","btn_resume":"Resume","btn_pause":"Pause","btn_retry_failed":"Retry failed","picked_summary":"Selected {n}. New: {new}. Already done: {done}. Unsupported: {bad}.","pending_restored":"{n} photos were left unfinished. Choose the same photos again to continue.","status_ready":"Ready.","status_running":"Working…","status_pausing":"Pausing after the current photos…","status_paused":"Paused. Results are saved.","status_offline":"No connection. Paused. It continues when the internet is back.","status_quota":"Daily quota used up on all keys. Results are kept. It resumes automatically at about {time} if this page stays open.","status_finished":"Finished.","privacy_title":"Privacy","privacy_short":"Photos are sent to Google Gemini only when you press Start. Nothing is uploaded anywhere else.","search_ph":"Search file name, description, keyword","filter_all":"All","filter_done":"Done","filter_failed":"Failed","filter_pending":"Left","filter_review":"Needs a look","sort_new":"Newest first","sort_old":"Oldest first","sort_name":"By file name","btn_select_all":"Select all shown","btn_clear_sel":"Clear selection","btn_copy_all":"Copy all","btn_copy_one":"Copy","btn_delete":"Delete","btn_delete_sel":"Delete selected","btn_edit":"Edit","btn_save":"Save","btn_cancel":"Cancel","btn_yes":"Yes, do it","btn_more":"Show more","sel_info":"Selected {n} of {total} shown.","no_results":"Nothing here yet.","export_title":"Export for Shutterstock","export_all":"All successful results","export_selected":"Selected only","export_info":"{n} rows will be in the CSV. Skipped because they need fixing: {skip}.","btn_export":"Download CSV","export_done":"CSV downloaded with {n} rows. Upload the photos to Shutterstock first, then the CSV.","export_dupnames":"{n} file names appear more than once.","set_general":"General","set_language":"Language","set_theme":"Theme","theme_auto":"Same as phone","theme_light":"Light","theme_dark":"Dark","set_parallel":"Photos processed at the same time (1 to 6)","set_desc_max":"Maximum description length (100 to 200 characters)","set_model":"Gemini model","btn_auto_model":"Pick the model automatically","model_ok":"Model selected: {m}","model_fail":"Could not get the model list. Check the key and the internet.","set_review_ai":"Second AI check of every result","set_review_ai_hint":"Off by default. It doubles the number of requests, so your free daily quota runs out twice as fast. A local check (duplicates, brands, length, minimum keywords) always runs.","keys_title":"Gemini keys","keys_note":"Keys stay only in this browser and are sent only to Google. Keys from the same Google project share one quota, so extra keys help only if they come from different projects.","keys_ph":"AIza… / AQ.… (one key per line)","btn_add_keys":"Add keys","btn_test_keys":"Test keys","btn_remove":"Remove","keys_none":"No keys yet.","keys_none_found":"No valid key found in the text.","keys_added":"Added {n} new key(s) from {total} found.","keys_tested":"{ok} of {total} keys work.","key_ok":"Works","key_untested":"Not tested","key_invalid":"Invalid","key_exhausted":"Quota used up today","key_cooldown":"Waiting (rate limit)","key_used":"Used today: {n}","backup_title":"Backup and restore","backup_note":"The backup file holds results only. It never contains your keys. Restoring adds missing results and keeps existing ones.","btn_backup":"Save a backup","btn_restore":"Restore from backup","backup_done":"Backup saved with {n} results.","restore_done":"Restored {n} new results. Skipped invalid entries: {skip}.","restore_keys_ignored":"Keys inside old backup files are not imported. Add them again in Settings.","restore_bad":"This file is not a valid backup.","storage_info":"Browser storage used: {used} MB of about {quota} MB.","storage_full":"Browser storage is almost full or full. Save a backup now and delete old results.","storage_fail":"Saving to browser storage failed or is unavailable. Results may be lost when you close the page. Save a backup.","store_warn_file":"This page is opened from a file. The browser ties saved data to the page address, so opening it another way (for example from a home screen shortcut) shows empty data. Always open it the same way, and save a backup after each batch.","costs_title":"Costs","costs_body":"The app is free and has no ads. Gemini has a free tier with daily and per-minute limits set by Google (shown in Google AI Studio). Above those limits Google charges only if you enable billing on your project. The app never enables billing.","privacy_body":"Photos are read on your phone and a reduced copy (longest side 1280 px) is sent to Google Gemini only when you press Start. The original files are never changed or uploaded elsewhere. Results and keys are stored only in this browser. The app has no server, no analytics and no ads, and sells or collects nothing. Google handles what it receives under its own Gemini API terms; on the free tier Google may use submitted content to improve its products, so do not send photos you cannot share. Analysis needs internet; saved results can be viewed, edited and exported offline.","about_body":"Version 14.0. Description and keywords are written in English by default, whatever the app language.","btn_wipe":"Delete everything (results, keys, queue)","confirm_wipe":"Delete all results and keys from this browser? Save a backup first if you need the results.","confirm_delete":"Delete {n} result(s)?","copied_one":"Copied.","copied_n":"Copied {n} results.","copy_fail":"Copy failed. Use the CSV download instead.","nothing_to_copy":"Nothing to copy.","chip_done":"Done","chip_failed":"Failed","chip_pending":"Waiting","pending_hint":"Waiting. Choose this photo again to process it.","lbl_description":"Description (English)","lbl_keywords":"Keywords (English, comma separated)","lbl_keywords_short":"keywords","lbl_chars":"characters","lbl_title_internal":"Internal title (not exported)","lbl_category":"Category","edit_too_long":"The description is longer than {max} characters.","prob_desc":"Description too short or too long","prob_kw":"Fewer than 7 keywords","prob_cat":"Category missing","flag_brand":"Possible brand name","flag_desc":"Short description","kw_short":"Under 50 keywords ({n})","flag_kw":"Few keywords","err_no_keys":"Add at least one working Gemini key in Settings first.","err_no_model":"Pick a model in Settings first (use the automatic button).","err_bad_image":"Could not read this image","err_model_404":"The selected model is not available for your key. Pick another model in Settings.","err_server":"Google server error","err_network":"Network error","err_parse":"Unreadable answer from the model","err_empty":"Empty answer from the model","err_blocked":"Blocked by Google's safety filter","err_few_keywords":"Not enough accurate keywords were found","err_dup_failed":"The identical photo failed","err_generic":"Error","retry_missing":"{n} failed photos are not in memory. Choose them again.","net_on":"Online","net_off":"Offline","gate_title":"Pro edition","gate_note":"Enter the licence code you received on WhatsApp to unlock the Pro edition.","gate_ph":"Licence code","gate_btn":"Unlock","gate_checking":"Checking...","gate_bad":"The code is not valid. Check it, or request a code on WhatsApp.","gate_net":"Could not verify the code. Check your internet and try again.","lic_line":"Licensed to {name}","export_title_pro":"Export for stock sites","ag_label":"Site","ag_vec_ext":"Keep the file extension in the filename (Vecteezy)","ag_split":"Will be split into {n} files because of Adobe's limit (5,000 rows and 1 MB per file).","ag_freepik_note":"Freepik: English keywords only; file-format tags are removed.","export_done_files":"Downloaded {f} file(s) ({n} photos).","pro_title":"Pro edition","pro_body":"Everything in the free edition, plus ready CSV export for Adobe Stock, Freepik and Vecteezy.","pro_price":"Price: 7 USD or 200 EGP.","pro_btn":"Order on WhatsApp","pro_wa_msg":"Hello, I want to order the Stock Metadata Pro edition (7 USD / 200 EGP). Can I get a licence code?","time_elapsed":"Elapsed {t}","time_left":"about {t} left","time_speed":"{n} photos/min","time_calc":"measuring speed...","status_stalled":"Connection stalled, resuming automatically...","err_timeout":"Request timed out","status_bg":"The page was in the background or the screen was off for {t}, so it paused. It resumed by itself. Keep this page open with the screen on to run at full speed.","q_line":"Google requests: {c} (about {p} per photo) · rate-limit hits: {r} · gap per key: {g} s","q_wait":"Google is limiting the speed right now; the app is slowing down automatically"},"fr":{"app_name":"Stock Metadata","tab_home":"Accueil","tab_results":"Résultats","tab_settings":"Réglages","choose_lang":"Choisissez votre langue","stat_total":"Total","stat_done":"Terminé","stat_failed":"Échec","stat_pending":"Restant","stat_dups":"Doublons","stat_keys":"Clés actives","btn_pick":"Choisir des photos","btn_start":"Démarrer","btn_resume":"Reprendre","btn_pause":"Pause","btn_retry_failed":"Réessayer les échecs","picked_summary":"{n} sélectionnées. Nouvelles : {new}. Déjà faites : {done}. Non prises en charge : {bad}.","pending_restored":"{n} photos non terminées. Choisissez à nouveau les mêmes photos pour continuer.","status_ready":"Prêt.","status_running":"En cours…","status_pausing":"Pause après les photos en cours…","status_paused":"En pause. Résultats enregistrés.","status_offline":"Pas de connexion. En pause. Reprise automatique au retour d'Internet.","status_quota":"Quota du jour épuisé sur toutes les clés. Résultats conservés. Reprise automatique vers {time} si la page reste ouverte.","status_finished":"Terminé.","privacy_title":"Confidentialité","privacy_short":"Les photos ne sont envoyées à Google Gemini que lorsque vous appuyez sur Démarrer. Rien n'est envoyé ailleurs.","search_ph":"Chercher nom, description, mot-clé","filter_all":"Tout","filter_done":"Terminé","filter_failed":"Échecs","filter_pending":"Restants","filter_review":"À vérifier","sort_new":"Plus récent d'abord","sort_old":"Plus ancien d'abord","sort_name":"Par nom de fichier","btn_select_all":"Tout sélectionner","btn_clear_sel":"Désélectionner","btn_copy_all":"Tout copier","btn_copy_one":"Copier","btn_delete":"Supprimer","btn_delete_sel":"Supprimer la sélection","btn_edit":"Modifier","btn_save":"Enregistrer","btn_cancel":"Annuler","btn_yes":"Oui, confirmer","btn_more":"Afficher plus","sel_info":"{n} sélectionnés sur {total} affichés.","no_results":"Rien ici pour l'instant.","export_title":"Exporter pour Shutterstock","export_all":"Tous les résultats réussis","export_selected":"Sélection uniquement","export_info":"{n} lignes dans le CSV. Ignorées car à corriger : {skip}.","btn_export":"Télécharger le CSV","export_done":"CSV téléchargé ({n} lignes). Envoyez d'abord les photos à Shutterstock, puis le CSV.","export_dupnames":"{n} noms de fichier apparaissent plusieurs fois.","set_general":"Général","set_language":"Langue","set_theme":"Thème","theme_auto":"Comme le téléphone","theme_light":"Clair","theme_dark":"Sombre","set_parallel":"Photos traitées en parallèle (1 à 6)","set_desc_max":"Longueur max. de la description (100 à 200 caractères)","set_model":"Modèle Gemini","btn_auto_model":"Choisir le modèle automatiquement","model_ok":"Modèle choisi : {m}","model_fail":"Impossible d'obtenir la liste des modèles. Vérifiez la clé et Internet.","set_review_ai":"Seconde vérification IA de chaque résultat","set_review_ai_hint":"Désactivé par défaut. Double le nombre de requêtes : le quota gratuit s'épuise deux fois plus vite. Un contrôle local (doublons, marques, longueur, minimum de mots-clés) est toujours actif.","keys_title":"Clés Gemini","keys_note":"Les clés restent dans ce navigateur et ne sont envoyées qu'à Google. Les clés d'un même projet Google partagent le même quota : des clés supplémentaires n'aident que si elles viennent de projets différents.","keys_ph":"AIza… / AQ.… (une clé par ligne)","btn_add_keys":"Ajouter les clés","btn_test_keys":"Tester les clés","btn_remove":"Retirer","keys_none":"Aucune clé pour l'instant.","keys_none_found":"Aucune clé valide trouvée dans le texte.","keys_added":"{n} nouvelle(s) clé(s) ajoutée(s) sur {total} trouvée(s).","keys_tested":"{ok} clés sur {total} fonctionnent.","key_ok":"Valide","key_untested":"Non testée","key_invalid":"Invalide","key_exhausted":"Quota épuisé aujourd'hui","key_cooldown":"Attente (limite de débit)","key_used":"Utilisée aujourd'hui : {n}","backup_title":"Sauvegarde et restauration","backup_note":"La sauvegarde ne contient que les résultats, jamais vos clés. La restauration ajoute ce qui manque et garde l'existant.","btn_backup":"Enregistrer une sauvegarde","btn_restore":"Restaurer une sauvegarde","backup_done":"Sauvegarde enregistrée ({n} résultats).","restore_done":"{n} nouveaux résultats restaurés. Entrées invalides ignorées : {skip}.","restore_keys_ignored":"Les clés présentes dans d'anciennes sauvegardes ne sont pas importées. Ajoutez-les dans les réglages.","restore_bad":"Ce fichier n'est pas une sauvegarde valide.","storage_info":"Stockage du navigateur utilisé : {used} Mo sur environ {quota} Mo.","storage_full":"Le stockage du navigateur est presque plein ou plein. Faites une sauvegarde maintenant et supprimez d'anciens résultats.","storage_fail":"L'enregistrement dans le navigateur a échoué ou est indisponible. Les résultats peuvent être perdus à la fermeture. Faites une sauvegarde.","store_warn_file":"Cette page est ouverte depuis un fichier. Le navigateur lie les données à l'adresse de la page : l'ouvrir autrement (par exemple depuis un raccourci) affiche des données vides. Ouvrez-la toujours de la même façon et sauvegardez après chaque lot.","costs_title":"Coûts","costs_body":"L'application est gratuite et sans publicité. Gemini a un niveau gratuit avec des limites par jour et par minute fixées par Google (visibles dans Google AI Studio). Au-delà, Google ne facture que si vous activez la facturation. L'application ne l'active jamais.","privacy_body":"Les photos sont lues sur votre téléphone et une copie réduite (grand côté 1280 px) n'est envoyée à Google Gemini que lorsque vous appuyez sur Démarrer. Les fichiers originaux ne sont jamais modifiés ni envoyés ailleurs. Résultats et clés restent dans ce navigateur. Pas de serveur, d'analytique ni de publicité ; rien n'est vendu ni collecté. Google traite ce qu'il reçoit selon les conditions de l'API Gemini ; au niveau gratuit, Google peut utiliser le contenu pour améliorer ses produits : n'envoyez pas de photos que vous ne pouvez pas partager. L'analyse exige Internet ; les résultats enregistrés se consultent, se modifient et s'exportent hors ligne.","about_body":"Version 14.0. La description et les mots-clés sont rédigés en anglais, quelle que soit la langue de l'application.","btn_wipe":"Tout supprimer (résultats, clés, file)","confirm_wipe":"Supprimer tous les résultats et clés de ce navigateur ? Faites d'abord une sauvegarde si besoin.","confirm_delete":"Supprimer {n} résultat(s) ?","copied_one":"Copié.","copied_n":"{n} résultats copiés.","copy_fail":"Échec de la copie. Utilisez le téléchargement CSV.","nothing_to_copy":"Rien à copier.","chip_done":"Fait","chip_failed":"Échec","chip_pending":"En attente","pending_hint":"En attente. Choisissez à nouveau cette photo pour la traiter.","lbl_description":"Description (anglais)","lbl_keywords":"Mots-clés (anglais, séparés par des virgules)","lbl_keywords_short":"mots-clés","lbl_chars":"caractères","lbl_title_internal":"Titre interne (non exporté)","lbl_category":"Catégorie","edit_too_long":"La description dépasse {max} caractères.","prob_desc":"Description trop courte ou trop longue","prob_kw":"Moins de 7 mots-clés","prob_cat":"Catégorie manquante","flag_brand":"Marque possible","flag_desc":"Description courte","kw_short":"Moins de 50 mots-clés ({n})","flag_kw":"Peu de mots-clés","err_no_keys":"Ajoutez d'abord au moins une clé Gemini valide dans les réglages.","err_no_model":"Choisissez d'abord un modèle dans les réglages (bouton automatique).","err_bad_image":"Image illisible","err_model_404":"Le modèle choisi n'est pas disponible pour votre clé. Choisissez-en un autre dans les réglages.","err_server":"Erreur du serveur Google","err_network":"Erreur réseau","err_parse":"Réponse illisible du modèle","err_empty":"Réponse vide du modèle","err_blocked":"Bloquée par le filtre de sécurité de Google","err_few_keywords":"Pas assez de mots-clés précis","err_dup_failed":"La photo identique a échoué","err_generic":"Erreur","retry_missing":"{n} photos en échec ne sont plus en mémoire. Choisissez-les à nouveau.","net_on":"En ligne","net_off":"Hors ligne"},"es":{"app_name":"Stock Metadata","tab_home":"Inicio","tab_results":"Resultados","tab_settings":"Ajustes","choose_lang":"Elige tu idioma","stat_total":"Total","stat_done":"Hecho","stat_failed":"Fallos","stat_pending":"Pendiente","stat_dups":"Duplicados","stat_keys":"Claves activas","btn_pick":"Elegir fotos","btn_start":"Iniciar","btn_resume":"Reanudar","btn_pause":"Pausa","btn_retry_failed":"Reintentar fallos","picked_summary":"{n} seleccionadas. Nuevas: {new}. Ya hechas: {done}. No compatibles: {bad}.","pending_restored":"Quedaron {n} fotos sin terminar. Vuelve a elegir las mismas fotos para continuar.","status_ready":"Listo.","status_running":"Procesando…","status_pausing":"Pausando tras las fotos en curso…","status_paused":"En pausa. Resultados guardados.","status_offline":"Sin conexión. En pausa. Continúa al volver internet.","status_quota":"Cuota diaria agotada en todas las claves. Resultados guardados. Se reanuda hacia las {time} si la página sigue abierta.","status_finished":"Terminado.","privacy_title":"Privacidad","privacy_short":"Las fotos solo se envían a Google Gemini cuando pulsas Iniciar. No se sube nada a otro sitio.","search_ph":"Buscar nombre, descripción, palabra clave","filter_all":"Todo","filter_done":"Hechos","filter_failed":"Fallidos","filter_pending":"Pendientes","filter_review":"Revisar","sort_new":"Más recientes primero","sort_old":"Más antiguos primero","sort_name":"Por nombre de archivo","btn_select_all":"Seleccionar todo","btn_clear_sel":"Quitar selección","btn_copy_all":"Copiar todo","btn_copy_one":"Copiar","btn_delete":"Eliminar","btn_delete_sel":"Eliminar selección","btn_edit":"Editar","btn_save":"Guardar","btn_cancel":"Cancelar","btn_yes":"Sí, hacerlo","btn_more":"Ver más","sel_info":"{n} seleccionados de {total} mostrados.","no_results":"Aún no hay nada aquí.","export_title":"Exportar para Shutterstock","export_all":"Todos los resultados correctos","export_selected":"Solo la selección","export_info":"{n} filas irán en el CSV. Omitidas por corregir: {skip}.","btn_export":"Descargar CSV","export_done":"CSV descargado con {n} filas. Sube primero las fotos a Shutterstock y luego el CSV.","export_dupnames":"{n} nombres de archivo aparecen más de una vez.","set_general":"General","set_language":"Idioma","set_theme":"Tema","theme_auto":"Como el teléfono","theme_light":"Claro","theme_dark":"Oscuro","set_parallel":"Fotos a la vez (1 a 6)","set_desc_max":"Longitud máxima de la descripción (100 a 200 caracteres)","set_model":"Modelo Gemini","btn_auto_model":"Elegir el modelo automáticamente","model_ok":"Modelo elegido: {m}","model_fail":"No se pudo obtener la lista de modelos. Revisa la clave e internet.","set_review_ai":"Segunda revisión con IA de cada resultado","set_review_ai_hint":"Desactivado por defecto. Duplica las solicitudes, así que la cuota gratuita diaria se agota el doble de rápido. Siempre hay una comprobación local (duplicados, marcas, longitud, mínimo de palabras clave).","keys_title":"Claves Gemini","keys_note":"Las claves solo se quedan en este navegador y solo se envían a Google. Las claves del mismo proyecto de Google comparten la cuota: más claves ayudan solo si son de proyectos distintos.","keys_ph":"AIza… / AQ.… (una clave por línea)","btn_add_keys":"Añadir claves","btn_test_keys":"Probar claves","btn_remove":"Quitar","keys_none":"Aún no hay claves.","keys_none_found":"No se encontró ninguna clave válida.","keys_added":"Se añadieron {n} claves nuevas de {total} encontradas.","keys_tested":"{ok} de {total} claves funcionan.","key_ok":"Válida","key_untested":"Sin probar","key_invalid":"Inválida","key_exhausted":"Cuota agotada hoy","key_cooldown":"En espera (límite de ritmo)","key_used":"Usos hoy: {n}","backup_title":"Copia de seguridad y restauración","backup_note":"La copia solo contiene resultados, nunca tus claves. Restaurar añade lo que falta y conserva lo existente.","btn_backup":"Guardar copia","btn_restore":"Restaurar copia","backup_done":"Copia guardada con {n} resultados.","restore_done":"Se restauraron {n} resultados nuevos. Entradas no válidas omitidas: {skip}.","restore_keys_ignored":"Las claves de copias antiguas no se importan. Añádelas de nuevo en Ajustes.","restore_bad":"Este archivo no es una copia válida.","storage_info":"Almacenamiento del navegador usado: {used} MB de unos {quota} MB.","storage_full":"El almacenamiento del navegador está casi lleno o lleno. Guarda una copia ahora y borra resultados antiguos.","storage_fail":"Falló el guardado en el navegador o no está disponible. Podrías perder resultados al cerrar. Guarda una copia.","store_warn_file":"Esta página está abierta desde un archivo. El navegador asocia los datos a la dirección de la página, así que abrirla de otra forma (por ejemplo desde un acceso directo) muestra datos vacíos. Ábrela siempre igual y guarda una copia tras cada lote.","costs_title":"Costes","costs_body":"La app es gratuita y sin anuncios. Gemini tiene un nivel gratuito con límites diarios y por minuto fijados por Google (se ven en Google AI Studio). Por encima, Google solo cobra si activas la facturación. La app nunca la activa.","privacy_body":"Las fotos se leen en tu teléfono y solo se envía una copia reducida (lado mayor 1280 px) a Google Gemini cuando pulsas Iniciar. Los originales nunca se modifican ni se suben a otro sitio. Resultados y claves se guardan solo en este navegador. La app no tiene servidor, analítica ni anuncios y no vende ni recopila nada. Google trata lo que recibe según los términos de la API de Gemini; en el nivel gratuito puede usar el contenido para mejorar sus productos, así que no envíes fotos que no puedas compartir. El análisis necesita internet; los resultados guardados se ven, editan y exportan sin conexión.","about_body":"Versión 14.0. La descripción y las palabras clave se escriben en inglés, sea cual sea el idioma de la app.","btn_wipe":"Borrar todo (resultados, claves, cola)","confirm_wipe":"¿Borrar todos los resultados y claves de este navegador? Guarda antes una copia si los necesitas.","confirm_delete":"¿Eliminar {n} resultado(s)?","copied_one":"Copiado.","copied_n":"Copiados {n} resultados.","copy_fail":"Falló la copia. Usa la descarga CSV.","nothing_to_copy":"Nada que copiar.","chip_done":"Hecho","chip_failed":"Falló","chip_pending":"En espera","pending_hint":"En espera. Elige esta foto de nuevo para procesarla.","lbl_description":"Descripción (inglés)","lbl_keywords":"Palabras clave (inglés, separadas por comas)","lbl_keywords_short":"palabras","lbl_chars":"caracteres","lbl_title_internal":"Título interno (no se exporta)","lbl_category":"Categoría","edit_too_long":"La descripción supera los {max} caracteres.","prob_desc":"Descripción demasiado corta o larga","prob_kw":"Menos de 7 palabras clave","prob_cat":"Falta la categoría","flag_brand":"Posible marca","flag_desc":"Descripción corta","kw_short":"Menos de 50 palabras clave ({n})","flag_kw":"Pocas palabras clave","err_no_keys":"Añade primero al menos una clave Gemini válida en Ajustes.","err_no_model":"Elige primero un modelo en Ajustes (botón automático).","err_bad_image":"No se pudo leer la imagen","err_model_404":"El modelo elegido no está disponible para tu clave. Elige otro en Ajustes.","err_server":"Error del servidor de Google","err_network":"Error de red","err_parse":"Respuesta ilegible del modelo","err_empty":"Respuesta vacía del modelo","err_blocked":"Bloqueada por el filtro de seguridad de Google","err_few_keywords":"No se hallaron suficientes palabras clave precisas","err_dup_failed":"La foto idéntica falló","err_generic":"Error","retry_missing":"{n} fotos fallidas ya no están en memoria. Vuelve a elegirlas.","net_on":"En línea","net_off":"Sin conexión"},"de":{"app_name":"Stock Metadata","tab_home":"Start","tab_results":"Ergebnisse","tab_settings":"Einstellungen","choose_lang":"Sprache wählen","stat_total":"Gesamt","stat_done":"Fertig","stat_failed":"Fehler","stat_pending":"Offen","stat_dups":"Duplikate","stat_keys":"Aktive Schlüssel","btn_pick":"Fotos wählen","btn_start":"Start","btn_resume":"Fortsetzen","btn_pause":"Pause","btn_retry_failed":"Fehler wiederholen","picked_summary":"{n} gewählt. Neu: {new}. Bereits fertig: {done}. Nicht unterstützt: {bad}.","pending_restored":"{n} Fotos sind unfertig. Wähle dieselben Fotos erneut, um fortzufahren.","status_ready":"Bereit.","status_running":"Läuft…","status_pausing":"Pause nach den laufenden Fotos…","status_paused":"Pausiert. Ergebnisse gespeichert.","status_offline":"Keine Verbindung. Pausiert. Es geht weiter, sobald das Internet zurück ist.","status_quota":"Tageskontingent aller Schlüssel aufgebraucht. Ergebnisse bleiben erhalten. Automatische Fortsetzung gegen {time}, wenn die Seite offen bleibt.","status_finished":"Fertig.","privacy_title":"Datenschutz","privacy_short":"Fotos werden nur an Google Gemini gesendet, wenn du auf Start tippst. Sonst wird nichts hochgeladen.","search_ph":"Dateiname, Beschreibung, Keyword suchen","filter_all":"Alle","filter_done":"Fertig","filter_failed":"Fehlgeschlagen","filter_pending":"Offen","filter_review":"Prüfen","sort_new":"Neueste zuerst","sort_old":"Älteste zuerst","sort_name":"Nach Dateiname","btn_select_all":"Alle wählen","btn_clear_sel":"Auswahl aufheben","btn_copy_all":"Alle kopieren","btn_copy_one":"Kopieren","btn_delete":"Löschen","btn_delete_sel":"Auswahl löschen","btn_edit":"Bearbeiten","btn_save":"Speichern","btn_cancel":"Abbrechen","btn_yes":"Ja, ausführen","btn_more":"Mehr anzeigen","sel_info":"{n} von {total} angezeigten gewählt.","no_results":"Hier ist noch nichts.","export_title":"Export für Shutterstock","export_all":"Alle erfolgreichen Ergebnisse","export_selected":"Nur Auswahl","export_info":"{n} Zeilen kommen in die CSV. Übersprungen, weil zu korrigieren: {skip}.","btn_export":"CSV herunterladen","export_done":"CSV mit {n} Zeilen geladen. Zuerst die Fotos bei Shutterstock hochladen, dann die CSV.","export_dupnames":"{n} Dateinamen kommen mehrfach vor.","set_general":"Allgemein","set_language":"Sprache","set_theme":"Design","theme_auto":"Wie das Telefon","theme_light":"Hell","theme_dark":"Dunkel","set_parallel":"Fotos gleichzeitig (1 bis 6)","set_desc_max":"Maximale Beschreibungslänge (100 bis 200 Zeichen)","set_model":"Gemini-Modell","btn_auto_model":"Modell automatisch wählen","model_ok":"Modell gewählt: {m}","model_fail":"Modellliste nicht abrufbar. Schlüssel und Internet prüfen.","set_review_ai":"Zweite KI-Prüfung jedes Ergebnisses","set_review_ai_hint":"Standardmäßig aus. Verdoppelt die Anfragen, das kostenlose Tageslimit ist doppelt so schnell erreicht. Eine lokale Prüfung (Duplikate, Marken, Länge, Mindestzahl Keywords) läuft immer.","keys_title":"Gemini-Schlüssel","keys_note":"Schlüssel bleiben nur in diesem Browser und gehen nur an Google. Schlüssel desselben Google-Projekts teilen sich ein Kontingent; zusätzliche Schlüssel helfen nur aus anderen Projekten.","keys_ph":"AIza… / AQ.… (ein Schlüssel pro Zeile)","btn_add_keys":"Schlüssel hinzufügen","btn_test_keys":"Schlüssel testen","btn_remove":"Entfernen","keys_none":"Noch keine Schlüssel.","keys_none_found":"Kein gültiger Schlüssel im Text gefunden.","keys_added":"{n} neue Schlüssel von {total} gefundenen hinzugefügt.","keys_tested":"{ok} von {total} Schlüsseln funktionieren.","key_ok":"Gültig","key_untested":"Ungetestet","key_invalid":"Ungültig","key_exhausted":"Heute aufgebraucht","key_cooldown":"Wartet (Ratenlimit)","key_used":"Heute genutzt: {n}","backup_title":"Sicherung und Wiederherstellung","backup_note":"Die Sicherung enthält nur Ergebnisse, nie deine Schlüssel. Wiederherstellen ergänzt Fehlendes und behält Vorhandenes.","btn_backup":"Sicherung speichern","btn_restore":"Aus Sicherung wiederherstellen","backup_done":"Sicherung mit {n} Ergebnissen gespeichert.","restore_done":"{n} neue Ergebnisse wiederhergestellt. Ungültige Einträge übersprungen: {skip}.","restore_keys_ignored":"Schlüssel in alten Sicherungen werden nicht importiert. Bitte in den Einstellungen neu hinzufügen.","restore_bad":"Diese Datei ist keine gültige Sicherung.","storage_info":"Browser-Speicher belegt: {used} MB von etwa {quota} MB.","storage_full":"Der Browser-Speicher ist fast oder ganz voll. Jetzt sichern und alte Ergebnisse löschen.","storage_fail":"Speichern im Browser fehlgeschlagen oder nicht verfügbar. Ergebnisse können beim Schließen verloren gehen. Bitte sichern.","store_warn_file":"Diese Seite ist aus einer Datei geöffnet. Der Browser bindet Daten an die Seitenadresse; anders geöffnet (z. B. über eine Verknüpfung) wirken sie leer. Immer gleich öffnen und nach jedem Stapel sichern.","costs_title":"Kosten","costs_body":"Die App ist kostenlos und werbefrei. Gemini hat eine kostenlose Stufe mit Tages- und Minutenlimits von Google (in Google AI Studio sichtbar). Darüber berechnet Google nur, wenn du die Abrechnung aktivierst. Die App aktiviert sie nie.","privacy_body":"Fotos werden auf dem Telefon gelesen; nur eine verkleinerte Kopie (längste Seite 1280 px) geht an Google Gemini, wenn du Start drückst. Originale werden nie verändert oder woanders hochgeladen. Ergebnisse und Schlüssel liegen nur in diesem Browser. Kein Server, keine Analyse, keine Werbung, nichts wird verkauft oder gesammelt. Google verarbeitet Empfangenes nach den Gemini-API-Bedingungen; in der kostenlosen Stufe darf Google Inhalte zur Produktverbesserung nutzen, sende also keine Fotos, die du nicht teilen darfst. Die Analyse braucht Internet; gespeicherte Ergebnisse sind offline les-, bearbeit- und exportierbar.","about_body":"Version 14.0. Beschreibung und Keywords werden unabhängig von der App-Sprache auf Englisch erstellt.","btn_wipe":"Alles löschen (Ergebnisse, Schlüssel, Warteschlange)","confirm_wipe":"Alle Ergebnisse und Schlüssel aus diesem Browser löschen? Bei Bedarf zuerst sichern.","confirm_delete":"{n} Ergebnis(se) löschen?","copied_one":"Kopiert.","copied_n":"{n} Ergebnisse kopiert.","copy_fail":"Kopieren fehlgeschlagen. Nutze stattdessen den CSV-Download.","nothing_to_copy":"Nichts zu kopieren.","chip_done":"Fertig","chip_failed":"Fehler","chip_pending":"Wartet","pending_hint":"Wartet. Wähle dieses Foto erneut, um es zu verarbeiten.","lbl_description":"Beschreibung (Englisch)","lbl_keywords":"Keywords (Englisch, durch Komma getrennt)","lbl_keywords_short":"Keywords","lbl_chars":"Zeichen","lbl_title_internal":"Interner Titel (wird nicht exportiert)","lbl_category":"Kategorie","edit_too_long":"Die Beschreibung ist länger als {max} Zeichen.","prob_desc":"Beschreibung zu kurz oder zu lang","prob_kw":"Weniger als 7 Keywords","prob_cat":"Kategorie fehlt","flag_brand":"Möglicher Markenname","flag_desc":"Kurze Beschreibung","kw_short":"Weniger als 50 Keywords ({n})","flag_kw":"Wenige Keywords","err_no_keys":"Füge zuerst mindestens einen gültigen Gemini-Schlüssel in den Einstellungen hinzu.","err_no_model":"Wähle zuerst ein Modell in den Einstellungen (Automatik-Knopf).","err_bad_image":"Bild nicht lesbar","err_model_404":"Das gewählte Modell ist für deinen Schlüssel nicht verfügbar. Wähle in den Einstellungen ein anderes.","err_server":"Google-Serverfehler","err_network":"Netzwerkfehler","err_parse":"Unlesbare Antwort des Modells","err_empty":"Leere Antwort des Modells","err_blocked":"Vom Sicherheitsfilter von Google blockiert","err_few_keywords":"Nicht genug treffende Keywords gefunden","err_dup_failed":"Das identische Foto ist fehlgeschlagen","err_generic":"Fehler","retry_missing":"{n} fehlgeschlagene Fotos sind nicht mehr im Speicher. Bitte erneut wählen.","net_on":"Online","net_off":"Offline"},"it":{"app_name":"Stock Metadata","tab_home":"Home","tab_results":"Risultati","tab_settings":"Impostazioni","choose_lang":"Scegli la lingua","stat_total":"Totale","stat_done":"Fatto","stat_failed":"Errori","stat_pending":"Rimaste","stat_dups":"Duplicati","stat_keys":"Chiavi attive","btn_pick":"Scegli foto","btn_start":"Avvia","btn_resume":"Riprendi","btn_pause":"Pausa","btn_retry_failed":"Riprova errori","picked_summary":"{n} selezionate. Nuove: {new}. Già fatte: {done}. Non supportate: {bad}.","pending_restored":"Restano {n} foto da completare. Scegli di nuovo le stesse foto per continuare.","status_ready":"Pronto.","status_running":"In corso…","status_pausing":"Pausa dopo le foto in corso…","status_paused":"In pausa. Risultati salvati.","status_offline":"Nessuna connessione. In pausa. Riprende al ritorno di Internet.","status_quota":"Quota giornaliera esaurita su tutte le chiavi. Risultati conservati. Riprende verso le {time} se la pagina resta aperta.","status_finished":"Completato.","privacy_title":"Privacy","privacy_short":"Le foto vengono inviate a Google Gemini solo quando premi Avvia. Nient'altro viene caricato altrove.","search_ph":"Cerca nome, descrizione, parola chiave","filter_all":"Tutto","filter_done":"Fatti","filter_failed":"Errori","filter_pending":"Rimaste","filter_review":"Da controllare","sort_new":"Prima i più recenti","sort_old":"Prima i più vecchi","sort_name":"Per nome file","btn_select_all":"Seleziona tutto","btn_clear_sel":"Deseleziona","btn_copy_all":"Copia tutto","btn_copy_one":"Copia","btn_delete":"Elimina","btn_delete_sel":"Elimina selezione","btn_edit":"Modifica","btn_save":"Salva","btn_cancel":"Annulla","btn_yes":"Sì, procedi","btn_more":"Mostra altri","sel_info":"{n} selezionati su {total} mostrati.","no_results":"Ancora niente qui.","export_title":"Esporta per Shutterstock","export_all":"Tutti i risultati riusciti","export_selected":"Solo selezionati","export_info":"{n} righe nel CSV. Escluse perché da correggere: {skip}.","btn_export":"Scarica CSV","export_done":"CSV scaricato con {n} righe. Carica prima le foto su Shutterstock, poi il CSV.","export_dupnames":"{n} nomi file compaiono più volte.","set_general":"Generale","set_language":"Lingua","set_theme":"Tema","theme_auto":"Come il telefono","theme_light":"Chiaro","theme_dark":"Scuro","set_parallel":"Foto in parallelo (da 1 a 6)","set_desc_max":"Lunghezza massima descrizione (da 100 a 200 caratteri)","set_model":"Modello Gemini","btn_auto_model":"Scegli il modello automaticamente","model_ok":"Modello scelto: {m}","model_fail":"Impossibile ottenere l'elenco dei modelli. Controlla chiave e Internet.","set_review_ai":"Seconda verifica IA di ogni risultato","set_review_ai_hint":"Disattivato di default. Raddoppia le richieste, quindi la quota gratuita giornaliera finisce due volte più in fretta. Un controllo locale (duplicati, marchi, lunghezza, minimo di parole chiave) è sempre attivo.","keys_title":"Chiavi Gemini","keys_note":"Le chiavi restano solo in questo browser e vanno solo a Google. Le chiavi dello stesso progetto Google condividono la quota: altre chiavi servono solo se di progetti diversi.","keys_ph":"AIza… / AQ.… (una chiave per riga)","btn_add_keys":"Aggiungi chiavi","btn_test_keys":"Prova le chiavi","btn_remove":"Rimuovi","keys_none":"Nessuna chiave per ora.","keys_none_found":"Nessuna chiave valida nel testo.","keys_added":"Aggiunte {n} chiavi nuove su {total} trovate.","keys_tested":"{ok} chiavi su {total} funzionano.","key_ok":"Valida","key_untested":"Non testata","key_invalid":"Non valida","key_exhausted":"Quota esaurita oggi","key_cooldown":"In attesa (limite di frequenza)","key_used":"Usi oggi: {n}","backup_title":"Backup e ripristino","backup_note":"Il backup contiene solo i risultati, mai le chiavi. Il ripristino aggiunge ciò che manca e mantiene l'esistente.","btn_backup":"Salva un backup","btn_restore":"Ripristina da backup","backup_done":"Backup salvato con {n} risultati.","restore_done":"Ripristinati {n} nuovi risultati. Voci non valide saltate: {skip}.","restore_keys_ignored":"Le chiavi nei vecchi backup non vengono importate. Aggiungile di nuovo nelle impostazioni.","restore_bad":"Questo file non è un backup valido.","storage_info":"Archivio del browser usato: {used} MB su circa {quota} MB.","storage_full":"Lo spazio del browser è quasi o del tutto pieno. Salva subito un backup ed elimina vecchi risultati.","storage_fail":"Salvataggio nel browser non riuscito o non disponibile. I risultati possono andare persi alla chiusura. Salva un backup.","store_warn_file":"Questa pagina è aperta da un file. Il browser lega i dati all'indirizzo della pagina: aprendola in altro modo (ad esempio da un collegamento) i dati sembrano vuoti. Aprila sempre allo stesso modo e salva un backup dopo ogni lotto.","costs_title":"Costi","costs_body":"L'app è gratuita e senza pubblicità. Gemini ha un livello gratuito con limiti giornalieri e al minuto stabiliti da Google (visibili in Google AI Studio). Oltre, Google addebita solo se attivi la fatturazione. L'app non la attiva mai.","privacy_body":"Le foto vengono lette sul telefono e solo una copia ridotta (lato maggiore 1280 px) è inviata a Google Gemini quando premi Avvia. I file originali non vengono mai modificati né caricati altrove. Risultati e chiavi restano solo in questo browser. Nessun server, analisi o pubblicità; nulla viene venduto o raccolto. Google tratta ciò che riceve secondo i termini dell'API Gemini; nel livello gratuito può usare i contenuti per migliorare i prodotti, quindi non inviare foto che non puoi condividere. L'analisi richiede Internet; i risultati salvati si vedono, modificano ed esportano offline.","about_body":"Versione 14.0. Descrizione e parole chiave sono scritte in inglese, qualunque sia la lingua dell'app.","btn_wipe":"Elimina tutto (risultati, chiavi, coda)","confirm_wipe":"Eliminare tutti i risultati e le chiavi da questo browser? Salva prima un backup se ti servono.","confirm_delete":"Eliminare {n} risultato/i?","copied_one":"Copiato.","copied_n":"Copiati {n} risultati.","copy_fail":"Copia non riuscita. Usa il download CSV.","nothing_to_copy":"Niente da copiare.","chip_done":"Fatto","chip_failed":"Errore","chip_pending":"In attesa","pending_hint":"In attesa. Scegli di nuovo questa foto per elaborarla.","lbl_description":"Descrizione (inglese)","lbl_keywords":"Parole chiave (inglese, separate da virgole)","lbl_keywords_short":"parole","lbl_chars":"caratteri","lbl_title_internal":"Titolo interno (non esportato)","lbl_category":"Categoria","edit_too_long":"La descrizione supera {max} caratteri.","prob_desc":"Descrizione troppo corta o lunga","prob_kw":"Meno di 7 parole chiave","prob_cat":"Categoria mancante","flag_brand":"Possibile marchio","flag_desc":"Descrizione breve","kw_short":"Meno di 50 parole chiave ({n})","flag_kw":"Poche parole chiave","err_no_keys":"Aggiungi prima almeno una chiave Gemini valida nelle impostazioni.","err_no_model":"Scegli prima un modello nelle impostazioni (pulsante automatico).","err_bad_image":"Immagine non leggibile","err_model_404":"Il modello scelto non è disponibile per la tua chiave. Sceglierne un altro nelle impostazioni.","err_server":"Errore del server Google","err_network":"Errore di rete","err_parse":"Risposta illeggibile dal modello","err_empty":"Risposta vuota dal modello","err_blocked":"Bloccata dal filtro di sicurezza di Google","err_few_keywords":"Parole chiave accurate insufficienti","err_dup_failed":"La foto identica è fallita","err_generic":"Errore","retry_missing":"{n} foto fallite non sono più in memoria. Sceglile di nuovo.","net_on":"Online","net_off":"Offline"},"pt":{"app_name":"Stock Metadata","tab_home":"Início","tab_results":"Resultados","tab_settings":"Ajustes","choose_lang":"Escolha o idioma","stat_total":"Total","stat_done":"Concluído","stat_failed":"Falhas","stat_pending":"Restante","stat_dups":"Duplicadas","stat_keys":"Chaves ativas","btn_pick":"Escolher fotos","btn_start":"Iniciar","btn_resume":"Retomar","btn_pause":"Pausar","btn_retry_failed":"Repetir falhas","picked_summary":"{n} selecionadas. Novas: {new}. Já feitas: {done}. Não suportadas: {bad}.","pending_restored":"Ficaram {n} fotos por terminar. Escolha as mesmas fotos novamente para continuar.","status_ready":"Pronto.","status_running":"A processar…","status_pausing":"A pausar após as fotos atuais…","status_paused":"Em pausa. Resultados guardados.","status_offline":"Sem ligação. Em pausa. Continua quando a internet voltar.","status_quota":"Quota diária esgotada em todas as chaves. Resultados guardados. Retoma por volta das {time} se a página continuar aberta.","status_finished":"Concluído.","privacy_title":"Privacidade","privacy_short":"As fotos só são enviadas ao Google Gemini quando carrega em Iniciar. Nada é enviado para outro lado.","search_ph":"Pesquisar nome, descrição, palavra-chave","filter_all":"Tudo","filter_done":"Concluídos","filter_failed":"Falhados","filter_pending":"Restantes","filter_review":"Rever","sort_new":"Mais recentes primeiro","sort_old":"Mais antigas primeiro","sort_name":"Por nome do ficheiro","btn_select_all":"Selecionar tudo","btn_clear_sel":"Limpar seleção","btn_copy_all":"Copiar tudo","btn_copy_one":"Copiar","btn_delete":"Eliminar","btn_delete_sel":"Eliminar seleção","btn_edit":"Editar","btn_save":"Guardar","btn_cancel":"Cancelar","btn_yes":"Sim, confirmar","btn_more":"Ver mais","sel_info":"{n} selecionados de {total} mostrados.","no_results":"Ainda nada aqui.","export_title":"Exportar para Shutterstock","export_all":"Todos os resultados com sucesso","export_selected":"Apenas selecionados","export_info":"{n} linhas irão no CSV. Ignoradas por precisarem de correção: {skip}.","btn_export":"Transferir CSV","export_done":"CSV transferido com {n} linhas. Envie primeiro as fotos para a Shutterstock e depois o CSV.","export_dupnames":"{n} nomes de ficheiro aparecem mais de uma vez.","set_general":"Geral","set_language":"Idioma","set_theme":"Tema","theme_auto":"Como o telemóvel","theme_light":"Claro","theme_dark":"Escuro","set_parallel":"Fotos em simultâneo (1 a 6)","set_desc_max":"Tamanho máximo da descrição (100 a 200 caracteres)","set_model":"Modelo Gemini","btn_auto_model":"Escolher o modelo automaticamente","model_ok":"Modelo escolhido: {m}","model_fail":"Não foi possível obter a lista de modelos. Verifique a chave e a internet.","set_review_ai":"Segunda verificação por IA de cada resultado","set_review_ai_hint":"Desligado por defeito. Duplica os pedidos, por isso a quota gratuita diária acaba duas vezes mais depressa. Há sempre uma verificação local (duplicados, marcas, tamanho, mínimo de palavras-chave).","keys_title":"Chaves Gemini","keys_note":"As chaves ficam só neste navegador e só são enviadas à Google. Chaves do mesmo projeto Google partilham a quota: chaves extra só ajudam se vierem de projetos diferentes.","keys_ph":"AIza… / AQ.… (uma chave por linha)","btn_add_keys":"Adicionar chaves","btn_test_keys":"Testar chaves","btn_remove":"Remover","keys_none":"Ainda sem chaves.","keys_none_found":"Nenhuma chave válida no texto.","keys_added":"Adicionadas {n} chaves novas de {total} encontradas.","keys_tested":"{ok} de {total} chaves funcionam.","key_ok":"Válida","key_untested":"Não testada","key_invalid":"Inválida","key_exhausted":"Quota esgotada hoje","key_cooldown":"A aguardar (limite de ritmo)","key_used":"Usos hoje: {n}","backup_title":"Cópia de segurança e restauro","backup_note":"A cópia contém apenas resultados, nunca as suas chaves. Restaurar acrescenta o que falta e mantém o existente.","btn_backup":"Guardar cópia","btn_restore":"Restaurar cópia","backup_done":"Cópia guardada com {n} resultados.","restore_done":"Restaurados {n} resultados novos. Entradas inválidas ignoradas: {skip}.","restore_keys_ignored":"As chaves em cópias antigas não são importadas. Adicione-as de novo nos ajustes.","restore_bad":"Este ficheiro não é uma cópia válida.","storage_info":"Armazenamento do navegador usado: {used} MB de cerca de {quota} MB.","storage_full":"O armazenamento do navegador está quase cheio ou cheio. Guarde já uma cópia e apague resultados antigos.","storage_fail":"A gravação no navegador falhou ou não está disponível. Pode perder resultados ao fechar. Guarde uma cópia.","store_warn_file":"Esta página está aberta a partir de um ficheiro. O navegador associa os dados ao endereço da página, por isso abri-la de outra forma (por exemplo por um atalho) mostra dados vazios. Abra-a sempre da mesma forma e guarde uma cópia após cada lote.","costs_title":"Custos","costs_body":"A app é gratuita e sem anúncios. O Gemini tem um nível gratuito com limites diários e por minuto definidos pela Google (visíveis no Google AI Studio). Acima disso, a Google só cobra se ativar a faturação. A app nunca a ativa.","privacy_body":"As fotos são lidas no telemóvel e só uma cópia reduzida (lado maior 1280 px) é enviada ao Google Gemini quando carrega em Iniciar. Os originais nunca são alterados nem enviados para outro lado. Resultados e chaves ficam só neste navegador. A app não tem servidor, análises nem anúncios e não vende nem recolhe nada. A Google trata o que recebe segundo os termos da API Gemini; no nível gratuito pode usar o conteúdo para melhorar os produtos, por isso não envie fotos que não possa partilhar. A análise precisa de internet; os resultados guardados podem ser vistos, editados e exportados offline.","about_body":"Versão 14.0. A descrição e as palavras-chave são escritas em inglês, seja qual for o idioma da app.","btn_wipe":"Apagar tudo (resultados, chaves, fila)","confirm_wipe":"Apagar todos os resultados e chaves deste navegador? Guarde antes uma cópia se precisar.","confirm_delete":"Eliminar {n} resultado(s)?","copied_one":"Copiado.","copied_n":"Copiados {n} resultados.","copy_fail":"A cópia falhou. Use a transferência do CSV.","nothing_to_copy":"Nada para copiar.","chip_done":"Feito","chip_failed":"Falhou","chip_pending":"Em espera","pending_hint":"Em espera. Escolha esta foto de novo para a processar.","lbl_description":"Descrição (inglês)","lbl_keywords":"Palavras-chave (inglês, separadas por vírgulas)","lbl_keywords_short":"palavras","lbl_chars":"caracteres","lbl_title_internal":"Título interno (não exportado)","lbl_category":"Categoria","edit_too_long":"A descrição excede {max} caracteres.","prob_desc":"Descrição curta ou longa demais","prob_kw":"Menos de 7 palavras-chave","prob_cat":"Falta a categoria","flag_brand":"Possível marca","flag_desc":"Descrição curta","kw_short":"Menos de 50 palavras-chave ({n})","flag_kw":"Poucas palavras-chave","err_no_keys":"Adicione primeiro pelo menos uma chave Gemini válida nos ajustes.","err_no_model":"Escolha primeiro um modelo nos ajustes (botão automático).","err_bad_image":"Não foi possível ler a imagem","err_model_404":"O modelo escolhido não está disponível para a sua chave. Escolha outro nos ajustes.","err_server":"Erro do servidor Google","err_network":"Erro de rede","err_parse":"Resposta ilegível do modelo","err_empty":"Resposta vazia do modelo","err_blocked":"Bloqueada pelo filtro de segurança da Google","err_few_keywords":"Não foram encontradas palavras-chave precisas suficientes","err_dup_failed":"A foto idêntica falhou","err_generic":"Erro","retry_missing":"{n} fotos falhadas já não estão em memória. Escolha-as de novo.","net_on":"Online","net_off":"Offline"},"ru":{"app_name":"Stock Metadata","tab_home":"Главная","tab_results":"Результаты","tab_settings":"Настройки","choose_lang":"Выберите язык","stat_total":"Всего","stat_done":"Готово","stat_failed":"Ошибки","stat_pending":"Осталось","stat_dups":"Дубликаты","stat_keys":"Рабочие ключи","btn_pick":"Выбрать фото","btn_start":"Старт","btn_resume":"Продолжить","btn_pause":"Пауза","btn_retry_failed":"Повторить ошибки","picked_summary":"Выбрано {n}. Новых: {new}. Уже готово: {done}. Не поддерживается: {bad}.","pending_restored":"Не завершено фото: {n}. Выберите те же фото ещё раз, чтобы продолжить.","status_ready":"Готово к работе.","status_running":"Работаю…","status_pausing":"Остановка после текущих фото…","status_paused":"Пауза. Результаты сохранены.","status_offline":"Нет связи. Пауза. Продолжится, когда интернет вернётся.","status_quota":"Дневная квота исчерпана на всех ключах. Результаты сохранены. Продолжится около {time}, если страница останется открытой.","status_finished":"Готово.","privacy_title":"Конфиденциальность","privacy_short":"Фото отправляются в Google Gemini только после нажатия «Старт». Больше никуда ничего не загружается.","search_ph":"Поиск по имени, описанию, ключевому слову","filter_all":"Все","filter_done":"Готовые","filter_failed":"С ошибкой","filter_pending":"Осталось","filter_review":"Проверить","sort_new":"Сначала новые","sort_old":"Сначала старые","sort_name":"По имени файла","btn_select_all":"Выбрать все","btn_clear_sel":"Снять выбор","btn_copy_all":"Копировать все","btn_copy_one":"Копировать","btn_delete":"Удалить","btn_delete_sel":"Удалить выбранное","btn_edit":"Изменить","btn_save":"Сохранить","btn_cancel":"Отмена","btn_yes":"Да, выполнить","btn_more":"Показать ещё","sel_info":"Выбрано {n} из {total}.","no_results":"Пока пусто.","export_title":"Экспорт для Shutterstock","export_all":"Все успешные результаты","export_selected":"Только выбранные","export_info":"В CSV попадёт строк: {n}. Пропущено, нужно исправить: {skip}.","btn_export":"Скачать CSV","export_done":"CSV скачан ({n} строк). Сначала загрузите фото на Shutterstock, затем CSV.","export_dupnames":"Повторяющихся имён файлов: {n}.","set_general":"Общие","set_language":"Язык","set_theme":"Тема","theme_auto":"Как в телефоне","theme_light":"Светлая","theme_dark":"Тёмная","set_parallel":"Фото одновременно (от 1 до 6)","set_desc_max":"Макс. длина описания (100–200 символов)","set_model":"Модель Gemini","btn_auto_model":"Выбрать модель автоматически","model_ok":"Выбрана модель: {m}","model_fail":"Не удалось получить список моделей. Проверьте ключ и интернет.","set_review_ai":"Вторая проверка каждого результата ИИ","set_review_ai_hint":"По умолчанию выключено. Удваивает число запросов, бесплатная дневная квота кончится вдвое быстрее. Локальная проверка (дубликаты, бренды, длина, минимум ключевых слов) работает всегда.","keys_title":"Ключи Gemini","keys_note":"Ключи хранятся только в этом браузере и отправляются только в Google. Ключи одного проекта Google делят одну квоту, дополнительные ключи помогают только из разных проектов.","keys_ph":"AIza… / AQ.… (по одному ключу в строке)","btn_add_keys":"Добавить ключи","btn_test_keys":"Проверить ключи","btn_remove":"Убрать","keys_none":"Ключей пока нет.","keys_none_found":"В тексте нет подходящих ключей.","keys_added":"Добавлено новых ключей: {n} из {total} найденных.","keys_tested":"Работает ключей: {ok} из {total}.","key_ok":"Работает","key_untested":"Не проверен","key_invalid":"Недействителен","key_exhausted":"Квота на сегодня исчерпана","key_cooldown":"Ожидание (лимит частоты)","key_used":"Использований сегодня: {n}","backup_title":"Резервная копия и восстановление","backup_note":"Копия содержит только результаты, никогда ваши ключи. Восстановление добавляет недостающее и сохраняет имеющееся.","btn_backup":"Сохранить копию","btn_restore":"Восстановить из копии","backup_done":"Копия сохранена: {n} результатов.","restore_done":"Восстановлено новых результатов: {n}. Пропущено неверных записей: {skip}.","restore_keys_ignored":"Ключи из старых копий не импортируются. Добавьте их снова в настройках.","restore_bad":"Этот файл не является корректной копией.","storage_info":"Занято в хранилище браузера: {used} МБ из ~{quota} МБ.","storage_full":"Хранилище браузера почти или полностью заполнено. Сохраните копию сейчас и удалите старые результаты.","storage_fail":"Не удалось сохранить в браузере или хранилище недоступно. Результаты могут пропасть при закрытии. Сохраните копию.","store_warn_file":"Страница открыта из файла. Браузер привязывает данные к адресу страницы, поэтому при другом способе открытия (например, с ярлыка) данные будут пустыми. Открывайте всегда одинаково и сохраняйте копию после каждой партии.","costs_title":"Расходы","costs_body":"Приложение бесплатное и без рекламы. У Gemini есть бесплатный уровень с дневными и минутными лимитами от Google (видны в Google AI Studio). Сверх них Google списывает деньги, только если вы включили оплату. Приложение её никогда не включает.","privacy_body":"Фото читаются на телефоне, а в Google Gemini уходит только уменьшенная копия (длинная сторона 1280 px) после нажатия «Старт». Оригиналы не меняются и никуда не загружаются. Результаты и ключи хранятся только в этом браузере. Нет сервера, аналитики и рекламы, ничего не продаётся и не собирается. Google обрабатывает полученное по условиям Gemini API; на бесплатном уровне Google может использовать контент для улучшения продуктов, поэтому не отправляйте фото, которыми нельзя делиться. Для анализа нужен интернет; сохранённые результаты можно смотреть, править и экспортировать офлайн.","about_body":"Версия 14.0. Описание и ключевые слова пишутся по-английски независимо от языка приложения.","btn_wipe":"Удалить всё (результаты, ключи, очередь)","confirm_wipe":"Удалить все результаты и ключи из этого браузера? При необходимости сначала сохраните копию.","confirm_delete":"Удалить результатов: {n}?","copied_one":"Скопировано.","copied_n":"Скопировано результатов: {n}.","copy_fail":"Не удалось скопировать. Используйте скачивание CSV.","nothing_to_copy":"Нечего копировать.","chip_done":"Готово","chip_failed":"Ошибка","chip_pending":"Ожидает","pending_hint":"Ожидает. Выберите это фото снова для обработки.","lbl_description":"Описание (англ.)","lbl_keywords":"Ключевые слова (англ., через запятую)","lbl_keywords_short":"слов","lbl_chars":"симв.","lbl_title_internal":"Внутреннее название (не экспортируется)","lbl_category":"Категория","edit_too_long":"Описание длиннее {max} символов.","prob_desc":"Описание слишком короткое или длинное","prob_kw":"Меньше 7 ключевых слов","prob_cat":"Нет категории","flag_brand":"Возможно, бренд","flag_desc":"Короткое описание","kw_short":"Меньше 50 ключевых слов ({n})","flag_kw":"Мало ключевых слов","err_no_keys":"Сначала добавьте в настройках хотя бы один рабочий ключ Gemini.","err_no_model":"Сначала выберите модель в настройках (кнопка автоматического выбора).","err_bad_image":"Не удалось прочитать изображение","err_model_404":"Выбранная модель недоступна для вашего ключа. Выберите другую в настройках.","err_server":"Ошибка сервера Google","err_network":"Ошибка сети","err_parse":"Нечитаемый ответ модели","err_empty":"Пустой ответ модели","err_blocked":"Заблокировано фильтром безопасности Google","err_few_keywords":"Недостаточно точных ключевых слов","err_dup_failed":"Идентичное фото не обработано","err_generic":"Ошибка","retry_missing":"{n} неудачных фото нет в памяти. Выберите их снова.","net_on":"В сети","net_off":"Не в сети"},"tr":{"app_name":"Stock Metadata","tab_home":"Ana sayfa","tab_results":"Sonuçlar","tab_settings":"Ayarlar","choose_lang":"Dilinizi seçin","stat_total":"Toplam","stat_done":"Tamam","stat_failed":"Başarısız","stat_pending":"Kalan","stat_dups":"Kopyalar","stat_keys":"Etkin anahtar","btn_pick":"Fotoğraf seç","btn_start":"Başlat","btn_resume":"Devam et","btn_pause":"Duraklat","btn_retry_failed":"Başarısızları tekrarla","picked_summary":"{n} seçildi. Yeni: {new}. Daha önce bitenler: {done}. Desteklenmeyen: {bad}.","pending_restored":"{n} fotoğraf tamamlanmadı. Devam etmek için aynı fotoğrafları yeniden seçin.","status_ready":"Hazır.","status_running":"Çalışıyor…","status_pausing":"Mevcut fotoğraflardan sonra duraklıyor…","status_paused":"Duraklatıldı. Sonuçlar kayıtlı.","status_offline":"Bağlantı yok. Duraklatıldı. İnternet gelince devam eder.","status_quota":"Tüm anahtarlarda günlük kota doldu. Sonuçlar saklandı. Sayfa açık kalırsa yaklaşık {time} saatinde otomatik devam eder.","status_finished":"Bitti.","privacy_title":"Gizlilik","privacy_short":"Fotoğraflar yalnızca Başlat'a bastığınızda Google Gemini'ye gönderilir. Başka hiçbir yere yüklenmez.","search_ph":"Dosya adı, açıklama, anahtar kelime ara","filter_all":"Tümü","filter_done":"Tamamlanan","filter_failed":"Başarısız","filter_pending":"Kalan","filter_review":"Kontrol gerek","sort_new":"Önce yeni","sort_old":"Önce eski","sort_name":"Dosya adına göre","btn_select_all":"Tümünü seç","btn_clear_sel":"Seçimi kaldır","btn_copy_all":"Tümünü kopyala","btn_copy_one":"Kopyala","btn_delete":"Sil","btn_delete_sel":"Seçilenleri sil","btn_edit":"Düzenle","btn_save":"Kaydet","btn_cancel":"İptal","btn_yes":"Evet, yap","btn_more":"Daha fazla","sel_info":"Gösterilen {total} içinden {n} seçili.","no_results":"Henüz bir şey yok.","export_title":"Shutterstock için dışa aktar","export_all":"Tüm başarılı sonuçlar","export_selected":"Yalnızca seçilenler","export_info":"CSV'ye {n} satır girecek. Düzeltme gerektiği için atlanan: {skip}.","btn_export":"CSV indir","export_done":"CSV indirildi ({n} satır). Önce fotoğrafları Shutterstock'a, sonra CSV'yi yükleyin.","export_dupnames":"{n} dosya adı birden fazla geçiyor.","set_general":"Genel","set_language":"Dil","set_theme":"Tema","theme_auto":"Telefonla aynı","theme_light":"Açık","theme_dark":"Koyu","set_parallel":"Aynı anda işlenen fotoğraf (1-6)","set_desc_max":"Açıklama azami uzunluğu (100-200 karakter)","set_model":"Gemini modeli","btn_auto_model":"Modeli otomatik seç","model_ok":"Seçilen model: {m}","model_fail":"Model listesi alınamadı. Anahtarı ve interneti kontrol edin.","set_review_ai":"Her sonuç için ikinci YZ kontrolü","set_review_ai_hint":"Varsayılan olarak kapalı. İstek sayısını ikiye katlar, ücretsiz günlük kota iki kat hızlı biter. Yerel kontrol (yineleme, marka, uzunluk, en az anahtar kelime) her zaman çalışır.","keys_title":"Gemini anahtarları","keys_note":"Anahtarlar yalnızca bu tarayıcıda kalır ve yalnızca Google'a gönderilir. Aynı Google projesinin anahtarları tek kotayı paylaşır; ek anahtar yalnızca farklı projelerdense işe yarar.","keys_ph":"AIza… / AQ.… (her satırda bir anahtar)","btn_add_keys":"Anahtar ekle","btn_test_keys":"Anahtarları sına","btn_remove":"Kaldır","keys_none":"Henüz anahtar yok.","keys_none_found":"Metinde geçerli anahtar bulunamadı.","keys_added":"Bulunan {total} anahtardan {n} yenisi eklendi.","keys_tested":"{total} anahtardan {ok} tanesi çalışıyor.","key_ok":"Çalışıyor","key_untested":"Sınanmadı","key_invalid":"Geçersiz","key_exhausted":"Bugünkü kota bitti","key_cooldown":"Bekliyor (hız sınırı)","key_used":"Bugün kullanım: {n}","backup_title":"Yedekleme ve geri yükleme","backup_note":"Yedek yalnızca sonuçları içerir, anahtarlarınızı asla içermez. Geri yükleme eksikleri ekler, var olanları korur.","btn_backup":"Yedek kaydet","btn_restore":"Yedekten geri yükle","backup_done":"Yedek {n} sonuçla kaydedildi.","restore_done":"{n} yeni sonuç geri yüklendi. Atlanan geçersiz kayıt: {skip}.","restore_keys_ignored":"Eski yedeklerdeki anahtarlar içe aktarılmaz. Ayarlardan yeniden ekleyin.","restore_bad":"Bu dosya geçerli bir yedek değil.","storage_info":"Tarayıcı depolaması: yaklaşık {quota} MB içinde {used} MB kullanıldı.","storage_full":"Tarayıcı depolaması dolmak üzere ya da dolu. Şimdi yedek alın ve eski sonuçları silin.","storage_fail":"Tarayıcıya kayıt başarısız ya da kullanılamıyor. Sayfayı kapatınca sonuçlar kaybolabilir. Yedek alın.","store_warn_file":"Bu sayfa bir dosyadan açıldı. Tarayıcı verileri sayfa adresine bağlar; başka yoldan (ör. kısayol) açarsanız veriler boş görünür. Hep aynı şekilde açın ve her partiden sonra yedek alın.","costs_title":"Maliyet","costs_body":"Uygulama ücretsizdir ve reklamsızdır. Gemini'nin Google'ın belirlediği günlük ve dakikalık sınırları olan ücretsiz bir katmanı vardır (Google AI Studio'da görünür). Bunun üstünde Google yalnızca faturalamayı etkinleştirirseniz ücret alır. Uygulama faturalamayı asla etkinleştirmez.","privacy_body":"Fotoğraflar telefonunuzda okunur; yalnızca küçültülmüş bir kopya (uzun kenar 1280 px) siz Başlat'a basınca Google Gemini'ye gider. Orijinal dosyalar asla değiştirilmez ya da başka yere yüklenmez. Sonuçlar ve anahtarlar yalnızca bu tarayıcıda durur. Sunucu, analiz ya da reklam yoktur; hiçbir şey satılmaz veya toplanmaz. Google aldığını Gemini API şartlarına göre işler; ücretsiz katmanda içeriği ürünlerini geliştirmek için kullanabilir, bu yüzden paylaşamayacağınız fotoğrafları göndermeyin. Analiz için internet gerekir; kayıtlı sonuçlar çevrimdışı görüntülenebilir, düzenlenebilir, dışa aktarılabilir.","about_body":"Sürüm 14.0. Açıklama ve anahtar kelimeler, uygulama dili ne olursa olsun İngilizce yazılır.","btn_wipe":"Her şeyi sil (sonuçlar, anahtarlar, kuyruk)","confirm_wipe":"Bu tarayıcıdaki tüm sonuçlar ve anahtarlar silinsin mi? Gerekirse önce yedek alın.","confirm_delete":"{n} sonuç silinsin mi?","copied_one":"Kopyalandı.","copied_n":"{n} sonuç kopyalandı.","copy_fail":"Kopyalama başarısız. CSV indirmeyi kullanın.","nothing_to_copy":"Kopyalanacak bir şey yok.","chip_done":"Bitti","chip_failed":"Başarısız","chip_pending":"Bekliyor","pending_hint":"Bekliyor. İşlemek için bu fotoğrafı yeniden seçin.","lbl_description":"Açıklama (İngilizce)","lbl_keywords":"Anahtar kelimeler (İngilizce, virgülle)","lbl_keywords_short":"kelime","lbl_chars":"karakter","lbl_title_internal":"Dahili başlık (dışa aktarılmaz)","lbl_category":"Kategori","edit_too_long":"Açıklama {max} karakterden uzun.","prob_desc":"Açıklama çok kısa ya da uzun","prob_kw":"7'den az anahtar kelime","prob_cat":"Kategori eksik","flag_brand":"Olası marka adı","flag_desc":"Kısa açıklama","kw_short":"50'den az anahtar kelime ({n})","flag_kw":"Az anahtar kelime","err_no_keys":"Önce Ayarlar'dan en az bir çalışan Gemini anahtarı ekleyin.","err_no_model":"Önce Ayarlar'dan bir model seçin (otomatik düğmesi).","err_bad_image":"Görüntü okunamadı","err_model_404":"Seçilen model anahtarınız için kullanılamıyor. Ayarlardan başka model seçin.","err_server":"Google sunucu hatası","err_network":"Ağ hatası","err_parse":"Modelden okunamayan yanıt","err_empty":"Modelden boş yanıt","err_blocked":"Google güvenlik filtresi engelledi","err_few_keywords":"Yeterince doğru anahtar kelime bulunamadı","err_dup_failed":"Aynı fotoğraf başarısız oldu","err_generic":"Hata","retry_missing":"{n} başarısız fotoğraf bellekte yok. Yeniden seçin.","net_on":"Çevrimiçi","net_off":"Çevrimdışı"},"zh":{"app_name":"图库元数据","tab_home":"首页","tab_results":"结果","tab_settings":"设置","choose_lang":"选择语言","stat_total":"总数","stat_done":"完成","stat_failed":"失败","stat_pending":"剩余","stat_dups":"重复","stat_keys":"可用密钥","btn_pick":"选择照片","btn_start":"开始","btn_resume":"继续","btn_pause":"暂停","btn_retry_failed":"重试失败项","picked_summary":"已选 {n} 张。新增：{new}。已完成：{done}。不支持：{bad}。","pending_restored":"还有 {n} 张未完成。请重新选择相同的照片以继续。","status_ready":"就绪。","status_running":"处理中…","status_pausing":"当前照片处理完后暂停…","status_paused":"已暂停。结果已保存。","status_offline":"无网络，已暂停。网络恢复后自动继续。","status_quota":"所有密钥今日额度已用完。结果已保留。若页面保持打开，约 {time} 自动继续。","status_finished":"已完成。","privacy_title":"隐私","privacy_short":"只有在你点击“开始”后，照片才会发送到 Google Gemini。不会上传到其他任何地方。","search_ph":"搜索文件名、描述、关键词","filter_all":"全部","filter_done":"已完成","filter_failed":"失败","filter_pending":"剩余","filter_review":"需检查","sort_new":"最新优先","sort_old":"最旧优先","sort_name":"按文件名","btn_select_all":"全选","btn_clear_sel":"取消选择","btn_copy_all":"复制全部","btn_copy_one":"复制","btn_delete":"删除","btn_delete_sel":"删除所选","btn_edit":"编辑","btn_save":"保存","btn_cancel":"取消","btn_yes":"是，执行","btn_more":"显示更多","sel_info":"已选 {n} / 显示 {total}。","no_results":"这里还没有内容。","export_title":"导出到 Shutterstock","export_all":"所有成功结果","export_selected":"仅所选","export_info":"CSV 将包含 {n} 行。需修正而跳过：{skip}。","btn_export":"下载 CSV","export_done":"已下载 CSV（{n} 行）。请先把照片上传到 Shutterstock，再上传 CSV。","export_dupnames":"有 {n} 个文件名重复出现。","set_general":"常规","set_language":"语言","set_theme":"主题","theme_auto":"跟随手机","theme_light":"浅色","theme_dark":"深色","set_parallel":"同时处理的照片数（1 至 6）","set_desc_max":"描述最大长度（100 至 200 字符）","set_model":"Gemini 模型","btn_auto_model":"自动选择模型","model_ok":"已选择模型：{m}","model_fail":"无法获取模型列表。请检查密钥和网络。","set_review_ai":"对每个结果进行第二次 AI 复核","set_review_ai_hint":"默认关闭。它会使请求数翻倍，免费每日额度会快一倍用完。本地检查（重复、品牌、长度、最少关键词）始终运行。","keys_title":"Gemini 密钥","keys_note":"密钥只保存在此浏览器中，只会发送给 Google。同一 Google 项目的密钥共用一个额度，只有来自不同项目的额外密钥才有帮助。","keys_ph":"AIza…（每行一个密钥）","btn_add_keys":"添加密钥","btn_test_keys":"测试密钥","btn_remove":"移除","keys_none":"还没有密钥。","keys_none_found":"文本中没有有效密钥。","keys_added":"在找到的 {total} 个中新增 {n} 个密钥。","keys_tested":"{total} 个密钥中有 {ok} 个可用。","key_ok":"可用","key_untested":"未测试","key_invalid":"无效","key_exhausted":"今日额度已用完","key_cooldown":"等待中（频率限制）","key_used":"今日使用：{n}","backup_title":"备份与恢复","backup_note":"备份文件只包含结果，绝不包含密钥。恢复只会补充缺失的结果，保留已有的。","btn_backup":"保存备份","btn_restore":"从备份恢复","backup_done":"已保存备份，共 {n} 条结果。","restore_done":"已恢复 {n} 条新结果。跳过无效条目：{skip}。","restore_keys_ignored":"旧备份文件中的密钥不会导入，请在设置中重新添加。","restore_bad":"该文件不是有效的备份。","storage_info":"浏览器存储已用 {used} MB，约共 {quota} MB。","storage_full":"浏览器存储空间即将用完或已满。请立即保存备份并删除旧结果。","storage_fail":"保存到浏览器失败或不可用，关闭页面可能丢失结果。请保存备份。","store_warn_file":"此页面是从文件打开的。浏览器按页面地址保存数据，用其他方式（如桌面快捷方式）打开会显示空数据。请始终用同一种方式打开，并在每批之后保存备份。","costs_title":"费用","costs_body":"本应用免费且无广告。Gemini 有免费层，每日和每分钟的上限由 Google 设定（可在 Google AI Studio 查看）。超出后，只有你在项目中开启计费时 Google 才会收费。本应用绝不会开启计费。","privacy_body":"照片在你的手机上读取，只有缩小后的副本（长边 1280 像素）会在你点击“开始”后发送给 Google Gemini。原始文件不会被修改，也不会上传到其他地方。结果和密钥只保存在此浏览器中。应用没有服务器、统计或广告，不出售也不收集任何数据。Google 按其 Gemini API 条款处理收到的内容；在免费层，Google 可能将提交的内容用于改进其产品，因此不要发送不能分享的照片。分析需要联网；已保存的结果可离线查看、编辑和导出。","about_body":"版本 14.0。无论应用使用哪种语言，描述和关键词默认都用英文。","btn_wipe":"删除全部（结果、密钥、队列）","confirm_wipe":"从此浏览器删除所有结果和密钥？如需保留结果，请先保存备份。","confirm_delete":"删除 {n} 条结果？","copied_one":"已复制。","copied_n":"已复制 {n} 条结果。","copy_fail":"复制失败。请改用 CSV 下载。","nothing_to_copy":"没有可复制的内容。","chip_done":"完成","chip_failed":"失败","chip_pending":"等待中","pending_hint":"等待中。请重新选择这张照片进行处理。","lbl_description":"描述（英文）","lbl_keywords":"关键词（英文，逗号分隔）","lbl_keywords_short":"个关键词","lbl_chars":"字符","lbl_title_internal":"内部标题（不导出）","lbl_category":"类别","edit_too_long":"描述超过 {max} 个字符。","prob_desc":"描述过短或过长","prob_kw":"关键词少于 7 个","prob_cat":"缺少类别","flag_brand":"可能含品牌名","flag_desc":"描述较短","kw_short":"少于 50 个关键词（{n} 个）","flag_kw":"关键词较少","err_no_keys":"请先在设置中添加至少一个可用的 Gemini 密钥。","err_no_model":"请先在设置中选择模型（可用自动选择按钮）。","err_bad_image":"无法读取此图片","err_model_404":"所选模型对你的密钥不可用，请在设置中换一个模型。","err_server":"Google 服务器错误","err_network":"网络错误","err_parse":"模型返回内容无法解析","err_empty":"模型返回为空","err_blocked":"被 Google 安全过滤器拦截","err_few_keywords":"未找到足够准确的关键词","err_dup_failed":"相同的照片处理失败","err_generic":"错误","retry_missing":"有 {n} 张失败的照片已不在内存中，请重新选择。","net_on":"在线","net_off":"离线"},"ja":{"app_name":"ストックメタデータ","tab_home":"ホーム","tab_results":"結果","tab_settings":"設定","choose_lang":"言語を選択","stat_total":"合計","stat_done":"完了","stat_failed":"失敗","stat_pending":"残り","stat_dups":"重複","stat_keys":"有効なキー","btn_pick":"写真を選ぶ","btn_start":"開始","btn_resume":"再開","btn_pause":"一時停止","btn_retry_failed":"失敗を再試行","picked_summary":"{n} 枚を選択。新規：{new}。処理済み：{done}。非対応：{bad}。","pending_restored":"未完了の写真が {n} 枚あります。続けるには同じ写真をもう一度選んでください。","status_ready":"準備完了。","status_running":"処理中…","status_pausing":"処理中の写真のあとで一時停止…","status_paused":"一時停止中。結果は保存済み。","status_offline":"接続なし。一時停止中。ネット復旧後に自動で再開します。","status_quota":"全キーの本日の上限に達しました。結果は保存済み。ページを開いたままなら {time} 頃に自動再開します。","status_finished":"完了しました。","privacy_title":"プライバシー","privacy_short":"写真は「開始」を押したときだけ Google Gemini に送信されます。他の場所には一切アップロードされません。","search_ph":"ファイル名・説明・キーワードを検索","filter_all":"すべて","filter_done":"完了","filter_failed":"失敗","filter_pending":"残り","filter_review":"要確認","sort_new":"新しい順","sort_old":"古い順","sort_name":"ファイル名順","btn_select_all":"すべて選択","btn_clear_sel":"選択解除","btn_copy_all":"すべてコピー","btn_copy_one":"コピー","btn_delete":"削除","btn_delete_sel":"選択を削除","btn_edit":"編集","btn_save":"保存","btn_cancel":"キャンセル","btn_yes":"はい、実行","btn_more":"もっと見る","sel_info":"表示 {total} 件中 {n} 件を選択。","no_results":"まだ何もありません。","export_title":"Shutterstock 用に出力","export_all":"成功した全結果","export_selected":"選択分のみ","export_info":"CSV に {n} 行を出力します。修正が必要でスキップ：{skip}。","btn_export":"CSV をダウンロード","export_done":"CSV を {n} 行でダウンロードしました。先に写真を Shutterstock へアップロードし、その後 CSV を。","export_dupnames":"{n} 件のファイル名が重複しています。","set_general":"一般","set_language":"言語","set_theme":"テーマ","theme_auto":"端末に合わせる","theme_light":"ライト","theme_dark":"ダーク","set_parallel":"同時に処理する写真数（1〜6）","set_desc_max":"説明の最大文字数（100〜200）","set_model":"Gemini モデル","btn_auto_model":"モデルを自動選択","model_ok":"選択したモデル：{m}","model_fail":"モデル一覧を取得できません。キーとネット接続を確認してください。","set_review_ai":"各結果を AI でもう一度確認","set_review_ai_hint":"初期設定はオフ。リクエストが2倍になり、無料の1日枠が2倍の速さで尽きます。ローカル検査（重複・ブランド・長さ・最小キーワード数）は常に実行されます。","keys_title":"Gemini キー","keys_note":"キーはこのブラウザ内にのみ保存され、Google にだけ送信されます。同じ Google プロジェクトのキーは枠を共有するため、追加キーは別プロジェクトのものだけが有効です。","keys_ph":"AIza…（1行に1キー）","btn_add_keys":"キーを追加","btn_test_keys":"キーをテスト","btn_remove":"削除","keys_none":"まだキーがありません。","keys_none_found":"テキスト内に有効なキーがありません。","keys_added":"見つかった {total} 件のうち {n} 件を追加しました。","keys_tested":"{total} 件中 {ok} 件のキーが有効です。","key_ok":"有効","key_untested":"未テスト","key_invalid":"無効","key_exhausted":"本日の上限に到達","key_cooldown":"待機中（レート制限）","key_used":"本日の使用：{n}","backup_title":"バックアップと復元","backup_note":"バックアップには結果のみが含まれ、キーは含まれません。復元は不足分を追加し、既存分は保持します。","btn_backup":"バックアップを保存","btn_restore":"バックアップから復元","backup_done":"{n} 件の結果でバックアップを保存しました。","restore_done":"新しい結果を {n} 件復元しました。無効な項目のスキップ：{skip}。","restore_keys_ignored":"古いバックアップ内のキーは取り込まれません。設定で再追加してください。","restore_bad":"このファイルは有効なバックアップではありません。","storage_info":"ブラウザの保存領域：約 {quota} MB 中 {used} MB 使用。","storage_full":"ブラウザの保存領域がほぼ、または完全に満杯です。今すぐバックアップを保存し、古い結果を削除してください。","storage_fail":"ブラウザへの保存に失敗、または利用できません。閉じると結果が失われる可能性があります。バックアップを保存してください。","store_warn_file":"このページはファイルから開かれています。ブラウザはデータをページのアドレスに結びつけるため、別の方法（ホーム画面のショートカットなど）で開くとデータが空に見えます。常に同じ方法で開き、バッチごとにバックアップを保存してください。","costs_title":"費用","costs_body":"このアプリは無料で広告もありません。Gemini には Google が定める1日・1分あたりの上限がある無料枠があります（Google AI Studio で確認可）。それを超えても、課金を有効にしない限り請求されません。アプリが課金を有効にすることはありません。","privacy_body":"写真は端末内で読み込まれ、「開始」を押したときだけ縮小コピー（長辺1280px）が Google Gemini に送信されます。元のファイルは変更されず、他へアップロードもされません。結果とキーはこのブラウザ内にのみ保存されます。サーバー・解析・広告はなく、データの販売や収集もありません。Google は受け取った内容を Gemini API の規約に従って扱い、無料枠では製品改善に利用することがあるため、共有できない写真は送らないでください。分析にはネット接続が必要ですが、保存済みの結果はオフラインで閲覧・編集・出力できます。","about_body":"バージョン 14.0。アプリの言語に関係なく、説明とキーワードは英語で作成されます。","btn_wipe":"すべて削除（結果・キー・待ち行列）","confirm_wipe":"このブラウザからすべての結果とキーを削除しますか？必要なら先にバックアップを保存してください。","confirm_delete":"{n} 件の結果を削除しますか？","copied_one":"コピーしました。","copied_n":"{n} 件の結果をコピーしました。","copy_fail":"コピーに失敗しました。CSV ダウンロードを使ってください。","nothing_to_copy":"コピーするものがありません。","chip_done":"完了","chip_failed":"失敗","chip_pending":"待機中","pending_hint":"待機中。処理するにはこの写真をもう一度選んでください。","lbl_description":"説明（英語）","lbl_keywords":"キーワード（英語・カンマ区切り）","lbl_keywords_short":"語","lbl_chars":"文字","lbl_title_internal":"内部タイトル（出力されません）","lbl_category":"カテゴリ","edit_too_long":"説明が {max} 文字を超えています。","prob_desc":"説明が短すぎる／長すぎる","prob_kw":"キーワードが7未満","prob_cat":"カテゴリなし","flag_brand":"ブランド名の可能性","flag_desc":"説明が短い","kw_short":"キーワードが50個未満（{n}個）","flag_kw":"キーワードが少ない","err_no_keys":"先に設定で有効な Gemini キーを1つ以上追加してください。","err_no_model":"先に設定でモデルを選んでください（自動選択ボタン）。","err_bad_image":"画像を読み込めません","err_model_404":"選択したモデルはこのキーでは使えません。設定で別のモデルを選んでください。","err_server":"Google サーバーエラー","err_network":"ネットワークエラー","err_parse":"モデルの応答を解析できません","err_empty":"モデルの応答が空です","err_blocked":"Google の安全フィルターでブロックされました","err_few_keywords":"十分に正確なキーワードが見つかりません","err_dup_failed":"同一の写真が失敗しました","err_generic":"エラー","retry_missing":"失敗した {n} 枚はメモリにありません。もう一度選んでください。","net_on":"オンライン","net_off":"オフライン"},"ko":{"app_name":"스톡 메타데이터","tab_home":"홈","tab_results":"결과","tab_settings":"설정","choose_lang":"언어를 선택하세요","stat_total":"전체","stat_done":"완료","stat_failed":"실패","stat_pending":"남음","stat_dups":"중복","stat_keys":"사용 가능 키","btn_pick":"사진 선택","btn_start":"시작","btn_resume":"계속","btn_pause":"일시정지","btn_retry_failed":"실패 재시도","picked_summary":"{n}장 선택. 새 항목: {new}. 이미 완료: {done}. 지원 안 됨: {bad}.","pending_restored":"끝나지 않은 사진이 {n}장 있습니다. 계속하려면 같은 사진을 다시 선택하세요.","status_ready":"준비됨.","status_running":"처리 중…","status_pausing":"현재 사진 후 일시정지…","status_paused":"일시정지됨. 결과는 저장되었습니다.","status_offline":"연결 없음. 일시정지. 인터넷이 돌아오면 계속합니다.","status_quota":"모든 키의 오늘 한도를 다 썼습니다. 결과는 보존됩니다. 페이지를 열어 두면 {time}경 자동으로 계속합니다.","status_finished":"완료되었습니다.","privacy_title":"개인정보","privacy_short":"사진은 시작을 누를 때만 Google Gemini로 전송됩니다. 그 외에는 어디에도 업로드되지 않습니다.","search_ph":"파일명, 설명, 키워드 검색","filter_all":"전체","filter_done":"완료","filter_failed":"실패","filter_pending":"남음","filter_review":"확인 필요","sort_new":"최신순","sort_old":"오래된 순","sort_name":"파일명순","btn_select_all":"모두 선택","btn_clear_sel":"선택 해제","btn_copy_all":"모두 복사","btn_copy_one":"복사","btn_delete":"삭제","btn_delete_sel":"선택 삭제","btn_edit":"편집","btn_save":"저장","btn_cancel":"취소","btn_yes":"예, 실행","btn_more":"더 보기","sel_info":"표시된 {total}개 중 {n}개 선택.","no_results":"아직 아무것도 없습니다.","export_title":"Shutterstock용 내보내기","export_all":"성공한 모든 결과","export_selected":"선택 항목만","export_info":"CSV에 {n}행이 들어갑니다. 수정이 필요해 제외: {skip}.","btn_export":"CSV 다운로드","export_done":"CSV {n}행을 다운로드했습니다. 먼저 Shutterstock에 사진을 올리고 그다음 CSV를 올리세요.","export_dupnames":"파일명 {n}개가 중복됩니다.","set_general":"일반","set_language":"언어","set_theme":"테마","theme_auto":"기기 설정","theme_light":"라이트","theme_dark":"다크","set_parallel":"동시에 처리할 사진 수 (1~6)","set_desc_max":"설명 최대 길이 (100~200자)","set_model":"Gemini 모델","btn_auto_model":"모델 자동 선택","model_ok":"선택한 모델: {m}","model_fail":"모델 목록을 가져오지 못했습니다. 키와 인터넷을 확인하세요.","set_review_ai":"모든 결과 AI 2차 검토","set_review_ai_hint":"기본값은 꺼짐입니다. 요청 수가 두 배가 되어 무료 일일 한도가 두 배 빨리 소진됩니다. 로컬 검사(중복, 브랜드, 길이, 최소 키워드)는 항상 실행됩니다.","keys_title":"Gemini 키","keys_note":"키는 이 브라우저에만 저장되고 Google로만 전송됩니다. 같은 Google 프로젝트의 키는 한도를 공유하므로 다른 프로젝트의 키만 도움이 됩니다.","keys_ph":"AIza… / AQ.… (한 줄에 키 하나)","btn_add_keys":"키 추가","btn_test_keys":"키 테스트","btn_remove":"제거","keys_none":"아직 키가 없습니다.","keys_none_found":"텍스트에서 유효한 키를 찾지 못했습니다.","keys_added":"찾은 {total}개 중 새 키 {n}개를 추가했습니다.","keys_tested":"{total}개 중 {ok}개 키가 작동합니다.","key_ok":"정상","key_untested":"미확인","key_invalid":"유효하지 않음","key_exhausted":"오늘 한도 소진","key_cooldown":"대기 중 (속도 제한)","key_used":"오늘 사용: {n}","backup_title":"백업 및 복원","backup_note":"백업 파일에는 결과만 들어 있고 키는 절대 포함되지 않습니다. 복원은 없는 항목만 추가하고 기존 항목은 유지합니다.","btn_backup":"백업 저장","btn_restore":"백업에서 복원","backup_done":"결과 {n}개로 백업을 저장했습니다.","restore_done":"새 결과 {n}개를 복원했습니다. 건너뛴 잘못된 항목: {skip}.","restore_keys_ignored":"이전 백업 파일의 키는 가져오지 않습니다. 설정에서 다시 추가하세요.","restore_bad":"올바른 백업 파일이 아닙니다.","storage_info":"브라우저 저장 공간: 약 {quota}MB 중 {used}MB 사용.","storage_full":"브라우저 저장 공간이 거의 가득 찼거나 가득 찼습니다. 지금 백업하고 오래된 결과를 삭제하세요.","storage_fail":"브라우저 저장에 실패했거나 사용할 수 없습니다. 페이지를 닫으면 결과가 사라질 수 있습니다. 백업을 저장하세요.","store_warn_file":"이 페이지는 파일에서 열렸습니다. 브라우저는 데이터를 페이지 주소에 묶어 저장하므로 다른 방법(예: 홈 화면 바로가기)으로 열면 데이터가 비어 보입니다. 항상 같은 방식으로 열고 배치마다 백업하세요.","costs_title":"비용","costs_body":"이 앱은 무료이며 광고가 없습니다. Gemini에는 Google이 정한 일일·분당 한도가 있는 무료 구간이 있습니다(Google AI Studio에서 확인). 한도를 넘어도 결제를 직접 켜지 않으면 청구되지 않으며, 앱은 결제를 켜지 않습니다.","privacy_body":"사진은 휴대폰에서 읽히며, 시작을 누를 때만 축소 복사본(긴 변 1280px)이 Google Gemini로 전송됩니다. 원본 파일은 변경되거나 다른 곳에 업로드되지 않습니다. 결과와 키는 이 브라우저에만 저장됩니다. 서버, 분석, 광고가 없고 아무것도 판매하거나 수집하지 않습니다. Google은 Gemini API 약관에 따라 받은 내용을 처리하며, 무료 구간에서는 제품 개선에 사용할 수 있으므로 공유할 수 없는 사진은 보내지 마세요. 분석에는 인터넷이 필요하지만 저장된 결과는 오프라인에서 보기·편집·내보내기가 가능합니다.","about_body":"버전 14.0. 앱 언어와 관계없이 설명과 키워드는 영어로 작성됩니다.","btn_wipe":"모두 삭제 (결과, 키, 대기열)","confirm_wipe":"이 브라우저의 모든 결과와 키를 삭제할까요? 필요하면 먼저 백업하세요.","confirm_delete":"결과 {n}개를 삭제할까요?","copied_one":"복사됨.","copied_n":"결과 {n}개를 복사했습니다.","copy_fail":"복사에 실패했습니다. CSV 다운로드를 사용하세요.","nothing_to_copy":"복사할 내용이 없습니다.","chip_done":"완료","chip_failed":"실패","chip_pending":"대기 중","pending_hint":"대기 중입니다. 처리하려면 이 사진을 다시 선택하세요.","lbl_description":"설명 (영어)","lbl_keywords":"키워드 (영어, 쉼표로 구분)","lbl_keywords_short":"개","lbl_chars":"자","lbl_title_internal":"내부 제목 (내보내지 않음)","lbl_category":"카테고리","edit_too_long":"설명이 {max}자를 넘습니다.","prob_desc":"설명이 너무 짧거나 김","prob_kw":"키워드 7개 미만","prob_cat":"카테고리 없음","flag_brand":"브랜드명 가능성","flag_desc":"설명이 짧음","kw_short":"키워드 50개 미만 ({n}개)","flag_kw":"키워드 적음","err_no_keys":"먼저 설정에서 작동하는 Gemini 키를 하나 이상 추가하세요.","err_no_model":"먼저 설정에서 모델을 선택하세요(자동 선택 버튼 사용).","err_bad_image":"이미지를 읽을 수 없음","err_model_404":"선택한 모델을 이 키로 사용할 수 없습니다. 설정에서 다른 모델을 선택하세요.","err_server":"Google 서버 오류","err_network":"네트워크 오류","err_parse":"모델 응답을 해석할 수 없음","err_empty":"모델 응답이 비어 있음","err_blocked":"Google 안전 필터에 의해 차단됨","err_few_keywords":"정확한 키워드가 충분하지 않음","err_dup_failed":"동일한 사진이 실패함","err_generic":"오류","retry_missing":"실패한 사진 {n}장이 메모리에 없습니다. 다시 선택하세요.","net_on":"온라인","net_off":"오프라인"}};
+var APP_VERSION="14.0";
+var EDITION="plain";   // "plain" (free page as is), "free" (free page + Pro buy block) or "pro" (key gate + agency exports)
+var WA_NUMBER="";   // seller WhatsApp number (international format, no +); empty = no buy button. Set at build time only after the owner approves a number.
+var PRO_SALT="stockmeta-pro-v1",PRO_ITER=100000,PRO_STORE="sm_pro_key",PRO_OK="sm_pro_ok";
+var LANGS=[["ar","العربية","rtl"],["en","English","ltr"],["fr","Français","ltr"],["es","Español","ltr"],["de","Deutsch","ltr"],["it","Italiano","ltr"],["pt","Português","ltr"],["ru","Русский","ltr"],["tr","Türkçe","ltr"],["zh","简体中文","ltr"],["ja","日本語","ltr"],["ko","한국어","ltr"]];
+var API="https://generativelanguage.googleapis.com/v1beta/";
+var PACE_MS=1800,PACE_MIN=900,PACE_MAX=20000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=70000,STALL_MS=90000,MAX_WORKERS=16,PREP_SLOTS=3;   // tuning (tests may shrink the times)
+var $=function(i){return document.getElementById(i)};
+
+/* ================= Platforms (add new stock sites here) ================= */
+var SS_CATS=["Abstract","Animals/Wildlife","Arts","Backgrounds/Textures","Beauty/Fashion","Buildings/Landmarks","Business/Finance","Celebrities","Education","Food and Drink","Healthcare/Medical","Holidays","Industrial","Interiors","Miscellaneous","Nature","Objects","Parks/Outdoor","People","Religion","Science","Signs/Symbols","Sports/Recreation","Technology","Transportation","Vintage"];
+var PLATFORMS={
+  shutterstock:{
+    id:"shutterstock",name:"Shutterstock",
+    descMax:150,kwMin:7,kwMax:50,categories:SS_CATS,needsCategory:true,
+    // Official CSV template (submit.shutterstock.com help 10617486): A Filename, B Description, C Keywords, D Categories. E-G optional and omitted here.
+    csvHeader:["Filename","Description","Keywords","Categories"],
+    csvRow:function(it,name){return [name,it.description,it.keywords.join(", "),it.category]},
+    fileName:"shutterstock-metadata"
+  }
+  // Pro-only agency formats (used only by the Pro edition export).
+  ,adobe:{id:"adobe",name:"Adobe",delim:",",csvHeader:["Filename","Title","Keywords","Category","Releases"],titleMax:70,maxRows:5000,maxBytes:1000000,
+    csvRow:function(it,name,o){return [name,agTitle(it,70),agKw(it,50).join(","),"",""]}},
+  freepik:{id:"freepik",name:"Freepik",delim:";",csvHeader:["File name","Title","Keywords","Prompt","Model"],
+    csvRow:function(it,name,o){return [name,agTitle(it,100),agKw(it,50,true).join(", "),"",""]}},
+  vecteezy:{id:"vecteezy",name:"Vecteezy",delim:",",csvHeader:["Filename","Title","Description","Keywords","License"],
+    csvRow:function(it,name,o){return [o&&o.noExt?name.replace(/\.[A-Za-z0-9]{1,5}$/,""):name,agTitle(it,100),cleanText(it.description),agKw(it,50).join(","),""]}}
+  // Future: adobe:{...}, alamy:{...}, istock:{...}, vecteezy:{...}, pixta:{...} with their own limits, header and csvRow.
+};
+var PLATFORM=PLATFORMS.shutterstock;
+var FILEFMT=/^(eps|psd|ai|jpg|jpeg|png|svg|tif|tiff|raw|vector|vector file|raster)$/;
+function agTitle(it,max){var s=cleanText(it.title||it.description||"");if(s.length>max){s=s.slice(0,max);var i=s.lastIndexOf(" ");if(i>max*0.6)s=s.slice(0,i)}return s.replace(/[\s,;:\-]+$/,"")}
+function agKw(it,max,freepik){var seen={},out=[];(it.keywords||[]).forEach(function(k){var w=cleanText(String(k).replace(/[,;]+/g," ")).toLowerCase();if(!w||seen[w])return;if(freepik&&(FILEFMT.test(w)||/[^\x20-\x7e]/.test(w)))return;seen[w]=1;out.push(w)});return out.slice(0,max)}
+function agCell(s,d){s=String(s==null?"":s);return (s.indexOf(d)>=0||/["\r\n]/.test(s))?'"'+s.replace(/"/g,'""')+'"':s}
+function agDate(){var d=new Date(),p=function(n){return String(n).padStart(2,"0")};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
+function byteLen(s){return typeof TextEncoder!=="undefined"?new TextEncoder().encode(s).length:unescape(encodeURIComponent(s)).length}
+/* Build the CSV files for one agency. Returns [{name,text,rows}]; splits at the agency limits. One agency per file, never mixed. */
+function buildAgencyFiles(ag,items2,opts){
+  var P=PLATFORMS[ag],d=P.delim,head=P.csvHeader.map(function(x){return agCell(x,d)}).join(d)+"\r\n",files=[],cur=[],curBytes=byteLen(head);
+  function flush(){if(cur.length){files.push({name:P.name+"_"+agDate()+"_"+(files.length+1)+".csv",text:head+cur.join(""),rows:cur.length});cur=[];curBytes=byteLen(head)}}
+  items2.forEach(function(it){(it.names||[it.name]).forEach(function(nm){
+    var line=P.csvRow(it,nm,opts).map(function(c){return agCell(c,d)}).join(d)+"\r\n",lb=byteLen(line);
+    if(P.maxRows&&cur.length>=P.maxRows||P.maxBytes&&curBytes+lb>P.maxBytes)flush();
+    cur.push(line);curBytes+=lb;
+  })});
+  flush();return files;
+}
+
+var TYPES=["people_portrait","nature_animals","food_drink","architecture","business","technology","health_medical","education","religious","background_pattern","abstract","illustration","render_3d","vintage","product_object","daily_life","travel","agriculture_industry","sports","holidays_events","other"];
+var TYPE_HINTS="people_portrait: describe visible age group, gender only if obvious, clothing, action, expression, setting; no names; no ethnicity guesses unless visually unmistakable and relevant. "+
+"nature_animals: species only if certain, habitat, season, light. food_drink: dish, ingredients visible, serving, cuisine only if clear. architecture: building type, style, materials, city only if recognisable landmark. "+
+"business: roles, office, meeting, concepts such as teamwork only if shown. technology: devices without brand names, screens, networks. health_medical: setting, equipment, care activity. education: classroom, books, learning activity. "+
+"religious: objects, buildings, rituals visible, neutral respectful wording. background_pattern: pattern type, colours, texture, empty copy space. abstract: shapes, colours, motion, concept. "+
+"illustration: medium and style (vector, watercolor, cartoon), subject, colours. render_3d: say 3D render, objects, materials, lighting. vintage: era look, film grain, sepia, subject. "+
+"product_object: object, material, colour, background (isolated or in use). daily_life: activity, place, mood. travel: landmark or scene, season, transport, tourism context. "+
+"agriculture_industry: crops, machinery, factory, process. sports: sport, action, equipment, venue. holidays_events: celebration type, decorations, season.";
+
+/* ================= helpers ================= */
+function h(tag,props){
+  var e=document.createElement(tag),k;
+  props=props||{};
+  for(k in props){
+    var v=props[k];
+    if(k==="class")e.className=v;
+    else if(k==="text")e.textContent=v;
+    else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),v);
+    else if(v===true)e.setAttribute(k,"");
+    else if(v!==false&&v!=null)e.setAttribute(k,v);
+  }
+  for(var i=2;i<arguments.length;i++){
+    var c=arguments[i];
+    if(c==null||c===false)continue;
+    if(Array.isArray(c)){c.forEach(function(x){if(x!=null&&x!==false)e.append(x.nodeType?x:document.createTextNode(String(x)))});continue}
+    e.append(c.nodeType?c:document.createTextNode(String(c)));
+  }
+  return e;
+}
+/* Timers that keep running at full speed when the page is in the background: Chrome clamps page timers to >=1s (and about once a minute after 5 min hidden),
+   but timers inside a Web Worker are not throttled that way. Falls back to normal timers if a worker cannot start. */
+var TW=null,twCb={},twId=0;
+function twInit(){if(TW!==null)return;try{var src="var t={};onmessage=function(e){var d=e.data;if(d.c){clearTimeout(t[d.id]);clearInterval(t[d.id]);delete t[d.id];return}var f=function(){postMessage(d.id)};t[d.id]=d.i?setInterval(f,d.ms):setTimeout(f,d.ms)}";TW=new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})));TW.onmessage=function(e){var o=twCb[e.data];if(!o)return;if(!o.i)delete twCb[e.data];o.f()}}catch(x){TW=false}}
+function setT(f,ms,iv){twInit();if(!TW)return {n:iv?setInterval(f,ms):setTimeout(f,ms),iv:iv};var id=++twId;twCb[id]={f:f,i:iv};TW.postMessage({id:id,ms:ms,i:iv?1:0});return {w:id}}
+function clrT(h){if(!h)return;if(h.w){delete twCb[h.w];if(TW)TW.postMessage({id:h.w,c:1})}else if(h.iv)clearInterval(h.n);else clearTimeout(h.n)}
+function sleep(ms){return new Promise(function(r){setT(r,ms)})}
+function throttle(fn,ms){var t=null;return function(){if(t)return;t=setTimeout(function(){t=null;fn()},ms)}}
+function pacificDay(){try{return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Los_Angeles"}).format(new Date())}catch(e){return new Date().toISOString().slice(0,10)}}
+function msToPacificMidnight(){
+  try{
+    var p=new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",hour12:false,hour:"2-digit",minute:"2-digit",second:"2-digit"}).formatToParts(new Date()),g={};
+    p.forEach(function(x){g[x.type]=parseInt(x.value,10)});
+    var s=(g.hour%24)*3600+g.minute*60+g.second;
+    return (86400-s)*1000+60000;
+  }catch(e){return 3600000}
+}
+function stamp(){var d=new Date(),p=function(n){return String(n).padStart(2,"0")};return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())}
+
+/* ================= i18n ================= */
+var lang="en",prefs={lang:"",theme:"auto",parallel:3,model:"",models:[],reviewAI:false,descMax:150};
+function t(k,v){
+  var s=(LOCALES[lang]&&LOCALES[lang][k]);
+  if(s==null)s=(LOCALES.en&&LOCALES.en[k]);
+  if(s==null)s=k;
+  if(v)s=s.replace(/\{(\w+)\}/g,function(m,n){return v[n]!=null?v[n]:m});
+  return s;
+}
+var STATIC_TEXT={appTitle:"app_name",bPick:"btn_pick",bStart:"btn_start",bPause:"btn_pause",bRetry:"btn_retry_failed",tPriv:"privacy_title",privShort:"privacy_short",
+bSelAll:"btn_select_all",bSelNone:"btn_clear_sel",bCopyAll:"btn_copy_all",bDelSel:"btn_delete_sel",tExport:(EDITION==="pro"?"export_title_pro":"export_title"),lExpAll:"export_all",lExpSel:"export_selected",bExport:"btn_export",bMore:"btn_more",
+tGeneral:"set_general",lLang:"set_language",lTheme:"set_theme",lPar:"set_parallel",lDescMax:"set_desc_max",lModel:"set_model",bAutoModel:"btn_auto_model",lReview:"set_review_ai",hReview:"set_review_ai_hint",
+tKeys:"keys_title",keysNote:"keys_note",bAddKeys:"btn_add_keys",bTestKeys:"btn_test_keys",tBackup:"backup_title",backNote:"backup_note",bBackup:"btn_backup",bRestore:"btn_restore",
+tPrivacy:"privacy_title",privBody:"privacy_body",tCosts:"costs_title",costBody:"costs_body",aboutBody:"about_body",bWipe:"btn_wipe",nHome:"tab_home",nResults:"tab_results",nSettings:"tab_settings",tLang:"choose_lang"};
+function applyLang(){
+  var L=LANGS.filter(function(x){return x[0]===lang})[0]||LANGS[1];
+  document.documentElement.lang=lang;document.documentElement.dir=L[2];
+  for(var id in STATIC_TEXT){var el=$(id);if(el)el.textContent=t(STATIC_TEXT[id])}
+  $("q").placeholder=t("search_ph");$("keysIn").placeholder=t("keys_ph");
+  document.title=t("app_name");
+  fillSelect($("fStatus"),[["all",t("filter_all")],["done",t("filter_done")],["failed",t("filter_failed")],["pending",t("filter_pending")],["review",t("filter_review")]],fState.status);
+  fillSelect($("fSort"),[["new",t("sort_new")],["old",t("sort_old")],["name",t("sort_name")]],fState.sort);
+  fillSelect($("sTheme"),[["auto",t("theme_auto")],["light",t("theme_light")],["dark",t("theme_dark")]],prefs.theme);
+  fillSelect($("sLang"),LANGS.map(function(x){return [x[0],x[1]]}),lang);
+  $("netdot").title=navigator.onLine?t("net_on"):t("net_off");
+  if(EDITION==="free")renderProBuy();
+  if(EDITION==="pro"&&proState.ok){$("licLine").textContent=t("lic_line",{name:proState.label});if($("lAg")){$("lAg").textContent=t("ag_label");$("lAgExt").textContent=t("ag_vec_ext")}}
+  renderAll();
+}
+function fillSelect(sel,opts,val){sel.textContent="";opts.forEach(function(o){sel.append(h("option",{value:o[0],text:o[1]}))});if(val!=null)sel.value=val}
+function applyTheme(){
+  var th=prefs.theme,dark=th==="dark"||(th==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-theme",dark?"dark":"light");
+}
+
+/* ================= storage (IndexedDB) ================= */
+var db=null,dbFail=false,items=new Map(),nameIdx=new Map(),fileMap=new Map();
+function openDB(){
+  return new Promise(function(res){
+    try{
+      var r=indexedDB.open("stockmeta",2);
+      r.onupgradeneeded=function(e){
+        var d=r.result;
+        if(!d.objectStoreNames.contains("items"))d.createObjectStore("items",{keyPath:"hash"});
+        if(!d.objectStoreNames.contains("kv"))d.createObjectStore("kv");
+        if(e.oldVersion<2&&d.objectStoreNames.contains("results")){
+          var tx=r.transaction,g=tx.objectStore("results").getAll();
+          g.onsuccess=function(){
+            var st=tx.objectStore("items");
+            (g.result||[]).forEach(function(o){var it=fromLegacy(o);if(it)st.put(it)});
+            d.deleteObjectStore("results");
+          };
+        }
+      };
+      r.onsuccess=function(){db=r.result;db.onversionchange=function(){db.close()};res(true)};
+      r.onerror=r.onblocked=function(){dbFail=true;res(false)};
+    }catch(e){dbFail=true;res(false)}
+  });
+}
+function fromLegacy(o){
+  if(!o||!o.id||!o.name)return null;
+  var ok=!o.error&&Array.isArray(o.keywords)&&o.keywords.length;
+  return {hash:"legacy:"+o.id,name:String(o.name).slice(0,255),names:[String(o.name).slice(0,255)],size:+o.size||0,status:ok?"done":"failed",
+    title:String(o.title||"").slice(0,120),description:String(o.description||"").slice(0,1000),keywords:ok?o.keywords.map(String).slice(0,50):[],
+    category:SS_CATS.indexOf(o.category)>=0?o.category:(ok?"Miscellaneous":""),error:ok?"":String(o.error||"").slice(0,200),flags:[],ts:Date.now()};
+}
+function tx(store,mode,fn){
+  return new Promise(function(res){
+    if(!db)return res(null);
+    try{
+      var t=db.transaction(store,mode),out=fn(t.objectStore(store));
+      t.oncomplete=function(){res(out&&out.result!==undefined?out.result:true)};
+      t.onerror=t.onabort=function(){storeProblem(t.error);res(null)};
+    }catch(e){storeProblem(e);res(null)}
+  });
+}
+function storeProblem(e){
+  var q=e&&(e.name==="QuotaExceededError"||/quota/i.test(String(e.message)));
+  banner(q?t("storage_full"):t("storage_fail"),"storeErr",true);
+}
+function putItem(it){items.set(it.hash,it);indexName(it);return tx("items","readwrite",function(s){return s.put(it)})}
+function putMany(arr){
+  arr.forEach(function(it){items.set(it.hash,it);indexName(it)});
+  return tx("items","readwrite",function(s){arr.forEach(function(it){s.put(it)})});
+}
+function delItems(hashes){
+  hashes.forEach(function(hs){var it=items.get(hs);if(it)unindex(it);items.delete(hs)});
+  return tx("items","readwrite",function(s){hashes.forEach(function(hs){s.delete(hs)})});
+}
+function kvGet(k){return tx("kv","readonly",function(s){return s.get(k)})}
+function kvPut(k,v){return tx("kv","readwrite",function(s){return s.put(v,k)})}
+function indexName(it){(it.names||[it.name]).forEach(function(n){nameIdx.set(n+"|"+it.size,it.hash)})}
+function unindex(it){(it.names||[it.name]).forEach(function(n){if(nameIdx.get(n+"|"+it.size)===it.hash)nameIdx.delete(n+"|"+it.size)})}
+function loadItems(){
+  return new Promise(function(res){
+    if(!db)return res();
+    try{
+      var t2=db.transaction("items","readonly"),g=t2.objectStore("items").getAll();
+      t2.oncomplete=function(){(g.result||[]).forEach(function(it){if(it&&it.hash){items.set(it.hash,it);indexName(it)}});res()};
+      t2.onerror=t2.onabort=function(){res()};
+    }catch(e){res()}
+  });
+}
+function savePrefs(){
+  try{localStorage.setItem("sm_prefs",JSON.stringify({lang:prefs.lang,theme:prefs.theme}))}catch(e){}
+  return kvPut("prefs",prefs);
+}
+
+/* ================= keys ================= */
+var keys=[]; // {key,status:'untested'|'ok'|'invalid',exDay:'',until:0,used:0,fail:0}
+var KEYRE=/^(AIza[0-9A-Za-z_\-]{20,60}|AQ\.[0-9A-Za-z_.\-]{20,200})$/;
+function mask(k){return k.slice(0,4)+"…"+k.slice(-4)}
+function saveKeys(){return kvPut("keys",keys.map(function(k){return {key:k.key,status:k.status,exDay:k.exDay,used:k.used,usedDay:k.usedDay}}))}
+function keyAlive(k){return k.status!=="invalid"&&k.exDay!==pacificDay()}
+function refreshKeyDay(k){var d=pacificDay();if(k.usedDay!==d){k.usedDay=d;k.used=0}}
+function addKeys(text){
+  var found=[];String(text||"").replace(/[^0-9A-Za-z_.\-]+/g," ").split(" ").forEach(function(tok){tok=tok.replace(/^[.\-_]+|[.\-_]+$/g,"");if(/^AQ\./.test(tok)){if(KEYRE.test(tok))found.push(tok);return}tok.split(/(?=AIza)/).forEach(function(x){x=x.replace(/[.\-_]+$/,"");if(KEYRE.test(x))found.push(x)})});var added=0;
+  found.forEach(function(s){if(!keys.some(function(k){return k.key===s})){keys.push({key:s,status:"untested",exDay:"",until:0,used:0,usedDay:pacificDay(),fail:0});added++}});
+  saveKeys();renderKeys();return {found:found.length,added:added};
+}
+function nextKey(){
+  var now=Date.now(),live=keys.filter(keyAlive);
+  if(!live.length)return null;
+  var ready=live.filter(function(k){return k.until<=now&&(k.inf||0)<KEY_INFLIGHT});
+  if(!ready.length){var free=live.filter(function(k){return (k.inf||0)<KEY_INFLIGHT});return {wait:free.length?Math.max(100,Math.min.apply(null,free.map(function(k){return k.until}))-now):250}}
+  ready.sort(function(a,b){return a.until-b.until||a.used-b.used});
+  return {k:ready[0]};
+}
+
+/* ================= Gemini ================= */
+var headerAuth=true,noSchema=false,netErrStreak=0;
+function gfetch(url,k,opts){
+  opts=opts||{};
+  var sep=url.indexOf("?")>=0?"&":"?";
+  function go(useHeader){
+    var o={method:opts.method||"GET",headers:{}},ac=typeof AbortController!=="undefined"?new AbortController():null,tm=null;
+    if(ac){o.signal=ac.signal;ctl.aborts.add(ac);tm=setT(function(){ac.__t=1;ac.abort()},opts.timeout||REQ_TIMEOUT)}
+    if(opts.body){o.body=opts.body;o.headers["Content-Type"]="application/json"}
+    var u=url;
+    if(useHeader)o.headers["x-goog-api-key"]=k.key;else u=url+sep+"key="+encodeURIComponent(k.key);
+    var fin=function(){if(ac){clrT(tm);ctl.aborts.delete(ac)}ctl.lastAct=Date.now()};
+    return fetch(u,o).then(function(r){fin();return r},function(e){fin();if(ac&&ac.__t){var te=new Error(ac.__t===2?"RESUME":"TIMEOUT");te.timeout=ac.__t===1;te.resume=ac.__t===2;throw te}throw e});
+  }
+  return go(headerAuth).catch(function(e){
+    if(e&&(e.timeout||e.resume))throw e;
+    // Some browsers/proxies reject the custom header. Retry once with the key in the query string and remember.
+    if(headerAuth&&navigator.onLine){headerAuth=false;return go(false)}
+    throw e;
+  });
+}
+function readErr(r){return r.json().catch(function(){return {}}).then(function(j){return {s:r.status,j:j,msg:JSON.stringify(j.error||{})}})}
+function testKey(k){
+  return gfetch(API+"models?pageSize=1",k).then(readErr0).then(function(x){
+    if(x.s===200){k.status="ok";return "ok"}
+    if(x.s===429){k.status="ok";return "ok"}
+    if(x.s===400||x.s===401||x.s===403){k.status="invalid";return "invalid"}
+    return "error";
+  },function(){return "network"});
+}
+function readErr0(r){return r.status===200?Promise.resolve({s:200}):readErr(r)}
+var badModels={},modelsOk=false;
+function loadModels(){
+  var k=keys.filter(keyAlive)[0];
+  if(!k)return Promise.reject(new Error("no_keys"));
+  return gfetch(API+"models?pageSize=200",k).then(function(r){return r.json().then(function(j){return {s:r.status,j:j}})}).then(function(x){
+    if(x.s!==200)throw new Error("bad_key");
+    var names=(x.j.models||[]).filter(function(m){return (m.supportedGenerationMethods||[]).indexOf("generateContent")>=0}).map(function(m){return m.name.replace(/^models\//,"")});
+    var list=pickModels(names);
+    if(!list.length)throw new Error("no_models");
+    prefs.models=list;var good=list.filter(function(m){return !badModels[m]});if(!good.length)throw new Error("no_models");if(!prefs.model||list.indexOf(prefs.model)<0||badModels[prefs.model])prefs.model=good[0];
+    savePrefs();renderModels();
+    return list;
+  });
+}
+function pickModels(names){
+  var ok=names.filter(function(n){return /^gemini/.test(n)&&!/(preview|exp|tts|image|embed|live|thinking|audio|robotics|computer|learnlm|gemma|aqa|imagen|veo|latest|-\d{3}$)/i.test(n)});
+  var ver=function(n){var m=n.match(/(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0};
+  var lite=ok.filter(function(n){return /flash-lite/.test(n)}),fl=ok.filter(function(n){return /flash/.test(n)&&!/lite/.test(n)});
+  var s=function(a,b){return ver(b)-ver(a)};lite.sort(s);fl.sort(s);
+  return lite.concat(fl);
+}
+var KW_TARGET=50,KW_SCHEMA={type:"OBJECT",properties:{keywords:{type:"ARRAY",items:{type:"STRING"}}},required:["keywords"]};
+var SCHEMA={type:"OBJECT",properties:{
+  image_type:{type:"STRING",enum:TYPES},
+  visible_elements:{type:"ARRAY",items:{type:"STRING"}},
+  title:{type:"STRING"},description:{type:"STRING"},
+  keywords:{type:"ARRAY",items:{type:"STRING"}},
+  category:{type:"STRING",enum:SS_CATS}
+},required:["image_type","visible_elements","description","keywords","category"]};
+function promptMain(){
+  return "You are a senior stock-photo metadata editor for "+PLATFORM.name+". Analyse the image and return JSON only.\n"+
+  "Step 1: pick image_type from the allowed list and list visible_elements: only things clearly visible (subject, secondary elements, setting, colours, light, angle, composition, mood).\n"+
+  "Step 2: description: ONE natural, professional English sentence, 100 to "+Math.min(prefs.descMax,PLATFORM.descMax+50)+" characters, never more than "+prefs.descMax+". Main subject first, then key elements, place only if identifiable, and a concept or use only if clearly supported. No hype, no brand names, no people names, nothing that is not visible. Not generic.\n"+
+  "Step 3: keywords: return 60 unique English keywords or short phrases (the best 50 will be kept) (max 3 words), most important first: main subject, secondary elements, specific details, setting, colours, light, composition and camera view, mood and emotion, style, clearly supported concepts and themes, likely buyer search terms, useful synonyms and related terms. Every keyword must be accurate and relevant to what is visible or clearly implied; never repeat a word in singular and plural form or as the same idea twice. No brand names, no filler such as photo, image, stock, hd.\n"+
+  "Step 4: category: the single best "+PLATFORM.name+" category. title: short internal title, max 70 characters.\n"+
+  "Adapt to the image type. Guidance per type: "+TYPE_HINTS+"\nIf the image is unclear, describe only what you are sure of. Never invent places, people, activities or objects.";
+}
+function promptReview(draft){
+  return "You are a strict reviewer of stock-photo metadata for "+PLATFORM.name+". Compare this draft with the image. Remove or correct any description detail or keyword that is not clearly visible or is misleading, remove duplicates, keep the order of importance, do not add invented items, and keep the description under "+prefs.descMax+" characters. Return the same JSON structure. Draft: "+JSON.stringify(draft);
+}
+function callModel(b64,promptText,schema){
+  var parts=[{text:promptText},{inline_data:{mime_type:"image/jpeg",data:b64}}];
+  var tries=0,resumes=0;
+  function body(){
+    var g={responseMimeType:"application/json",temperature:0.3,maxOutputTokens:3072};
+    if(!noSchema)g.responseSchema=schema||SCHEMA;
+    return JSON.stringify({contents:[{parts:parts}],generationConfig:g});
+  }
+  function attempt(){
+    if(ctl.stop)return Promise.reject(new Error("stopped"));
+    var n=nextKey();
+    if(!n)return Promise.reject(new Error("QUOTA_ALL"));
+    if(n.wait!==undefined)return sleep(Math.min(n.wait,4000)).then(attempt);
+    var k=n.k;refreshKeyDay(k);k.gap=k.gap||PACE_MS;k.until=Date.now()+k.gap;k.inf=(k.inf||0)+1;ctl.calls++;var _rel=false,relInf=function(){if(!_rel){_rel=true;k.inf=Math.max(0,(k.inf||1)-1)}};
+    var usedModel=prefs.model;return gfetch(API+"models/"+encodeURIComponent(usedModel)+":generateContent",k,{method:"POST",body:body()}).then(function(r){relInf();
+      netErrStreak=0;
+      if(r.status===200)return r.json().then(function(j){k.used++;k.fail=0;k.status="ok";k.ok=(k.ok||0)+1;if(k.ok%6===0)k.gap=Math.max(PACE_MIN,Math.round(k.gap*0.9));ctl.lastAct=Date.now();return j});
+      return readErr(r).then(function(x){
+        var m=x.msg;
+        if((x.s===429||/RESOURCE_EXHAUSTED/.test(m))&&!/limit:\s*0\b/.test(m)){
+          if(/PerDay|per day|daily/i.test(m)){k.exDay=pacificDay();saveKeys();renderKeys();return attempt()}
+          var d=m.match(/retry(?:Delay)?\D{0,12}(\d+(?:\.\d+)?)s/i);
+          k.fail=Math.min((k.fail||0)+1,6);k.ok=0;k.gap=Math.min(PACE_MAX,Math.round((k.gap||PACE_MS)*1.6));ctl.n429++;ctl.last429=Date.now();
+          k.until=Date.now()+Math.max(d?parseFloat(d[1])*1000:0,Math.min(60000,BACKOFF_MS*Math.pow(2,k.fail-1)))+300;
+          renderKeys();return attempt();
+        }
+        if(x.s===401||x.s===403||(x.s===400&&/API[_ ]?KEY/i.test(m))){k.status="invalid";saveKeys();renderKeys();return attempt()}
+        if(x.s===400&&!noSchema&&/schema|responseSchema|enum|Unknown name|Invalid JSON/i.test(m)){noSchema=true;return attempt()}
+        if(x.s===404||(x.s===429&&/limit:\s*0\b/.test(m))||(x.s===400&&/not (found|supported)|no longer available/i.test(m)&&/model/i.test(m))){if(prefs.model===usedModel)badModels[usedModel]=1;else return attempt();return loadModels().then(function(){tries=0;return attempt()},function(){throw new Error("model_404")})}
+        if(x.s===400&&/image|unsupported|mime/i.test(m))throw new Error("bad_image");
+        if(x.s>=500||x.s===408){if(tries++<3)return sleep(1500*tries).then(attempt);throw new Error("server")}
+        throw new Error("api_"+x.s);
+      });
+    },function(e){
+      relInf();
+      if(e&&e.resume){if(resumes++<8)return attempt();throw new Error("timeout")}
+      if(e&&e.timeout){if(tries++<2)return attempt();throw new Error("timeout")}
+      if(!navigator.onLine)throw new Error("OFFLINE");
+      if(++netErrStreak>=3)throw new Error("OFFLINE");
+      if(tries++<2)return sleep(1500*tries).then(attempt);
+      throw new Error("network");
+    });
+  }
+  return attempt();
+}
+function modelText(j){
+  var c=j&&j.candidates&&j.candidates[0];
+  if(!c||!c.content)throw new Error(c&&c.finishReason==="SAFETY"?"blocked":"empty");
+  var tx2=(c.content.parts||[]).map(function(p){return p.text||""}).join("").replace(/^\s*```(?:json)?\s*|\s*```\s*$/g,"").trim();
+  try{return JSON.parse(tx2)}catch(e){var m=tx2.match(/\{[\s\S]*\}/);if(!m)throw new Error("parse");try{return JSON.parse(m[0])}catch(e2){throw new Error("parse")}}
+}
+
+/* ================= local review (stage 2, always on) ================= */
+var BRANDS=/\b(nike|adidas|puma|apple|iphone|ipad|macbook|google|android|samsung|huawei|xiaomi|sony|canon|nikon|gopro|microsoft|windows|amazon|facebook|instagram|whatsapp|tiktok|youtube|twitter|netflix|disney|lego|coca[- ]?cola|pepsi|mcdonald'?s|starbucks|kfc|ikea|bmw|mercedes|audi|toyota|honda|ford|tesla|ferrari|porsche|rolex|gucci|prada|louis vuitton|chanel|shutterstock|adobe|getty|photoshop|canva|nutella|oreo|red bull|nescafe|lays|pringles|visa|mastercard|paypal)\b/i;
+var GENERIC=/^(image|images|photo|photos|photograph|photography|picture|pictures|stock|stock photo|stock image|jpeg|jpg|png|hd|4k|high quality|high resolution|nice|good|beautiful image|background image|wallpaper image|digital|shot|view|scene|things|stuff|object image)$/i;
+function cleanText(s){
+  return String(s==null?"":s).replace(/[\u0000-\u001f\u007f]/g," ").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,"").replace(/\s+/g," ").trim().replace(/^[=+\-@]+\s*/,"");
+}
+function trimDesc(s,max){
+  s=cleanText(s);
+  if(s.length<=max)return s;
+  var cut=s.slice(0,max),p=Math.max(cut.lastIndexOf(". "),cut.lastIndexOf(", "),cut.lastIndexOf(" "));
+  cut=p>max*0.6?cut.slice(0,p):cut;
+  return cut.replace(/[,;:\s\-]+$/,"").replace(/\.$/,"")+".";
+}
+function stem(w){return w.replace(/(ies)$/,"y").replace(/(es|s)$/,"")}
+function reviewLocal(o){
+  var flags=[],desc=trimDesc(o.description,prefs.descMax),kwIn=Array.isArray(o.keywords)?o.keywords:String(o.keywords||"").split(",");
+  if(BRANDS.test(desc))flags.push("brand");
+  var seen={},seenStem={},kw=[];
+  kwIn.forEach(function(x){
+    var w=cleanText(x).toLowerCase().replace(/^[\s"'.,;:!?()\-]+|[\s"'.,;:!?()\-]+$/g,"");
+    if(!w||w.length<2||w.length>40)return;
+    if(w.split(" ").length>3)return;
+    if(GENERIC.test(w)||BRANDS.test(w))return;
+    var st=w.split(" ").map(stem).join(" ");
+    if(seen[w]||seenStem[st])return;
+    seen[w]=1;seenStem[st]=1;kw.push(w);
+  });
+  kw=kw.slice(0,PLATFORM.kwMax);
+  var cat=SS_CATS.filter(function(c){return c.toLowerCase()===String(o.category||"").toLowerCase()})[0]||"Miscellaneous";
+  var type=TYPES.indexOf(o.image_type)>=0?o.image_type:"other";
+  if(desc.split(" ").length<5)flags.push("desc");
+  if(kw.length<PLATFORM.kwMin)flags.push("kw");
+  return {title:cleanText(o.title).slice(0,100),description:desc,keywords:kw,category:cat,imageType:type,flags:flags};
+}
+
+/* ================= image handling ================= */
+function imgDims(buf){
+  try{
+    var v=new DataView(buf);
+    if(v.getUint16(0)===0xFFD8){
+      var p=2;
+      while(p<v.byteLength-9){
+        if(v.getUint8(p)!==0xFF){p++;continue}
+        var mk=v.getUint8(p+1);
+        if(mk===0xFF){p++;continue}
+        if(mk>=0xC0&&mk<=0xCF&&mk!==0xC4&&mk!==0xC8&&mk!==0xCC)return {h:v.getUint16(p+5),w:v.getUint16(p+7)};
+        if(mk===0xD8||mk===0x01||(mk>=0xD0&&mk<=0xD7)){p+=2;continue}
+        p+=2+v.getUint16(p+2);
+      }
+    }else if(v.getUint32(0)===0x89504E47){return {w:v.getUint32(16),h:v.getUint32(20)}}
+    else if(v.getUint32(0)===0x52494646&&v.getUint32(8)===0x57454250){
+      var f=v.getUint32(12);
+      if(f===0x56503820)return {w:v.getUint16(26,true)&0x3fff,h:v.getUint16(28,true)&0x3fff};
+      if(f===0x5650384C){var b=v.getUint32(21,true);return {w:(b&0x3fff)+1,h:((b>>14)&0x3fff)+1}}
+      if(f===0x56503858)return {w:(v.getUint8(24)|(v.getUint8(25)<<8)|(v.getUint8(26)<<16))+1,h:(v.getUint8(27)|(v.getUint8(28)<<8)|(v.getUint8(29)<<16))+1};
+    }
+  }catch(e){}
+  return null;
+}
+function fallbackHash(u8){
+  var h1=0xdeadbeef^u8.length,h2=0x41c6ce57^u8.length;
+  for(var i=0;i<u8.length;i++){var c=u8[i];h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return "j"+u8.length.toString(16)+(h2>>>0).toString(16)+(h1>>>0).toString(16);
+}
+function hashBuf(buf){
+  if(window.crypto&&crypto.subtle&&crypto.subtle.digest){
+    return crypto.subtle.digest("SHA-256",buf).then(function(d){return "s"+Array.from(new Uint8Array(d)).map(function(b){return b.toString(16).padStart(2,"0")}).join("")},function(){return fallbackHash(new Uint8Array(buf))});
+  }
+  return Promise.resolve(fallbackHash(new Uint8Array(buf)));
+}
+var MAXSIDE=1024;
+var THUMB=120,thumbUrls=[];
+function makeThumb(src,out){
+  try{var sc=Math.min(1,THUMB/Math.max(src.width,src.height)),tc=document.createElement("canvas");tc.width=Math.max(1,Math.round(src.width*sc));tc.height=Math.max(1,Math.round(src.height*sc));tc.getContext("2d").drawImage(src,0,0,tc.width,tc.height);
+    return new Promise(function(res){tc.toBlob(function(b){if(b&&b.size<60000)out.thumb=b;tc.width=tc.height=0;res()},"image/jpeg",0.6)});
+  }catch(e){return Promise.resolve()}
+}
+function prepare(file,buf,out){
+  var dm=imgDims(buf),opt={};
+  if(dm&&Math.max(dm.w,dm.h)>MAXSIDE){if(dm.w>=dm.h)opt.resizeWidth=MAXSIDE;else opt.resizeHeight=MAXSIDE}
+  return createImageBitmap(new Blob([buf],{type:file.type||"image/jpeg"}),opt).catch(function(){
+    return createImageBitmap(new Blob([buf],{type:file.type||"image/jpeg"}));
+  }).then(function(bm){
+    var w=bm.width,hh=bm.height,sc=Math.min(1,MAXSIDE/Math.max(w,hh)),c=document.createElement("canvas");
+    c.width=Math.max(1,Math.round(w*sc));c.height=Math.max(1,Math.round(hh*sc));
+    c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
+    if(bm.close)bm.close();
+    return (out?makeThumb(c,out):Promise.resolve()).then(function(){return new Promise(function(res,rej){c.toBlob(function(b){
+      if(!b){c.width=c.height=0;return rej(new Error("bad_image"))}
+      var fr=new FileReader();
+      fr.onload=function(){c.width=c.height=0;res(String(fr.result).split(",")[1])};
+      fr.onerror=function(){c.width=c.height=0;rej(new Error("bad_image"))};
+      fr.readAsDataURL(b);
+    },"image/jpeg",0.82)})});
+  },function(){throw new Error("bad_image")});
+}
+
+/* ================= processing engine ================= */
+var restoredRun=false;
+var ctl={running:false,stop:false,reason:"",queue:[],total:0,done:0,failed:0,dups:0,wake:null,autoT:null,inflight:new Map(),aborts:new Set(),calls:0,n429:0,last429:0,topups:0,lastAct:0,workers:0,active:0,elapsed:0,runStart:0,samples:[],rate:0,stalled:false,st:null,tick:null};
+var OKEXT=/\.(jpe?g|png|webp|heic|heif)$/i;
+function hasSession(){return ctl.total>0}
+function onPick(list){
+  var files=Array.from(list),bad=0,known=0,add=[],stubs=[],thumbJobs=[],qk=new Set(ctl.queue.map(function(q){return q.key}));
+  files.forEach(function(f){
+    if(!(OKEXT.test(f.name)||/^image\/(jpeg|png|webp|heic|heif)$/.test(f.type))){bad++;return}
+    var key=f.name+"|"+f.size,hs=nameIdx.get(key),ex=hs&&items.get(hs);
+    if(ex&&ex.status==="done"){known++;if(!ex.thumb)thumbJobs.push({file:f,it:ex});return}
+    fileMap.set(key,f);
+    if(!qk.has(key)){qk.add(key);add.push({file:f,key:key})}
+    if(!ex)stubs.push({hash:"p:"+key,name:f.name,names:[f.name],size:f.size,status:"pending",title:"",description:"",keywords:[],category:"",error:"",flags:[],ts:Date.now()});
+  });
+  if(stubs.length)putMany(stubs);
+  ctl.queue=ctl.queue.concat(add);
+  ctl.total=ctl.done=ctl.failed=ctl.dups=0;ctl.total=ctl.queue.length;ctl.calls=ctl.n429=ctl.topups=0;
+  if(restoredRun)restoredRun=false;else{ctl.elapsed=0;saveRun()}
+  $("pickInfo").textContent=t("picked_summary",{n:files.length,new:add.length,done:known,bad:bad});
+  $("bar").firstChild.style.width="0";
+  renderAll();
+  fillThumbs(thumbJobs);
+}
+function fillThumbs(jobs){
+  // only builds the small preview for results that have none; never changes their text
+  var i=0;function one(){var j=jobs[i++];if(!j)return Promise.resolve();
+    return j.file.arrayBuffer().then(function(buf){var dm=imgDims(buf),opt={};if(dm&&Math.max(dm.w,dm.h)>THUMB*4){if(dm.w>=dm.h)opt.resizeWidth=THUMB*2;else opt.resizeHeight=THUMB*2}
+      return createImageBitmap(new Blob([buf],{type:j.file.type||"image/jpeg"}),opt).catch(function(){return createImageBitmap(new Blob([buf],{type:j.file.type||"image/jpeg"}))})}).then(function(bm){var o={};return makeThumb(bm,o).then(function(){if(bm.close)bm.close();if(o.thumb&&items.get(j.it.hash)){j.it.thumb=o.thumb;return putItem(j.it)}})}).catch(function(){}).then(function(){if(i%10===0)renderListSoon();return one()})}
+  if(jobs.length)Promise.all([one(),one()]).then(function(){renderListSoon()});
+}
+function setReason(r){ctl.reason=r;renderStatus()}
+function lockScreen(){try{if(navigator.wakeLock&&!ctl.wake)navigator.wakeLock.request("screen").then(function(l){ctl.wake=l;l.addEventListener&&l.addEventListener("release",function(){if(ctl.wake===l)ctl.wake=null})}).catch(function(){})}catch(e){}}
+function unlockScreen(){try{if(ctl.wake){ctl.wake.release();ctl.wake=null}}catch(e){}}
+function startRun(){
+  if(ctl.running||!ctl.queue.length)return;
+  if(!modelsOk&&keys.filter(keyAlive).length){modelsOk=true;ctl.running=true;renderStatus();loadModels().then(null,function(){}).then(function(){ctl.running=false;startRun()});return}
+  if(!keys.filter(keyAlive).length){banner(t("err_no_keys"),"nokeys",true);return}
+  if(!prefs.model){banner(t("err_no_model"),"nomodel",true);return}
+  clearTimeout(ctl.autoT);ctl.autoT=null;
+  ctl.running=true;ctl.stop=false;netErrStreak=0;setReason("running");lockScreen();
+  ctl.total=ctl.total||ctl.queue.length;
+  var st={quota:false,offline:false,fatal:false},ws=[];ctl.st=st;ctl.lastAct=Date.now();bg.lastTick=Date.now();ctl.runStart=Date.now();ctl.samples=[];ctl.rate=0;ctl.stalled=false;
+  for(var i=0;i<workerTarget();i++)ws.push(spawn(st));
+  startTick();
+  Promise.all(ws).then(function(){waitWorkers().then(function(){
+    ctl.running=false;unlockScreen();stopTick();
+    if(st.offline){setReason("offline")}
+    else if(st.quota){
+      setReason("quota");
+      var ms=msToPacificMidnight();
+      ctl.autoT=setTimeout(function(){keys.forEach(function(k){if(k.exDay!==pacificDay())k.exDay=""});saveKeys();renderKeys();startRun()},ms);
+    }else if(ctl.stop)setReason("paused");
+    else setReason("finished");
+    renderAll();
+  })});
+}
+/* workers: N is auto (about 2 per live key), the per-key pacing in callModel keeps each key under its rate limit */
+function workerTarget(){var live=keys.filter(keyAlive).length;return Math.max(1,Math.min(MAX_WORKERS,Math.max(prefs.parallel|0||3,live*KEY_INFLIGHT)))}
+function spawn(st){ctl.workers++;return worker(st).then(function(){ctl.workers--},function(){ctl.workers--})}
+function waitWorkers(){return new Promise(function(res){(function chk(){if(ctl.workers<=0&&ctl.active<=0)res();else setT(chk,100)})()})}
+function abortAll(){ctl.aborts.forEach(function(ac){try{ac.__t=2;ac.abort()}catch(e){}})}
+/* background / freeze handling: the page can be frozen by Chrome when the user switches apps or the screen sleeps. On return we cut stuck requests (they retry), restart dead workers and show a clear note. */
+var bg={hidAt:0,lastTick:0,note:null};
+function onHidden(){bg.hidAt=Date.now()}
+function onResume(why){
+  var now=Date.now(),gap=bg.hidAt?now-bg.hidAt:0;bg.hidAt=0;
+  if(ctl.running){
+    lockScreen();
+    if(gap>3000||why==="frozen"){bg.note={gap:Math.max(gap,why==="frozen"?5000:0),until:now+40000};ctl.stalled=false}
+    if(gap>3000||why==="frozen"||now-ctl.lastAct>15000){if(ctl.active>0)abortAll();ctl.lastAct=now}
+    tickRun();
+  }
+  renderAll();
+}
+/* watchdog + clock */
+function startTick(){if(ctl.tick)clrT(ctl.tick);ctl.tick=setT(tickRun,1000,true);ctl.tickN=0;ctl.runStart=ctl.runStart||Date.now()}
+function stopTick(){if(ctl.tick){clrT(ctl.tick);ctl.tick=null}if(ctl.runStart){ctl.elapsed+=Date.now()-ctl.runStart;ctl.runStart=0}saveRun();renderTime()}
+function saveRun(){try{kvPut("runstat",{elapsed:ctl.elapsed+(ctl.runStart?Date.now()-ctl.runStart:0),ts:Date.now()})}catch(e){}}
+function tickRun(){
+  if(!ctl.running)return;
+  var now=Date.now();ctl.tickN++;
+  if(bg.lastTick&&now-bg.lastTick>6000&&!document.hidden){bg.lastTick=now;onResume("frozen");return}   // timers were starved: the page was frozen
+  bg.lastTick=now;
+  // watchdog: nothing happened for STALL_MS while work is in flight -> abort the hung requests, they retry by themselves
+  if(!ctl.stop&&ctl.active>0&&now-ctl.lastAct>STALL_MS){ctl.stalled=true;abortAll();ctl.lastAct=now;renderStatus()}
+  // self-heal: if workers died while there is still work, start new ones
+  if(!ctl.stop&&ctl.st&&!ctl.st.quota&&!ctl.st.offline&&!ctl.st.fatal&&ctl.queue.length){var want=Math.min(workerTarget(),ctl.queue.length+ctl.active);while(ctl.workers<want)spawn(ctl.st)}
+  if(ctl.tickN%10===0)saveRun();
+  renderTime();
+}
+function noteDone(){var n=Date.now();ctl.samples.push(n);if(ctl.samples.length>400)ctl.samples.splice(0,ctl.samples.length-400);ctl.lastAct=n;ctl.stalled=false}
+function fmtDur(ms){var s=Math.max(0,Math.round(ms/1000)),hh=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60,p=function(n){return String(n).padStart(2,"0")};return hh?hh+":"+p(mm)+":"+p(ss):mm+":"+p(ss)}
+function runElapsed(){return ctl.elapsed+(ctl.runStart?Date.now()-ctl.runStart:0)}
+function speedNow(){
+  if(!ctl.running||!ctl.runStart)return 0;
+  var now=Date.now(),win=120000,from=now-win,n=0,first=now;
+  for(var i=ctl.samples.length-1;i>=0;i--){if(ctl.samples[i]<from)break;n++;first=ctl.samples[i]}
+  if(n<3)return ctl.rate||0;
+  var span=Math.max(5000,Math.min(win,now-Math.max(ctl.runStart,first-0)));
+  var raw=n/span*60000;ctl.rate=ctl.rate?0.7*ctl.rate+0.3*raw:raw;return ctl.rate;
+}
+function bgText(){return bg.note&&Date.now()<bg.note.until?t("status_bg",{t:fmtDur(bg.note.gap)}):""}
+function timeText(){
+  if(!ctl.total&&!ctl.elapsed)return "";
+  var sp=speedNow(),left=ctl.queue.length+(ctl.running?ctl.active:0),s=t("time_elapsed",{t:fmtDur(runElapsed())});
+  if(ctl.running){
+    s+=" · "+(sp>0?t("time_speed",{n:sp>=10?Math.round(sp):sp.toFixed(1)})+" · "+(left?t("time_left",{t:fmtDur(left/sp*60000)}):""):t("time_calc"));
+  }
+  return s.replace(/ · $/,"");
+}
+function quotaText(){
+  if(!ctl.calls)return "";
+  var live=keys.filter(keyAlive),g=live.length?Math.round(live.reduce(function(s,k){return s+(k.gap||PACE_MS)},0)/live.length/100)/10:0,done=Math.max(1,ctl.done-ctl.failed);
+  var s=t("q_line",{c:ctl.calls,p:(ctl.calls/done).toFixed(1),r:ctl.n429,g:g});
+  if(ctl.running&&ctl.last429&&Date.now()-ctl.last429<20000)s+=" · "+t("q_wait");
+  return s;
+}
+function renderTime(){var qe=$("qLine");if(qe){var qt=quotaText();qe.textContent=qt;qe.hidden=!qt}var bt=bgText(),be=$("bgNote");if(be){be.textContent=bt;be.hidden=!bt}var s=timeText();["timeLine","rTime"].forEach(function(id){var el=$(id);if(el){el.textContent=s;el.hidden=!s}})}
+function pause(){if(ctl.running){ctl.stop=true;setReason("pausing")}}
+function worker(st){
+  function next(){
+    if(ctl.stop||st.quota||st.offline||st.fatal)return Promise.resolve();
+    var q=ctl.queue.shift();
+    if(!q)return Promise.resolve();
+    ctl.active++;
+    return processOne(q).then(function(){ctl.active--;ctl.done++;noteDone();progress();return next()},function(e){
+      ctl.active--;
+      var m=e&&e.message;
+      if(m==="QUOTA_ALL"){st.quota=true;ctl.queue.unshift(q);return}
+      if(m==="stopped"){ctl.queue.unshift(q);return}
+      if(m==="OFFLINE"){st.offline=true;ctl.stop=true;ctl.queue.unshift(q);return}
+      if(m==="model_404"){st.fatal=true;ctl.stop=true;ctl.queue.unshift(q);banner(t("err_model_404"),"m404",true);return}
+      return failItem(q,m||"error").then(function(){ctl.failed++;ctl.done++;noteDone();progress();return next()});
+    });
+  }
+  return next();
+}
+function failItem(q,msg){
+  var ex=items.get(nameIdx.get(q.key))||items.get("p:"+q.key);
+  if(ex&&ex.status==="done")return Promise.resolve();   // never overwrite a finished result with a failure
+  var it={hash:ex?ex.hash:"p:"+q.key,name:q.file.name,names:ex&&ex.names?ex.names:[q.file.name],size:q.file.size,status:"failed",title:"",description:"",keywords:[],category:"",error:String(msg).slice(0,60),flags:[],ts:Date.now()};
+  return putItem(it);
+}
+var prepBusy=0,prepWait=[];
+function prepAcquire(){return new Promise(function(res){if(prepBusy<PREP_SLOTS){prepBusy++;res()}else prepWait.push(res)})}
+function prepRelease(){var n=prepWait.shift();if(n)n();else prepBusy--}
+function processOne(q){
+  var file=q.file,buf,hash,rel=false,release=function(){if(!rel){rel=true;prepRelease()}};
+  return prepAcquire().then(function(){return file.arrayBuffer()}).then(function(b){buf=b;return hashBuf(b)}).then(function(hs){
+    hash=hs;
+    var ex=items.get(hash);
+    if(ex&&ex.status==="done"){release();return alias(ex,file)}
+    if(ctl.inflight.has(hash)){release();return ctl.inflight.get(hash).then(function(){var e2=items.get(hash);if(e2&&e2.status==="done")return alias(e2,file)},function(){throw new Error("dup_failed")})}
+    var pr=analyse(file,buf,hash,release);
+    ctl.inflight.set(hash,pr);
+    var done=function(){ctl.inflight.delete(hash)};
+    pr.then(done,done);
+    return pr;
+  }).catch(function(e){release();throw e});
+}
+function alias(ex,file){
+  if(ex.names.indexOf(file.name)<0){
+    ex.names.push(file.name);nameIdx.set(file.name+"|"+file.size,ex.hash);
+    ctl.dups++;
+    // remove the pending stub for this name, if any
+    var stub=items.get("p:"+file.name+"|"+file.size);if(stub)delItems([stub.hash]);
+    return putItem(ex);
+  }
+  return Promise.resolve();
+}
+function promptMore(r,n){
+  return "You are a stock-photo keyword editor for "+PLATFORM.name+". Look at the image. Description: "+r.description+"\nKeywords already chosen (do not repeat them, and do not give plural or singular twins of them): "+JSON.stringify(r.keywords)+"\nReturn JSON with exactly "+n+" MORE unique English keywords or short phrases (max 3 words) that are accurate and relevant to this image: synonyms and related terms, specific details, colours, light, composition, camera view, mood and emotion, style, clearly supported concepts and themes, likely buyer search terms. Most important first. No brand names, no filler such as photo, image, stock, hd. Do not invent things that are not there.";
+}
+function topUp(b64,r,round){
+  if(r.flags.indexOf("kw")>=0||r.keywords.length>=KW_TARGET||round>=3)return Promise.resolve(r);
+  var need=PLATFORM.kwMax-r.keywords.length;
+  ctl.topups++;return callModel(b64,promptMore(r,need+10),KW_SCHEMA).then(function(j){
+    var o=modelText(j),more=Array.isArray(o.keywords)?o.keywords:[];
+    var m=reviewLocal({image_type:r.imageType,title:r.title,description:r.description,category:r.category,keywords:r.keywords.concat(more)});
+    m.flags=r.flags.concat(m.flags.filter(function(f){return r.flags.indexOf(f)<0}));
+    if(m.keywords.length<=r.keywords.length)return r;
+    return topUp(b64,m,round+1);
+  }).catch(function(e){if(e.message==="OFFLINE"||e.message==="QUOTA_ALL"||e.message==="stopped")throw e;return r});
+}
+function analyse(file,buf,hash,release){
+  var b64,th={};
+  return prepare(file,buf,th).then(function(x){b64=x;buf=null;if(release)release();return callModel(b64,promptMain())},function(e){if(release)release();throw e}).then(function(j){
+    var raw=modelText(j),r=reviewLocal(raw);
+    if(r.flags.indexOf("kw")>=0||r.flags.indexOf("desc")>=0){
+      return callModel(b64,promptMain()+"\nThe previous attempt returned too few valid keywords or a too short description. Be thorough but accurate.").then(function(j2){
+        var r2=reviewLocal(modelText(j2));return r2.keywords.length>=r.keywords.length?r2:r;
+      }).catch(function(e){if(e.message==="OFFLINE"||e.message==="QUOTA_ALL"||e.message==="stopped")throw e;return r});
+    }
+    return r;
+  }).then(function(r){
+    return topUp(b64,r,0);
+  }).then(function(r){
+    if(!prefs.reviewAI||r.flags.indexOf("kw")>=0)return r;
+    return callModel(b64,promptReview({description:r.description,keywords:r.keywords,category:r.category})).then(function(j3){
+      var r3=reviewLocal(Object.assign({image_type:r.imageType,title:r.title},modelText(j3)));
+      return r3.keywords.length>=PLATFORM.kwMin?r3:r;
+    }).catch(function(e){if(e.message==="OFFLINE"||e.message==="QUOTA_ALL"||e.message==="stopped")throw e;return r});
+  }).then(function(r){
+    b64=null;
+    if(r.flags.indexOf("kw")>=0||r.flags.indexOf("desc")>=0)throw new Error("few_keywords");
+    var stub=items.get("p:"+file.name+"|"+file.size),old=items.get(nameIdx.get(file.name+"|"+file.size));
+    var names=[file.name];
+    if(stub){delItems([stub.hash])}
+    if(old&&old.hash!==hash&&old.names){names=old.names.slice();if(names.indexOf(file.name)<0)names.push(file.name);if(old.status==="failed"||old.hash.indexOf("legacy:")===0||old.hash[0]==="p")delItems([old.hash])}
+    var it={hash:hash,name:file.name,names:names,size:file.size,status:"done",title:r.title,description:r.description,keywords:r.keywords,category:r.category,imageType:r.imageType,error:"",flags:r.flags.filter(function(f){return f!=="kw"&&f!=="desc"}),ts:Date.now(),edited:false};
+    var thb=th.thumb||(old&&old.thumb)||(items.get(hash)&&items.get(hash).thumb);if(thb)it.thumb=thb;
+    return putItem(it);
+  });
+}
+function progress(){
+  var pct=ctl.total?Math.round(ctl.done/ctl.total*100):0;
+  $("bar").firstChild.style.width=pct+"%";
+  renderStatsSoon();renderStatus();renderListSoon();
+}
+
+/* ================= rendering ================= */
+var fState={status:"all",sort:"new",q:"",shown:40},sel=new Set(),view="home";
+function counts(){
+  var c={total:0,done:0,failed:0,pending:0,dups:0,review:0};
+  items.forEach(function(it){
+    c.total++;
+    if(it.status==="done"){c.done++;c.dups+=Math.max(0,(it.names||[]).length-1);if(it.flags&&it.flags.length)c.review++}
+    else if(it.status==="failed")c.failed++;else c.pending++;
+  });
+  return c;
+}
+function renderStats(){
+  var c=counts(),el=$("stats");el.textContent="";
+  [["stat_total",c.total],["stat_done",c.done],["stat_failed",c.failed],["stat_pending",ctl.queue.length||c.pending],["stat_dups",c.dups],["stat_keys",keys.filter(keyAlive).length]].forEach(function(x){
+    el.append(h("div",{class:"stat"},h("b",{text:String(x[1])}),h("span",{text:t(x[0])})));
+  });
+  var rp=$("rProg");if(rp){var pend=ctl.queue.length||c.pending,fin=c.done+c.failed,tot=Math.max(c.total,fin+pend);rp.querySelector("i").style.width=(tot?Math.round(fin/tot*100):0)+"%";$("rCounts").textContent="";[["stat_total",tot],["stat_done",c.done],["stat_pending",pend],["stat_failed",c.failed]].forEach(function(x){$("rCounts").append(h("span",{},h("b",{text:String(x[1])})," "+t(x[0])))});rp.hidden=!tot;document.documentElement.style.setProperty("--hh",document.querySelector("header").offsetHeight+"px")}
+  $("bStart").disabled=ctl.running||!ctl.queue.length;
+  $("bPause").disabled=!ctl.running;
+  $("bPick").disabled=ctl.running;
+  $("bRetry").disabled=ctl.running||!c.failed;
+  $("bRetry").textContent=t("btn_retry_failed")+(c.failed?" ("+c.failed+")":"");
+  $("bStart").textContent=(ctl.reason==="paused"||ctl.reason==="quota"||ctl.reason==="offline")?t("btn_resume"):t("btn_start");
+}
+var renderStatsSoon=throttle(renderStats,250);
+function renderStatus(){
+  var m={running:"status_running",pausing:"status_pausing",paused:"status_paused",offline:"status_offline",quota:"status_quota",finished:"status_finished","":"status_ready"}[ctl.reason||""]||"status_ready";
+  var left=ctl.queue.length,s=t(m,{done:ctl.done,total:ctl.total,failed:ctl.failed,left:left,time:new Date(Date.now()+msToPacificMidnight()).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})});
+  if(ctl.stalled&&ctl.running)s=t("status_stalled");
+  var el=$("status");el.textContent=s+(ctl.total?"  ("+ctl.done+"/"+ctl.total+(ctl.failed?", "+ctl.failed+" ✗":"")+")":"");
+  renderTime();
+  el.className="muted "+(ctl.reason==="quota"||ctl.reason==="offline"?"bad":ctl.reason==="finished"?"ok":"");
+}
+function flagText(it){return (it.flags||[]).map(function(f){return t("flag_"+f)}).join(" · ")}
+function filtered(){
+  var q=fState.q.trim().toLowerCase(),arr=[];
+  items.forEach(function(it){
+    var st=fState.status;
+    if(st==="done"&&it.status!=="done")return;
+    if(st==="failed"&&it.status!=="failed")return;
+    if(st==="pending"&&it.status!=="pending")return;
+    if(st==="review"&&!(it.status==="done"&&validate(it).length))return;
+    if(q){var hay=((it.names||[]).join(" ")+" "+it.title+" "+it.description+" "+(it.keywords||[]).join(" ")).toLowerCase();if(hay.indexOf(q)<0)return}
+    arr.push(it);
+  });
+  if(fState.sort==="name")arr.sort(function(a,b){return a.name<b.name?-1:a.name>b.name?1:0});
+  else if(fState.sort==="old")arr.sort(function(a,b){return a.ts-b.ts});
+  else arr.sort(function(a,b){return b.ts-a.ts});
+  return arr;
+}
+function validate(it){
+  var p=[];
+  if(!it.description||it.description.length>prefs.descMax||it.description.split(" ").length<5)p.push("desc");
+  if(!it.keywords||it.keywords.length<PLATFORM.kwMin||it.keywords.length>PLATFORM.kwMax)p.push("kw");
+  if(SS_CATS.indexOf(it.category)<0)p.push("cat");
+  return p;
+}
+function renderList(){
+  thumbUrls.forEach(function(u){URL.revokeObjectURL(u)});thumbUrls=[];
+  var list=$("list"),arr=filtered();list.textContent="";
+  if(!arr.length){list.append(h("p",{class:"muted",text:t("no_results")}))}
+  arr.slice(0,fState.shown).forEach(function(it){list.append(card(it))});
+  $("bMore").hidden=arr.length<=fState.shown;
+  $("bMore").textContent=t("btn_more")+" ("+(arr.length-fState.shown)+")";
+  $("selInfo").textContent=t("sel_info",{n:sel.size,total:arr.length});
+  renderExportInfo();
+}
+var renderListSoon=throttle(function(){if(view==="results")renderList()},500);
+function card(it){
+  var st=it.status==="done"?h("span",{class:"chip ok",text:t("chip_done")}):it.status==="failed"?h("span",{class:"chip bad",text:t("chip_failed")}):h("span",{class:"chip",text:t("chip_pending")});
+  var cb=h("input",{type:"checkbox",class:"sel","aria-label":t("btn_select_all")});cb.checked=sel.has(it.hash);
+  cb.addEventListener("change",function(){if(cb.checked)sel.add(it.hash);else sel.delete(it.hash);$("selInfo").textContent=t("sel_info",{n:sel.size,total:filtered().length});renderExportInfo()});
+  var probs=it.status==="done"?validate(it):[];
+  var nkw=(it.keywords||[]).length,short=it.status==="done"&&nkw<PLATFORM.kwMax;
+  var th=null;if(it.thumb instanceof Blob){var u=URL.createObjectURL(it.thumb);thumbUrls.push(u);th=h("img",{class:"thumb",src:u,alt:(it.name||""),width:84,height:84,loading:"lazy",decoding:"async"})}else th=h("div",{class:"thumb ph","aria-hidden":"true",text:"\u25A3"});
+  var d=h("div",{class:"item"},
+    h("div",{class:"row"},cb,h("span",{class:"fn grow",text:(it.names||[it.name]).join("  |  ")}),st),
+    it.status==="done"?h("div",{class:"cbody"},th,h("div",{class:"txt"},
+      it.title?h("div",{class:"muted en",text:it.title}):null,
+      h("div",{class:"ds en",text:it.description}),
+      h("div",{class:"kw en",text:(it.category||"-")+" | "+nkw+" "+t("lbl_keywords_short")+" | "+it.description.length+" "+t("lbl_chars")}),
+      short?h("div",{class:"chip warn short",text:t("kw_short",{n:nkw})}):null,
+      h("div",{class:"kw en",text:(it.keywords||[]).join(", ")}),
+      (probs.length||(it.flags&&it.flags.length))?h("div",{class:"chip warn",text:probs.map(function(f){return t("prob_"+f)}).concat((it.flags||[]).map(function(f){return t("flag_"+f)})).join(" · ")}):null
+    )):(it.status==="failed"?h("div",{class:"muted bad",text:t("err_"+(it.error||"generic"))==="err_"+(it.error||"generic")?t("err_generic"):t("err_"+it.error)}):h("div",{class:"muted",text:t("pending_hint")})),
+    h("div",{class:"row"},
+      it.status==="done"?h("button",{class:"sm",text:t("btn_copy_one"),onclick:function(){copyText(fmtItem(it),t("copied_one"))}}):null,
+      it.status==="done"?h("button",{class:"sm",text:t("btn_edit"),onclick:function(){editDialog(it)}}):null,
+      h("button",{class:"sm danger",text:t("btn_delete"),onclick:function(){confirmBox(t("confirm_delete",{n:1}),function(){sel.delete(it.hash);delItems([it.hash]);renderAll()})}})
+    ));
+  return d;
+}
+function fmtItem(it){return (it.names||[it.name])[0]+"\nDescription: "+it.description+"\nKeywords: "+it.keywords.join(", ")+"\nCategory: "+it.category}
+function renderKeys(){
+  var el=$("keyList");el.textContent="";
+  if(!keys.length)el.append(h("p",{class:"muted",text:t("keys_none")}));
+  keys.forEach(function(k){
+    refreshKeyDay(k);
+    var stx=k.status==="invalid"?[t("key_invalid"),"bad"]:k.exDay===pacificDay()?[t("key_exhausted"),"bad"]:k.until>Date.now()?[t("key_cooldown"),"warn"]:k.status==="ok"?[t("key_ok"),"ok"]:[t("key_untested"),""];
+    el.append(h("div",{class:"keyrow"},h("code",{text:mask(k.key)}),h("span",{class:"chip "+stx[1],text:stx[0]}),h("span",{class:"muted grow",text:t("key_used",{n:k.used})}),
+      h("button",{class:"sm danger",text:t("btn_remove"),onclick:function(){keys=keys.filter(function(x){return x!==k});saveKeys();renderKeys();renderStats()}})));
+  });
+  renderStatsSoon();
+}
+function renderModels(){fillSelect($("sModel"),(prefs.models.length?prefs.models:[prefs.model||"gemini-2.5-flash-lite"]).map(function(m){return [m,m]}),prefs.model)}
+function renderSettings(){
+  $("sLang").value=lang;$("sTheme").value=prefs.theme;$("sPar").value=prefs.parallel;$("sDescMax").value=prefs.descMax;$("sReview").checked=!!prefs.reviewAI;renderModels();renderKeys();
+  if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(function(e){
+    $("storeInfo").textContent=t("storage_info",{used:Math.round((e.usage||0)/1048576),quota:Math.round((e.quota||0)/1048576)});
+    if(e.quota&&e.usage/e.quota>0.9)banner(t("storage_full"),"storeFull",true);
+  });
+}
+function renderExportInfo(){
+  var mode=document.querySelector("input[name=expMode]:checked").value,rows=exportRows(mode);
+  $("expInfo").textContent=t("export_info",{n:rows.ok.length,skip:rows.skip});
+  $("bExport").disabled=!rows.ok.length;
+  if(EDITION==="pro")proExportNote(rows);
+}
+function renderAll(){renderStats();renderStatus();renderKeys();if(view==="results")renderList();if(view==="settings")renderSettings()}
+function show(v){
+  view=v;["home","results","settings"].forEach(function(x){$("v-"+x).hidden=x!==v;$("n"+x[0].toUpperCase()+x.slice(1)).setAttribute("aria-current",String(x===v))});
+  if(v==="results"){fState.shown=40;renderList()}if(v==="settings")renderSettings();window.scrollTo(0,0);
+}
+
+/* ================= banners / dialogs ================= */
+var banners={};
+function banner(msg,id,err){
+  if(banners[id])banners[id].remove();
+  var b=h("div",{class:"b"+(err?" err":"")},h("span",{text:msg}),h("button",{class:"sm",text:"✕","aria-label":"x",onclick:function(){b.remove();delete banners[id]}}));
+  banners[id]=b;$("banner").append(b);
+}
+function openModal(nodes){var s=$("sheet");s.textContent="";nodes.forEach(function(n){s.append(n)});$("modal").hidden=false}
+function closeModal(){$("modal").hidden=true;$("sheet").textContent=""}
+function confirmBox(msg,yes){
+  openModal([h("p",{text:msg}),h("div",{class:"row"},h("button",{class:"danger grow",text:t("btn_yes"),onclick:function(){closeModal();yes()}}),h("button",{class:"grow",text:t("btn_cancel"),onclick:closeModal}))]);
+}
+function editDialog(it){
+  var d=h("textarea",{class:"en"});d.value=it.description;
+  var k=h("textarea",{class:"en"});k.value=it.keywords.join(", ");
+  var ti=h("input",{type:"text",class:"en"});ti.value=it.title||"";
+  var c=h("select",{});SS_CATS.forEach(function(x){c.append(h("option",{value:x,text:x}))});c.value=it.category||"Miscellaneous";
+  var info=h("p",{class:"muted"});
+  function upd(){var ks=parseKw(k.value);info.textContent=d.value.length+" "+t("lbl_chars")+" (max "+prefs.descMax+") | "+ks.length+" "+t("lbl_keywords_short")}
+  d.addEventListener("input",upd);k.addEventListener("input",upd);upd();
+  openModal([h("h2",{text:t("btn_edit")}),h("label",{text:t("lbl_description")}),d,h("label",{text:t("lbl_keywords")}),k,h("label",{text:t("lbl_title_internal")}),ti,h("label",{text:t("lbl_category")}),c,info,
+    h("div",{class:"row"},h("button",{class:"pri grow",text:t("btn_save"),onclick:function(){
+      var desc=cleanText(d.value),ks=parseKw(k.value);
+      if(desc.length>prefs.descMax){info.textContent=t("edit_too_long",{max:prefs.descMax});info.className="bad";return}
+      it.description=desc;it.keywords=ks;it.category=c.value;it.title=cleanText(ti.value).slice(0,100);it.edited=true;it.flags=(it.flags||[]).filter(function(f){return f!=="brand"}).concat(BRANDS.test(desc)?["brand"]:[]);
+      putItem(it);closeModal();renderAll();
+    }}),h("button",{class:"grow",text:t("btn_cancel"),onclick:closeModal}))]);
+}
+function parseKw(s){var seen={},out=[];String(s).split(/[,\n;]+/).forEach(function(x){var w=cleanText(x).toLowerCase();if(w&&w.length<=40&&!seen[w]){seen[w]=1;out.push(w)}});return out.slice(0,PLATFORM.kwMax)}
+function copyText(text,okMsg){
+  function fb(){var a=h("textarea",{});a.value=text;document.body.append(a);a.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();return ok}
+  var p=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(text).then(function(){return true},fb):Promise.resolve(fb());
+  p.then(function(ok){banner(ok?okMsg:t("copy_fail"),"copy",!ok)});
+}
+
+/* ================= export / backup ================= */
+function csvCell(s){s=String(s==null?"":s);return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function exportRows(mode){
+  var src=[];
+  if(mode==="sel"){sel.forEach(function(h2){var it=items.get(h2);if(it)src.push(it)})}
+  else items.forEach(function(it){src.push(it)});
+  var ok=[],skip=0;
+  src.forEach(function(it){if(it.status!=="done")return;if(validate(it).length){skip++;return}ok.push(it)});
+  return {ok:ok,skip:skip};
+}
+function download(name,text,mime){
+  var b=new Blob([text],{type:mime}),a=h("a",{href:URL.createObjectURL(b),download:name});
+  document.body.append(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},5000);
+}
+function doExport(){
+  if(EDITION==="pro"&&$("agSel")&&$("agSel").value!=="shutterstock")return doExportAgency();
+  var mode=document.querySelector("input[name=expMode]:checked").value,r=exportRows(mode);
+  if(!r.ok.length)return;
+  var rows=[PLATFORM.csvHeader.join(",")],n=0,seenNames={},dupNames=0;
+  r.ok.forEach(function(it){(it.names||[it.name]).forEach(function(nm){
+    if(seenNames[nm])dupNames++;seenNames[nm]=1;
+    rows.push(PLATFORM.csvRow(it,nm).map(csvCell).join(","));n++;
+  })});
+  // No BOM: the official header must start exactly with "Filename".
+  download(PLATFORM.fileName+"-"+stamp()+".csv",rows.join("\r\n")+"\r\n","text/csv;charset=utf-8");
+  banner(t("export_done",{n:n})+(dupNames?" "+t("export_dupnames",{n:dupNames}):""),"exp",false);
+}
+function backup(){
+  var arr=[];items.forEach(function(it){if(it.status==="done"){var c=Object.assign({},it);delete c.thumb;arr.push(c)}});
+  var data={app:"stock-metadata",v:2,at:new Date().toISOString(),items:arr};
+  download("stock-backup-"+stamp()+".json",JSON.stringify(data),"application/json");
+  banner(t("backup_done",{n:arr.length}),"bk",false);
+}
+function sanitizeItem(o){
+  if(!o||typeof o!=="object")return null;
+  var name=typeof o.name==="string"?o.name.replace(/[\u0000-\u001f]/g,"").slice(0,255):"";
+  if(!name)return null;
+  var names=Array.isArray(o.names)?o.names.filter(function(x){return typeof x==="string"&&x}).map(function(x){return x.replace(/[\u0000-\u001f]/g,"").slice(0,255)}).slice(0,50):[name];
+  if(names.indexOf(name)<0)names.unshift(name);
+  var kws=Array.isArray(o.keywords)?o.keywords.filter(function(x){return typeof x==="string"}).map(function(x){return cleanText(x).toLowerCase().slice(0,40)}).filter(Boolean).slice(0,50):[];
+  var status=o.status==="done"?"done":"failed";
+  var hash=typeof o.hash==="string"&&/^[sj]?[0-9a-f]{8,70}$|^legacy:.{1,300}$/.test(o.hash)?o.hash:null;
+  if(!hash)return null;
+  return {hash:hash,name:name,names:names,size:Math.max(0,+o.size||0),status:status,title:cleanText(o.title).slice(0,100),description:cleanText(o.description).slice(0,400),keywords:kws,
+    category:SS_CATS.indexOf(o.category)>=0?o.category:(status==="done"?"Miscellaneous":""),error:typeof o.error==="string"?o.error.replace(/[^\w ]/g,"").slice(0,40):"",
+    flags:Array.isArray(o.flags)?o.flags.filter(function(f){return f==="brand"}).slice(0,2):[],ts:+o.ts||Date.now(),edited:!!o.edited,imageType:TYPES.indexOf(o.imageType)>=0?o.imageType:"other"};
+}
+function restore(file){
+  if(file.size>300*1048576){banner(t("restore_bad"),"rs",true);return}
+  file.text().then(function(txt){
+    var d;try{d=JSON.parse(txt)}catch(e){throw 0}
+    var src=Array.isArray(d)?d:(d&&Array.isArray(d.items)?d.items:(d&&Array.isArray(d.results)?d.results:null));
+    if(!src||src.length>200000)throw 0;
+    var fresh=[],skipped=0;
+    src.forEach(function(o){
+      var it=sanitizeItem(o);
+      if(!it&&o&&o.id&&o.name)it=fromLegacy(o);   // v12/v13 backups
+      if(!it){skipped++;return}
+      if(items.has(it.hash)||nameIdx.get(it.name+"|"+it.size)&&items.get(nameIdx.get(it.name+"|"+it.size)).status==="done"){return}
+      fresh.push(it);
+    });
+    return putMany(fresh).then(function(){banner(t("restore_done",{n:fresh.length,skip:skipped})+(d&&d.keys?" "+t("restore_keys_ignored"):""),"rs",false);renderAll()});
+  }).catch(function(){banner(t("restore_bad"),"rs",true)});
+}
+
+/* ================= init ================= */
+function migrateLegacy(){
+  // v13 stored keys + model in kv "settings" and a copy of results in localStorage. Keep the user's data.
+  return kvGet("settings").then(function(s){
+    var p=[];
+    if(s&&typeof s.keys==="string"&&!keys.length){addKeys(s.keys);}
+    if(s&&s.model&&!prefs.model){prefs.model=String(s.model);if(Array.isArray(s.models))prefs.models=s.models.map(String).slice(0,60)}
+    if(s&&typeof s.keys==="string"){delete s.keys;p.push(kvPut("settings",s))}
+    try{
+      var raw=localStorage.getItem("sm_results");
+      if(raw){
+        var arr=JSON.parse(raw),fresh=[];
+        arr.forEach(function(o){var it=fromLegacy(o);if(it&&!items.has(it.hash)&&!nameIdx.has(it.name+"|"+it.size))fresh.push(it)});
+        if(fresh.length)p.push(putMany(fresh));
+      }
+      var ps=localStorage.getItem("sm_settings");
+      if(ps){var o2=JSON.parse(ps);if(o2&&typeof o2.keys==="string"&&!keys.length)addKeys(o2.keys)}
+      return Promise.all(p).then(function(){localStorage.removeItem("sm_results");localStorage.removeItem("sm_settings")});
+    }catch(e){return Promise.all(p)}
+  });
+}
+function wire(){
+  $("nHome").onclick=function(){show("home")};$("nResults").onclick=function(){show("results")};$("nSettings").onclick=function(){show("settings")};
+  $("bPick").onclick=function(){$("files").value="";$("files").click()};
+  $("files").onchange=function(){onPick(this.files);this.value=""};
+  $("bStart").onclick=startRun;$("bPause").onclick=pause;
+  $("bRetry").onclick=function(){
+    var fails=[];items.forEach(function(it){if(it.status==="failed")fails.push(it)});
+    var q=[],missing=0;
+    fails.forEach(function(it){var f=fileMap.get(it.name+"|"+it.size);if(f&&!ctl.queue.some(function(x){return x.key===it.name+"|"+it.size}))q.push({file:f,key:it.name+"|"+it.size});else if(!f)missing++});
+    ctl.queue=ctl.queue.concat(q);ctl.total=ctl.queue.length;ctl.done=ctl.failed=0;
+    if(missing)banner(t("retry_missing",{n:missing}),"retry",true);
+    if(q.length)startRun();else renderAll();
+  };
+  $("q").oninput=function(){fState.q=this.value;fState.shown=40;renderList()};
+  $("fStatus").onchange=function(){fState.status=this.value;fState.shown=40;renderList()};
+  $("fSort").onchange=function(){fState.sort=this.value;renderList()};
+  $("bMore").onclick=function(){fState.shown+=40;renderList()};
+  $("bSelAll").onclick=function(){filtered().forEach(function(it){sel.add(it.hash)});renderList()};
+  $("bSelNone").onclick=function(){sel.clear();renderList()};
+  $("bCopyAll").onclick=function(){
+    var arr=(sel.size?filtered().filter(function(it){return sel.has(it.hash)}):filtered()).filter(function(it){return it.status==="done"});
+    if(!arr.length){banner(t("nothing_to_copy"),"copy",true);return}
+    copyText(arr.map(fmtItem).join("\n\n"),t("copied_n",{n:arr.length}));
+  };
+  $("bDelSel").onclick=function(){
+    if(!sel.size)return;
+    confirmBox(t("confirm_delete",{n:sel.size}),function(){delItems(Array.from(sel));sel.clear();renderAll()});
+  };
+  Array.prototype.forEach.call(document.querySelectorAll("input[name=expMode]"),function(r){r.onchange=renderExportInfo});
+  $("bExport").onclick=doExport;
+  $("sLang").onchange=function(){setLang(this.value)};
+  $("sTheme").onchange=function(){prefs.theme=this.value;applyTheme();savePrefs()};
+  $("sPar").onchange=function(){prefs.parallel=Math.max(1,Math.min(6,parseInt(this.value,10)||3));this.value=prefs.parallel;savePrefs()};
+  $("sDescMax").onchange=function(){prefs.descMax=Math.max(100,Math.min(200,parseInt(this.value,10)||150));this.value=prefs.descMax;savePrefs()};
+  $("sModel").onchange=function(){prefs.model=this.value;savePrefs()};
+  $("sReview").onchange=function(){prefs.reviewAI=this.checked;savePrefs()};
+  $("bAutoModel").onclick=function(){loadModels().then(function(l){banner(t("model_ok",{m:l[0]}),"mdl",false)},function(e){banner(e.message==="no_keys"?t("err_no_keys"):t("model_fail"),"mdl",true)})};
+  $("bAddKeys").onclick=function(){var r=addKeys($("keysIn").value);$("keysIn").value="";if(r.added){Promise.all(keys.filter(function(k){return k.status==="untested"}).map(testKey)).then(function(){saveKeys();renderKeys();return loadModels()}).then(function(){modelsOk=true;renderModels()},function(){})}banner(r.found?t("keys_added",{n:r.added,total:r.found}):t("keys_none_found"),"keys",!r.found)};
+  $("bTestKeys").onclick=function(){
+    if(!keys.length){banner(t("keys_none"),"keys",true);return}
+    Promise.all(keys.map(testKey)).then(function(r){saveKeys();renderKeys();banner(t("keys_tested",{ok:r.filter(function(x){return x==="ok"}).length,total:r.length}),"keys",false);if(!prefs.models.length)loadModels().catch(function(){})});
+  };
+  $("bBackup").onclick=backup;
+  $("bRestore").onclick=function(){$("restoreFile").value="";$("restoreFile").click()};
+  $("restoreFile").onchange=function(){if(this.files[0])restore(this.files[0])};
+  $("bWipe").onclick=function(){
+    confirmBox(t("confirm_wipe"),function(){
+      delItems(Array.from(items.keys()));sel.clear();keys=[];saveKeys();ctl.queue=[];ctl.total=ctl.done=ctl.failed=0;renderAll();
+    });
+  };
+  window.addEventListener("online",function(){$("netdot").className="";$("netdot").title=t("net_on");if(ctl.reason==="offline")startRun()});
+  window.addEventListener("offline",function(){$("netdot").className="off";$("netdot").title=t("net_off")});
+  document.addEventListener("visibilitychange",function(){if(document.hidden){onHidden();return}onResume("visible")});
+  window.addEventListener("pageshow",function(e){if(e.persisted)onResume("frozen")});
+  document.addEventListener("resume",function(){onResume("frozen")});
+  document.addEventListener("freeze",function(){onHidden()});
+  if(window.matchMedia)try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme)}catch(e){}
+}
+function setLang(l){lang=LOCALES[l]?l:"en";prefs.lang=lang;savePrefs();applyLang()}
+function chooseLang(pre){
+  var box=$("langBtns");box.textContent="";
+  LANGS.forEach(function(L){box.append(h("button",{lang:L[0],dir:L[2],class:L[0]===pre?"pri":"",text:L[1],onclick:function(){$("overlay").hidden=true;setLang(L[0])}}))});
+  $("overlay").hidden=false;
+}
+
+/* ================= Pro edition: agency exports + licence gate ================= */
+function agOpts(){return {noExt:!!($("agNoExt")&&$("agNoExt").checked)}}
+function proExportNote(rows){
+  var ag=$("agSel").value,n=$("agNote"),ext=$("agExtRow");if(!n)return;
+  ext.hidden=ag!=="vecteezy";
+  var msg="";
+  if(ag==="freepik")msg=t("ag_freepik_note");
+  if(ag==="adobe"&&rows.ok.length){var f=buildAgencyFiles("adobe",rows.ok,agOpts());if(f.length>1)msg=t("ag_split",{n:f.length})}
+  n.textContent=msg;
+}
+function doExportAgency(){
+  var mode=document.querySelector("input[name=expMode]:checked").value,r=exportRows(mode),ag=$("agSel").value;
+  if(!r.ok.length||!proLicensed())return;
+  var files=buildAgencyFiles(ag,r.ok,agOpts()),n=0;
+  files.forEach(function(f,i){n+=f.rows;setTimeout(function(){download(f.name,f.text,"text/csv;charset=utf-8")},i*700)});
+  banner(t("export_done_files",{f:files.length,n:n}),"exp",false);
+}
+var proState={ok:false,label:""};
+function proLicensed(){return proState.ok===true}
+function proNorm(k){return String(k||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")}
+function toHex(buf){return Array.prototype.map.call(new Uint8Array(buf),function(b){return ("0"+b.toString(16)).slice(-2)}).join("")}
+function proHash(key){
+  var enc=new TextEncoder();
+  return crypto.subtle.importKey("raw",enc.encode(key),"PBKDF2",false,["deriveBits"]).then(function(k){
+    return crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:enc.encode(PRO_SALT),iterations:PRO_ITER},k,256)}).then(toHex);
+}
+/* hash -> buyer label map, fetched from pro-keys.json on the same site (hashes only, never plaintext keys). Falls back to the last verified result when offline. */
+function proKeys(){
+  return fetch("pro-keys.json",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){return {map:j&&j.keys&&typeof j.keys==="object"?j.keys:{},live:true}},function(){return {map:null,live:false}});
+}
+function proCheck(raw){
+  var key=proNorm(raw);
+  if(!/^[a-z]+(-[a-z]+){3}-[0-9]{2}$/.test(key))return Promise.resolve({ok:false,why:"bad"});
+  return Promise.all([proHash(key),proKeys()]).then(function(r){
+    var hash=r[0],km=r[1];
+    if(km.live){var lab=Object.prototype.hasOwnProperty.call(km.map,hash)?km.map[hash]:null;return lab?{ok:true,label:String(lab),hash:hash,key:key}:{ok:false,why:"bad"}}
+    var ok=null;try{ok=JSON.parse(localStorage.getItem(PRO_OK)||"null")}catch(e){}
+    if(ok&&ok.h===hash&&ok.label)return {ok:true,label:ok.label,hash:hash,key:key};
+    return {ok:false,why:"net"};
+  });
+}
+function waLink(){if(!WA_NUMBER)return "#";return "https://wa.me/"+WA_NUMBER+"?text="+encodeURIComponent(t("pro_wa_msg"))}
+function proUnlock(res){
+  proState.ok=true;proState.label=res.label;
+  try{localStorage.setItem(PRO_STORE,res.key);localStorage.setItem(PRO_OK,JSON.stringify({h:res.hash,label:res.label}))}catch(e){}
+  $("gate").hidden=true;$("licLine").textContent=t("lic_line",{name:res.label});$("licLine").hidden=false;
+}
+function proLock(){proState.ok=false;try{localStorage.removeItem(PRO_STORE);localStorage.removeItem(PRO_OK)}catch(e){}}
+function proGate(start){
+  var early={};try{early=JSON.parse(localStorage.getItem("sm_prefs")||"{}")}catch(e){}
+  lang=early.lang&&LOCALES[early.lang]?early.lang:"ar";
+  if(!early.lang){try{early.lang=lang;localStorage.setItem("sm_prefs",JSON.stringify(early))}catch(e){}}   // Arabic by default, like the gate
+  var L=LANGS.filter(function(x){return x[0]===lang})[0]||LANGS[0];document.documentElement.lang=lang;document.documentElement.dir=L[2];
+  $("gTitle").textContent=t("gate_title");$("gNote").textContent=t("gate_note");$("gKey").placeholder=t("gate_ph");$("gBtn").textContent=t("gate_btn");
+  $("gWa").textContent=t("pro_btn");$("gWa").href=waLink();if(!WA_NUMBER)$("gWa").hidden=true;document.title=t("app_name");
+  var saved="";try{saved=localStorage.getItem(PRO_STORE)||""}catch(e){}
+  function go(raw,silent){
+    $("gMsg").textContent=silent?"":t("gate_checking");$("gBtn").disabled=true;
+    return proCheck(raw).then(function(res){
+      $("gBtn").disabled=false;
+      if(res.ok){proUnlock(res);start();return}
+      if(res.why==="net"){$("gMsg").textContent=t("gate_net");return}
+      if(silent)proLock();          // a saved key that no longer matches (revoked) is removed
+      $("gMsg").textContent=silent?"":t("gate_bad");$("gate").hidden=false;
+    });
+  }
+  $("gBtn").onclick=function(){go($("gKey").value,false)};
+  $("gKey").onkeydown=function(e){if(e.key==="Enter")go($("gKey").value,false)};
+  if(saved)go(saved,true);else $("gate").hidden=false;
+}
+function renderProBuy(){
+  var c=$("proBuy");if(!c)return;if(!WA_NUMBER){c.hidden=true;return}
+  $("pbTitle").textContent=t("pro_title");$("pbBody").textContent=t("pro_body");$("pbPrice").textContent=t("pro_price");
+  $("pbBtn").textContent=t("pro_btn");$("pbBtn").href=waLink();
+}
+
+function init(){
+  wire();
+  var early={};try{early=JSON.parse(localStorage.getItem("sm_prefs")||"{}")}catch(e){}
+  if(early.theme)prefs.theme=early.theme;
+  if(early.lang&&LOCALES[early.lang]){lang=early.lang;prefs.lang=lang}
+  applyTheme();
+  var nl=(navigator.language||"en").slice(0,2).toLowerCase(),guess=LOCALES[nl]?nl:"en";
+  if(!prefs.lang)lang=guess;
+  applyLang();show("home");
+  if(location.protocol==="file:"||location.protocol==="content:"||location.protocol==="blob:")banner(t("store_warn_file"),"origin",false);
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  openDB().then(function(ok){
+    if(!ok){banner(t("storage_fail"),"storeErr",true);return}
+    return Promise.all([kvGet("prefs"),kvGet("keys"),loadItems(),kvGet("runstat")]).then(function(r){
+      if(r[3]&&r[3].elapsed>0){var pn=0;items.forEach(function(it){if(it.status==="pending")pn++});if(pn){ctl.elapsed=r[3].elapsed;restoredRun=true}}
+      if(r[0]&&typeof r[0]==="object"){
+        ["theme","parallel","model","reviewAI","descMax"].forEach(function(k){if(r[0][k]!=null)prefs[k]=r[0][k]});
+        if(Array.isArray(r[0].models))prefs.models=r[0].models.map(String).slice(0,60);
+        if(r[0].lang&&LOCALES[r[0].lang])prefs.lang=r[0].lang;
+      }
+      if(Array.isArray(r[1]))keys=r[1].filter(function(k){return k&&KEYRE.test(k.key)}).map(function(k){return {key:k.key,status:k.status||"untested",exDay:k.exDay||"",until:0,used:k.used||0,usedDay:k.usedDay||pacificDay(),fail:0}});
+      return migrateLegacy();
+    });
+  }).then(function(){
+    applyTheme();
+    if(prefs.lang&&LOCALES[prefs.lang]){lang=prefs.lang;applyLang()}
+    else chooseLang(lang==="en"&&(navigator.language||"").slice(0,2)!=="en"?"ar":lang);
+    var pend=0;items.forEach(function(it){if(it.status==="pending")pend++});
+    if(pend)$("pickInfo").textContent=t("pending_restored",{n:pend});
+    savePrefs();renderAll();
+  });
+  if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){navigator.serviceWorker.register("sw.js").catch(function(){})}
+}
+function boot(){
+  if(EDITION==="pro"){proGate(function(){init();wirePro()})}
+  else init();
+}
+function wirePro(){var s=$("agSel");if(!s)return;s.onchange=renderExportInfo;$("agNoExt").onchange=renderExportInfo;
+  Array.prototype.forEach.call(document.querySelectorAll("input[name=expMode]"),function(r){r.addEventListener("change",renderExportInfo)});
+  $("lAg").textContent=t("ag_label");$("lAgExt").textContent=t("ag_vec_ext");renderExportInfo()}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+</script>
+</body>
+</html>

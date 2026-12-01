@@ -1,0 +1,12 @@
+{
+ "version": "15.0",
+ "test": false,
+ "adsEnabled": false,
+ "autoAds": false,
+ "counter": false,
+ "dailyLimit": 2000,
+ "gaps": [
+  "No Publisher ID set: ads off, no ads.txt, no google-adsense-account meta. (Expected until the owner provides it.)",
+  "counterUrl empty: the daily counter runs per device only (no central counter)."
+ ]
+}

@@ -1,0 +1,14 @@
+name = "stock-metadata-counter"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "stock-metadata-counter"
+database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+
+[vars]
+ALLOWED_ORIGIN = "https://YOUR-NAME.github.io"
+PER_USER_LIMIT = "2000"
+GLOBAL_LIMIT = "200000"
+# SECRET is set with: wrangler secret put SECRET   (never commit it)

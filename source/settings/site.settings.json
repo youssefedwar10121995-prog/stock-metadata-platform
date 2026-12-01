@@ -1,0 +1,16 @@
+{
+  "_help": "Project settings. Leave a value empty to keep that feature off. Environment variables (SM_PUBLISHER_ID, SM_AUTO_ADS, SM_SLOT_HOME, SM_SLOT_RESULTS, SM_SLOT_HELP, SM_VERIFY_META, SM_CONTACT_EMAIL, SM_REPO_URL, SM_SITE_URL, SM_COUNTER_URL, SM_DAILY_LIMIT) override these values at build time. Nothing here is a secret: everything ends up in the public site. Never put a phone number or a password here.",
+  "publisherId": "",
+  "autoAds": false,
+  "slots": {
+    "home": "",
+    "results": "",
+    "help": ""
+  },
+  "verificationMeta": "",
+  "contactEmail": "youssefedwar10121995@gmail.com",
+  "repoUrl": "https://github.com/youssefedwar10121995-prog/stock-metadata-platform",
+  "siteUrl": "https://youssefedwar10121995-prog.github.io/stock-metadata-platform",
+  "counterUrl": "",
+  "dailyLimit": 2000
+}
