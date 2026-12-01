@@ -44,3 +44,6 @@ Accuracy: every keyword must pass the evidence, people-attribute, brand, generic
 
 # v15.1f: from the v15.1e real run
 15 of 15 done, 14 at exactly 50, 1 at 44, 0 failed, 28 requests (1.87 per image), 0 rate limits. 13 images needed the retry because the first call kept 38 to 49 after filtering. Fix: the main prompt asks for 90 candidates (output stays about 700 tokens), a few more visible words are accepted (grayscale, solid, backdrop, camera, upper body, hairstyle, ears, legs, feet), and the diagnostics file now also holds the final keyword list so order and synonyms can be checked.
+
+## v15.2 final release candidate (not pushed)
+Privacy text adds: human reviewers may read free-tier content; Gemini terms limit free use in EEA/CH/UK. New test tests/t_final.js (mock Gemini, 40 checks: failed-photo retry, edit, copy, backup, wipe, restore, reload persistence, CSV for 4 sites). Not tested: real Gemini, real Android, real AdSense, deployed Worker.

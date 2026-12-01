@@ -2,7 +2,7 @@
 //   TEST_PACE=1 TEST_ADS=1 OUT=dist_test node build.mjs      -> test build (fast pacing, fake ad ids). NEVER ship a test build.
 import fs from 'fs';import path from 'path';import crypto from 'crypto';import {execSync} from 'child_process';
 const OUT=process.env.OUT||'dist';
-execSync('python3 src/build_locales_extra.py && python3 src/pages/dump.py',{stdio:'pipe'});
+execSync('python3 src/build_locales_extra.py && python3 src/pages/dump.py && python3 src/final_patch.py',{stdio:'pipe'});
 const langs=['en','ar','fr','es','de','it','pt','ru','tr','zh','ja','ko'];
 const rtl={ar:1};
 const loc={};for(const l of langs)loc[l]=JSON.parse(fs.readFileSync(`src/locales/${l}.json`,'utf8'));
@@ -121,5 +121,5 @@ if(!cfg.site)gaps.push('siteUrl empty: no sitemap.xml.');
 if(!cfg.counter)gaps.push('counterUrl empty: the daily counter runs per device only (no central counter).');
 if(cfg.pub&&!cfg.verify)gaps.push('No verificationMeta set (only needed if AdSense asks for the meta-tag method).');
 if(TEST_ADS||E.TEST_PACE)gaps.unshift('THIS IS A TEST BUILD. Do not publish it.');
-fs.writeFileSync(path.join(OUT,'BUILD-INFO.json'),JSON.stringify({version:'15.0',test:!!(TEST_ADS||E.TEST_PACE),adsEnabled:adsOn,autoAds:cfg.auto&&adsOn,counter:!!cfg.counter,dailyLimit:cfg.limit,gaps},null,1));
+fs.writeFileSync(path.join(OUT,'BUILD-INFO.json'),JSON.stringify({version:'15.2',test:!!(TEST_ADS||E.TEST_PACE),adsEnabled:adsOn,autoAds:cfg.auto&&adsOn,counter:!!cfg.counter,dailyLimit:cfg.limit,gaps},null,1));
 console.log('release check:\n - '+gaps.join('\n - '));
