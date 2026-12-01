@@ -22,7 +22,7 @@ var PLATFORMS={
   }
   // Pro-only agency formats (used only by the Pro edition export).
   ,adobe:{id:"adobe",name:"Adobe",delim:",",csvHeader:["Filename","Title","Keywords","Category","Releases"],titleMax:70,maxRows:5000,maxBytes:1000000,
-    csvRow:function(it,name,o){return [name,agTitle(it,70),agKw(it,50).join(","),"",""]}},
+    csvRow:function(it,name,o){return [name,agTitle(it,70,true),agKw(it,50).join(","),"",""]}},
   freepik:{id:"freepik",name:"Freepik",delim:";",csvHeader:["File name","Title","Keywords","Prompt","Model"],
     csvRow:function(it,name,o){return [name,agTitle(it,100),agKw(it,50,true).join(", "),"",""]}},
   vecteezy:{id:"vecteezy",name:"Vecteezy",delim:",",csvHeader:["Filename","Title","Description","Keywords","License"],
@@ -31,7 +31,7 @@ var PLATFORMS={
 };
 var PLATFORM=PLATFORMS.shutterstock;
 var FILEFMT=/^(eps|psd|ai|jpg|jpeg|png|svg|tif|tiff|raw|vector|vector file|raster)$/;
-function agTitle(it,max){var s=cleanText(it.title||it.description||"");if(s.length>max){s=s.slice(0,max);var i=s.lastIndexOf(" ");if(i>max*0.6)s=s.slice(0,i)}return s.replace(/[\s,;:\-]+$/,"")}
+function agTitle(it,max,plain){var s=cleanText(it.title||it.description||"");if(plain)s=s.replace(/[^A-Za-z0-9' \-]+/g," ").replace(/\s{2,}/g," ").trim();if(s.length>max){s=s.slice(0,max);var i=s.lastIndexOf(" ");if(i>max*0.6)s=s.slice(0,i)}return s.replace(/[\s,;:\-]+$/,"")}
 function agKw(it,max,freepik){var seen={},out=[];(it.keywords||[]).forEach(function(k){var w=cleanText(String(k).replace(/[,;]+/g," ")).toLowerCase();if(!w||seen[w])return;if(freepik&&(FILEFMT.test(w)||/[^\x20-\x7e]/.test(w)))return;seen[w]=1;out.push(w)});return out.slice(0,max)}
 function agCell(s,d){s=String(s==null?"":s);return (s.indexOf(d)>=0||/["\r\n]/.test(s))?'"'+s.replace(/"/g,'""')+'"':s}
 function agDate(){var d=new Date(),p=function(n){return String(n).padStart(2,"0")};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
@@ -258,6 +258,8 @@ function testKey(k){
   },function(){return "network"});
 }
 function readErr0(r){return r.status===200?Promise.resolve({s:200}):readErr(r)}
+var DEPRECATED_MODEL=/^gemini-(1\.|2\.0|2\.5-pro|2\.5-flash$|2\.5-flash-(?!lite)|3-|3\.5-flash$|3\.7-flash$|3\.0)/i;
+var DEFAULT_MODEL="gemini-3.5-flash-lite";
 var badModels={},modelsOk=false;
 function loadModels(){
   var k=keys.filter(keyAlive)[0];
@@ -273,7 +275,7 @@ function loadModels(){
   });
 }
 function pickModels(names){
-  var ok=names.filter(function(n){return /^gemini/.test(n)&&!/(preview|exp|tts|image|embed|live|thinking|audio|robotics|computer|learnlm|gemma|aqa|imagen|veo|latest|-\d{3}$)/i.test(n)});
+  var ok=names.filter(function(n){return /^gemini/.test(n)&&!DEPRECATED_MODEL.test(n)&&!/(preview|exp|tts|image|embed|live|thinking|audio|transcribe|translate|robotics|computer|learnlm|gemma|aqa|imagen|veo|latest|pro|-\d{3}$)/i.test(n)});
   var ver=function(n){var m=n.match(/(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0};
   var lite=ok.filter(function(n){return /flash-lite/.test(n)}),fl=ok.filter(function(n){return /flash/.test(n)&&!/lite/.test(n)});
   var s=function(a,b){return ver(b)-ver(a)};lite.sort(s);fl.sort(s);
@@ -283,16 +285,20 @@ var KW_TARGET=50,KW_SCHEMA={type:"OBJECT",properties:{keywords:{type:"ARRAY",ite
 var SCHEMA={type:"OBJECT",properties:{
   image_type:{type:"STRING",enum:TYPES},
   visible_elements:{type:"ARRAY",items:{type:"STRING"}},
+  concepts:{type:"ARRAY",items:{type:"STRING"}},
   title:{type:"STRING"},description:{type:"STRING"},
   keywords:{type:"ARRAY",items:{type:"STRING"}},
   category:{type:"STRING",enum:SS_CATS}
 },required:["image_type","visible_elements","description","keywords","category"]};
 function promptMain(){
   return "You are a senior stock-photo metadata editor for "+PLATFORM.name+". Analyse the image and return JSON only.\n"+
-  "Step 1: pick image_type from the allowed list and list visible_elements: only things clearly visible (subject, secondary elements, setting, colours, light, angle, composition, mood).\n"+
-  "Step 2: description: ONE natural, professional English sentence, 100 to "+Math.min(prefs.descMax,PLATFORM.descMax+50)+" characters, never more than "+prefs.descMax+". Main subject first, then key elements, place only if identifiable, and a concept or use only if clearly supported. No hype, no brand names, no people names, nothing that is not visible. Not generic.\n"+
-  "Step 3: keywords: return 60 unique English keywords or short phrases (the best 50 will be kept) (max 3 words), most important first: main subject, secondary elements, specific details, setting, colours, light, composition and camera view, mood and emotion, style, clearly supported concepts and themes, likely buyer search terms, useful synonyms and related terms. Every keyword must be accurate and relevant to what is visible or clearly implied; never repeat a word in singular and plural form or as the same idea twice. No brand names, no filler such as photo, image, stock, hd.\n"+
-  "Step 4: category: the single best "+PLATFORM.name+" category. title: short internal title, max 70 characters.\n"+
+  "EVIDENCE RULE (most important): only state what you can actually SEE in this image. Never guess, never assume. If unsure, leave it out.\n"+
+  "PEOPLE RULE: for people describe only what is visible: number of people, age group (child, teenager, adult, senior), clothing, pose, action, expression, setting. NEVER state or guess race, ethnicity, nationality, religion, skin colour, sexual orientation, health, disability, wealth, job success, personality, name, or exact age.\n"+
+  "Step 1: pick image_type from the allowed list. List visible_elements: 12 to 30 short items you clearly see (main subject, every secondary object, setting, colours, light, time of day, weather, angle, composition, mood). Put abstract ideas the image clearly shows in concepts (max 6, only if obvious, e.g. teamwork only when people are visibly working together).\n"+
+  "Step 2: title: a commercial search-engine title, 5 to 12 words and at most 70 characters, plain words, no commas, no colons, no quotes, no brand names. Start with the main subject, then the most searchable specifics (action, setting, key detail). It must be a natural phrase, not a keyword list. Example: Golden retriever puppy running on green grass in sunny park.\n"+
+  "Step 3: description: ONE natural, factual English sentence, 100 to "+Math.min(prefs.descMax,PLATFORM.descMax+50)+" characters, never more than "+prefs.descMax+". Main subject first, then key visible elements, and place only if clearly identifiable (landmark or sign). No hype, no brand names, no people names, nothing that is not visible. Do not repeat the title word for word.\n"+
+  "Step 4: keywords: return 70 unique English keywords or short phrases (max 3 words), most important first. Every keyword must be something visible, or a colour/light/composition/mood term that is truly true for this image, or one of your concepts. Order: main subject, secondary objects, specific details, setting, colours, light, camera angle and composition, mood, style, then clearly supported concepts and buyer search terms. Do not include the same idea twice (no singular and plural twins, no reordered phrases). Forbidden: brand names, logos, people names, race or nationality of people, age in years, vague filler (photo, image, stock, hd, beautiful, nice, creative, concept, design, background alone), and anything that is not in the image.\n"+
+  "Step 5: category: the single best "+PLATFORM.name+" category.\n"+
   "Adapt to the image type. Guidance per type: "+TYPE_HINTS+"\nIf the image is unclear, describe only what you are sure of. Never invent places, people, activities or objects.";
 }
 function promptReview(draft){
@@ -312,7 +318,7 @@ function callModel(b64,promptText,schema){
     if(!n)return Promise.reject(new Error("QUOTA_ALL"));
     if(n.wait!==undefined)return sleep(Math.min(n.wait,4000)).then(attempt);
     var k=n.k;refreshKeyDay(k);k.gap=k.gap||PACE_MS;k.until=Date.now()+k.gap;k.inf=(k.inf||0)+1;ctl.calls++;var _rel=false,relInf=function(){if(!_rel){_rel=true;k.inf=Math.max(0,(k.inf||1)-1)}};
-    var usedModel=prefs.model;return gfetch(API+"models/"+encodeURIComponent(usedModel)+":generateContent",k,{method:"POST",body:body()}).then(function(r){relInf();
+    cleanModels();var usedModel=prefs.model||DEFAULT_MODEL;return gfetch(API+"models/"+encodeURIComponent(usedModel)+":generateContent",k,{method:"POST",body:body()}).then(function(r){relInf();
       netErrStreak=0;
       if(r.status===200)return r.json().then(function(j){k.used++;k.fail=0;k.status="ok";k.ok=(k.ok||0)+1;if(k.ok%6===0)k.gap=Math.max(PACE_MIN,Math.round(k.gap*0.9));ctl.lastAct=Date.now();return j});
       return readErr(r).then(function(x){
@@ -352,7 +358,39 @@ function modelText(j){
 
 /* ================= local review (stage 2, always on) ================= */
 var BRANDS=/\b(nike|adidas|puma|apple|iphone|ipad|macbook|google|android|samsung|huawei|xiaomi|sony|canon|nikon|gopro|microsoft|windows|amazon|facebook|instagram|whatsapp|tiktok|youtube|twitter|netflix|disney|lego|coca[- ]?cola|pepsi|mcdonald'?s|starbucks|kfc|ikea|bmw|mercedes|audi|toyota|honda|ford|tesla|ferrari|porsche|rolex|gucci|prada|louis vuitton|chanel|shutterstock|adobe|getty|photoshop|canva|nutella|oreo|red bull|nescafe|lays|pringles|visa|mastercard|paypal)\b/i;
-var GENERIC=/^(image|images|photo|photos|photograph|photography|picture|pictures|stock|stock photo|stock image|jpeg|jpg|png|hd|4k|high quality|high resolution|nice|good|beautiful image|background image|wallpaper image|digital|shot|view|scene|things|stuff|object image)$/i;
+var GENERIC=/^(image|images|photo|photos|photograph|photography|picture|pictures|stock|stock photo|stock image|jpeg|jpg|png|hd|4k|8k|high quality|high resolution|nice|good|great|best|perfect|top|unique|special|amazing|awesome|stunning|lovely|pretty|cool|beautiful|beautiful image|background image|wallpaper image|wallpaper|digital|shot|view|scene|things|thing|stuff|item|items|object image|creative|design|art|artwork|concept|idea|ideas|content|media|visual|graphic|graphics|professional|quality|modern|style|stylish|composition|day|time|world|life|natural beauty|beauty|nature photo|nature photography|royalty free|free|download|premium)$/i;
+/* People/attribute safety: never guess race, ethnicity, nationality, religion, age in years, health, status or personality from a photo. */
+var NAT="asian|east asian|south asian|southeast asian|african|african american|european|arab|arabic|arabian|middle eastern|latino|latina|latin|hispanic|indian|chinese|japanese|korean|egyptian|russian|american|british|french|german|italian|spanish|mexican|turkish|persian|iranian|jewish|muslim|christian|hindu|buddhist|sikh|catholic|orthodox|islamic|black|white|brown|yellow|caucasian|ethnic|indigenous|native american";
+var PERSON="man|men|woman|women|person|people|boy|girl|child|children|kid|kids|couple|family|guy|guys|lady|ladies|teen|teens|teenager|teenagers|male|female|businessman|businesswoman|student|students|worker|workers|couple|baby|toddler|grandmother|grandfather|mother|father|parents|friends|group|team|customer|doctor|nurse|chef|farmer";
+var SENS_NAT=new RegExp("\\b("+NAT+")\\s+(?:young\\s+|old\\s+|elderly\\s+|happy\\s+)?("+PERSON+")\\b","i");
+var SENS_BARE=/\b(caucasian|ethnicity|ethnic|racial|race|multiracial|mixed[- ]race|biracial|people of colou?r|african[- ]american|hispanic|latino|latina|muslim|jewish|christian|hindu|sikh|atheist|gay|lesbian|transgender|homosexual|heterosexual|disabled|handicapped|retarded|obese|fat|skinny|ugly|sexy|handsome|attractive|poor|poverty|rich|wealthy|homeless|refugee|immigrant|illegal|criminal|terrorist|dangerous|lazy|intelligent|smart|genius|clever|successful|ambitious|trustworthy|honest|confident|depressed|sick|ill|diseased|addict|addicted|alcoholic|drunk|divorced|married|single mom|single mother|middle[- ]aged|years? old|year[- ]old|y\/o|\d{1,2}\s*s|in (?:his|her|their) \d0s|\d{1,3}\s*(?:years?|yrs?))\b/i;
+function scrubText(x){
+  x=String(x||"");
+  x=x.replace(new RegExp("\\b("+NAT+")\\s+((?:young\\s+|old\\s+|elderly\\s+|happy\\s+)?(?:"+PERSON+"))\\b","gi"),"$2");
+  x=x.replace(/\b(caucasian|ethnicity|ethnic|racial|multiracial|mixed[- ]race|biracial|african[- ]american|hispanic|latino|latina|middle[- ]aged|years? old|year[- ]old|aged \d+|\d{1,2}\s*y\/o|in (?:his|her|their) \d0s)\b/gi,"");
+  x=x.replace(new RegExp("\\b(successful|wealthy|rich|poor|homeless|lazy|intelligent|smart|clever|ambitious|confident|trustworthy|honest|attractive|handsome|sexy|ugly)\\s+(?=(?:young\\s+|old\\s+|elderly\\s+)?(?:"+PERSON+")\\b)","gi"),"");
+  return x.replace(/\s{2,}/g," ").replace(/\s+([,.;:])/g,"$1").replace(/^[\s,;:\-]+/,"").trim();
+}
+function isSensitive(w){return SENS_NAT.test(w)||SENS_BARE.test(w)}
+/* Evidence: a keyword must be backed by what the model listed as visible (or by the title/description), or be plain colour/light/composition/mood vocabulary. */
+var EV_STOP=/^(a|an|the|of|in|on|at|and|with|for|to|by|from|over|under|into|near|its|is|are)$/;
+var EV_LEX="red orange yellow green blue purple pink brown black white gray grey golden gold silver beige turquoise teal cyan magenta violet maroon navy colorful colourful colors colours color colour pastel bright dark light lighting lit warm cool soft hard natural artificial shadow shadows silhouette backlit bokeh blur blurred blurry sharp focus shallow depth field macro close closeup up top aerial overhead flat lay wide angle low high view panoramic panorama horizontal vertical square symmetrical symmetry centered minimal minimalist minimalism simple empty plain copy space copyspace background isolated cutout nobody no people outdoors outdoor indoors indoor daytime texture textured pattern patterned detail details composition horizon reflection reflections contrast vibrant vivid muted monochrome black-and-white sepia calm peaceful serene tranquil quiet relaxed relaxing cozy cosy happy joyful cheerful fun playful romantic dramatic moody mysterious energetic dynamic elegant luxury clean fresh cold hot sunny cloudy rainy foggy misty stormy still motion movement style space tone tones hue shades shade gradient".split(/\s+/);
+var EV_LEXSET={};EV_LEX.forEach(function(w){EV_LEXSET[w]=1});
+function evTok(str){return String(str||"").toLowerCase().replace(/[^a-z0-9\u00c0-\u024f\s-]/g," ").split(/[\s-]+/).filter(function(x){return x&&!EV_STOP.test(x)})}
+function evMatch(a,b){
+  if(a===b)return true;
+  var n=Math.min(a.length,b.length);if(n<4)return a.replace(/s$/,"")===b.replace(/s$/,"");
+  var cp=0;while(cp<n&&a.charCodeAt(cp)===b.charCodeAt(cp))cp++;
+  return cp>=4&&cp>=n-1&&Math.abs(a.length-b.length)<=4;
+}
+function evSupported(w,ev){
+  var toks=evTok(w);if(!toks.length)return false;
+  return toks.every(function(t0){
+    if(EV_LEXSET[t0]||/^\d+$/.test(t0))return true;
+    for(var i=0;i<ev.length;i++)if(evMatch(t0,ev[i]))return true;
+    return false;
+  });
+}
 function cleanText(s){
   return String(s==null?"":s).replace(/[\u0000-\u001f\u007f]/g," ").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,"").replace(/\s+/g," ").trim().replace(/^[=+\-@]+\s*/,"");
 }
@@ -364,25 +402,38 @@ function trimDesc(s,max){
   return cut.replace(/[,;:\s\-]+$/,"").replace(/\.$/,"")+".";
 }
 function stem(w){return w.replace(/(ies)$/,"y").replace(/(es|s)$/,"")}
+function limitTitle(t0,max){
+  t0=cleanText(t0);if(t0.length<=max)return t0.replace(/[\s,;:\-]+$/,"");
+  var c=t0.slice(0,max),p=c.lastIndexOf(" ");if(p>max*0.5)c=c.slice(0,p);
+  return c.replace(/[\s,;:\-&]+$/,"").replace(/\b(and|with|of|in|on|at|for|the|a|an|to)$/i,"").replace(/[\s,;:\-]+$/,"");
+}
 function reviewLocal(o){
-  var flags=[],desc=trimDesc(o.description,prefs.descMax),kwIn=Array.isArray(o.keywords)?o.keywords:String(o.keywords||"").split(",");
+  var flags=[],desc=trimDesc(scrubText(cleanText(o.description)),prefs.descMax),kwIn=Array.isArray(o.keywords)?o.keywords:String(o.keywords||"").split(",");
   if(BRANDS.test(desc))flags.push("brand");
-  var seen={},seenStem={},kw=[];
+  var title=scrubText(cleanText(o.title));
+  if(BRANDS.test(title))title=title.replace(BRANDS,"").replace(/\s{2,}/g," ").trim();
+  title=limitTitle(title,70);
+  if(title.split(" ").length<2||title.toLowerCase()===desc.toLowerCase())title=limitTitle(desc.split(/[.,;:]/)[0],70);
+  var evSrc=(o.evid||(o.visible_elements||[]).concat(o.concepts||[])).map(function(x){return cleanText(x)}).filter(Boolean).slice(0,120);
+  var useEv=evSrc.length>=3;
+  var ev=[];evSrc.concat([title,desc,String(o.category||"").replace(/\//g," ")]).forEach(function(x){evTok(x).forEach(function(t0){ev.push(t0)})});
+  var seen={},seenStem={},seenSort={},kw=[];
   kwIn.forEach(function(x){
     var w=cleanText(x).toLowerCase().replace(/^[\s"'.,;:!?()\-]+|[\s"'.,;:!?()\-]+$/g,"");
     if(!w||w.length<2||w.length>40)return;
     if(w.split(" ").length>3)return;
-    if(GENERIC.test(w)||BRANDS.test(w))return;
-    var st=w.split(" ").map(stem).join(" ");
-    if(seen[w]||seenStem[st])return;
-    seen[w]=1;seenStem[st]=1;kw.push(w);
+    if(GENERIC.test(w)||BRANDS.test(w)||isSensitive(w))return;
+    if(useEv&&!evSupported(w,ev))return;
+    var st=w.split(" ").map(stem).join(" "),so=st.split(" ").sort().join(" ");
+    if(seen[w]||seenStem[st]||seenSort[so])return;
+    seen[w]=1;seenStem[st]=1;seenSort[so]=1;kw.push(w);
   });
   kw=kw.slice(0,PLATFORM.kwMax);
   var cat=SS_CATS.filter(function(c){return c.toLowerCase()===String(o.category||"").toLowerCase()})[0]||"Miscellaneous";
   var type=TYPES.indexOf(o.image_type)>=0?o.image_type:"other";
   if(desc.split(" ").length<5)flags.push("desc");
   if(kw.length<PLATFORM.kwMin)flags.push("kw");
-  return {title:cleanText(o.title).slice(0,100),description:desc,keywords:kw,category:cat,imageType:type,flags:flags};
+  return {title:title,description:desc,keywords:kw,category:cat,imageType:type,flags:flags,evid:evSrc};
 }
 
 /* ================= image handling ================= */
@@ -623,14 +674,14 @@ function alias(ex,file){
   return Promise.resolve();
 }
 function promptMore(r,n){
-  return "You are a stock-photo keyword editor for "+PLATFORM.name+". Look at the image. Description: "+r.description+"\nKeywords already chosen (do not repeat them, and do not give plural or singular twins of them): "+JSON.stringify(r.keywords)+"\nReturn JSON with exactly "+n+" MORE unique English keywords or short phrases (max 3 words) that are accurate and relevant to this image: synonyms and related terms, specific details, colours, light, composition, camera view, mood and emotion, style, clearly supported concepts and themes, likely buyer search terms. Most important first. No brand names, no filler such as photo, image, stock, hd. Do not invent things that are not there.";
+  return "You are a stock-photo keyword editor for "+PLATFORM.name+". Look at the image carefully. Title: "+r.title+"\nDescription: "+r.description+"\nThings already confirmed as visible: "+JSON.stringify((r.evid||[]).slice(0,40))+"\nKeywords already chosen (do not repeat them, no plural or singular twins, no reordered phrases): "+JSON.stringify(r.keywords)+"\nReturn JSON with exactly "+n+" MORE unique English keywords or short phrases (max 3 words). EVIDENCE RULE: each one must be something you can see in this image, or a colour, light, composition, camera-view or mood term that is truly true here. Look again for small visible details, textures, materials, background items, colours and light. Most important first. Forbidden: brand names, people names, race, ethnicity, nationality, religion, age in years, health, personality, vague filler (photo, image, stock, hd, beautiful, creative, concept), and anything not in the image. If you cannot find more real ones, return fewer.";
 }
 function topUp(b64,r,round){
-  if(r.flags.indexOf("kw")>=0||r.keywords.length>=KW_TARGET||round>=3)return Promise.resolve(r);
+  if(r.flags.indexOf("kw")>=0||r.keywords.length>=KW_TARGET||round>=4)return Promise.resolve(r);
   var need=PLATFORM.kwMax-r.keywords.length;
   ctl.topups++;return callModel(b64,promptMore(r,need+10),KW_SCHEMA).then(function(j){
     var o=modelText(j),more=Array.isArray(o.keywords)?o.keywords:[];
-    var m=reviewLocal({image_type:r.imageType,title:r.title,description:r.description,category:r.category,keywords:r.keywords.concat(more)});
+    var m=reviewLocal({image_type:r.imageType,title:r.title,description:r.description,category:r.category,evid:r.evid,keywords:r.keywords.concat(more)});
     m.flags=r.flags.concat(m.flags.filter(function(f){return r.flags.indexOf(f)<0}));
     if(m.keywords.length<=r.keywords.length)return r;
     return topUp(b64,m,round+1);
@@ -776,7 +827,12 @@ function renderKeys(){
   });
   renderStatsSoon();
 }
-function renderModels(){fillSelect($("sModel"),(prefs.models.length?prefs.models:[prefs.model||"gemini-2.5-flash-lite"]).map(function(m){return [m,m]}),prefs.model)}
+function cleanModels(){
+  if(prefs.model&&DEPRECATED_MODEL.test(prefs.model))prefs.model="";
+  prefs.models=(prefs.models||[]).filter(function(m){return !DEPRECATED_MODEL.test(m)});
+  if(!prefs.model&&prefs.models.length)prefs.model=prefs.models[0];
+}
+function renderModels(){cleanModels();fillSelect($("sModel"),(prefs.models.length?prefs.models:[prefs.model||DEFAULT_MODEL]).map(function(m){return [m,m]}),prefs.model)}
 function renderSettings(){
   $("sLang").value=lang;$("sTheme").value=prefs.theme;$("sPar").value=prefs.parallel;$("sDescMax").value=prefs.descMax;$("sReview").checked=!!prefs.reviewAI;renderModels();renderKeys();
   if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(function(e){
@@ -998,7 +1054,8 @@ function doExportAgency(){
   if(!r.ok.length)return;
   var files=buildAgencyFiles(ag,r.ok,agOpts()),n=0;
   files.forEach(function(f,i){n+=f.rows;setTimeout(function(){download(f.name,f.text,"text/csv;charset=utf-8")},i*700)});
-  banner(t("export_done_files",{f:files.length,n:n}),"exp",false);
+  var longN=0;if(ag==="adobe")r.ok.forEach(function(it){(it.names||[it.name]).forEach(function(nm){if(nm.length>30)longN++})});
+  banner(t("export_done_files",{f:files.length,n:n})+(longN?" "+t("ag_long_names",{n:longN}):""),"exp",false);
 }
 
 /* ================= platform daily counter =================
