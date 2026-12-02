@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-aCvDvU3ecCKkxuqpxnm+z/pxE1NOGLVKN+oHbFZ+uTQ='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-/uHyrdPfANsSozDAO1EOxTPpQ47qHcJbeouhB2Ct3DQ='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -258,7 +258,7 @@ var COUNTER_URL="";   // Cloudflare Worker counter URL, empty = not connected (a
 var DAILY_LIMIT=2000;   // free photos per day per visitor (platform fair-use limit, not a Google quota)
 var LANGS=[["ar","العربية","rtl"],["en","English","ltr"],["fr","Français","ltr"],["es","Español","ltr"],["de","Deutsch","ltr"],["it","Italiano","ltr"],["pt","Português","ltr"],["ru","Русский","ltr"],["tr","Türkçe","ltr"],["zh","简体中文","ltr"],["ja","日本語","ltr"],["ko","한국어","ltr"]];
 var API="https://generativelanguage.googleapis.com/v1beta/";
-var PACE_MS=2500,PACE_MIN=900,PACE_MAX=20000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=70000,STALL_MS=90000,MAX_WORKERS=16,PREP_SLOTS=3;   // tuning (tests may shrink the times)
+var PACE_MS=2500,PACE_MIN=900,PACE_MAX=20000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=120000,STALL_MS=150000,MAX_WORKERS=16,PREP_SLOTS=3;   // tuning (tests may shrink the times)
 var $=function(i){return document.getElementById(i)};
 
 /* ================= Platforms (add new stock sites here) ================= */
@@ -488,7 +488,7 @@ function nextKey(){
 
 /* ================= Gemini ================= */
 var liveQ=new Map();
-var headerAuth=true,noSchema=false,netErrStreak=0,serverCool=0;
+var headerAuth=true,noSchema=false,noThink=false,netErrStreak=0,serverCool=0;
 function gfetch(url,k,opts){
   opts=opts||{};
   var sep=url.indexOf("?")>=0?"&":"?";
@@ -566,6 +566,7 @@ var FACTS_SCHEMA={type:"OBJECT",properties:{
   camera:{type:"OBJECT",properties:{shot:{type:"STRING"},orientation:{type:"STRING",enum:["vertical","horizontal","square","unknown"]},basis:{type:"STRING",enum:["clear","unsure"]}}},
   concepts:{type:"ARRAY",items:{type:"OBJECT",properties:{text:{type:"STRING"},basis:{type:"STRING",enum:["visible","inferred"]}},required:["text","basis"]}},
   keywords:{type:"ARRAY",items:{type:"OBJECT",properties:{text:{type:"STRING"},basis:{type:"STRING",enum:["visible","inferred"]}},required:["text","basis"]}},
+  related:{type:"ARRAY",items:{type:"OBJECT",properties:{text:{type:"STRING"},anchor:{type:"STRING"}},required:["text","anchor"]}},
   title:{type:"STRING"},
   title_short:{type:"STRING"},
   description:{type:"STRING"}
@@ -586,6 +587,7 @@ function promptFacts(){
   "concepts: at most 6 ideas the image truly shows, basis \"visible\" only when the image clearly shows it (for example teamwork only when people are visibly working together), otherwise \"inferred\".\n"+
   "GARMENTS RULE: when a person wears anything visible, garments MUST list every piece (item, colour, material, pattern, details); never leave garments empty when your title or description names clothing. Every person who is clearly visible MUST have an entry in people.\n"+
   "keywords: propose 40 to 50 search keywords (one to three words each), each as {text, basis}. basis \"visible\" ONLY when that thing is clearly visible in the image, otherwise \"inferred\". Cover every visible subject, hair, each garment with colour and material, accessories, pose, objects with colour, background and setting elements, light, camera view and visible concepts. No synonyms of the same thing, no repeated words inside one keyword, no guesses, no mood words, no marketing labels such as lookbook, bridal style or fitness model, no brand names. Keep woman or man when clearly visible. Name each garment with ONE precise word (for example bra, thong, bikini, tank top, heels, sandals) and never list the same garment or shoe under several different words. Never use placeholder words such as unknown or none. Do not list body parts alone (neck, legs, arms, floor).\n"+
+  "related: up to 20 extra search terms that real stock buyers use for exactly this subject: close synonyms, the concept or theme the image shows, and the usual search term for what is visible. Each as {text, anchor}, where anchor is the visible thing in THIS image that justifies it (for example text \"portrait\" anchor \"woman face close up\"). One to three words each. Nothing that is not shown, no brand names, no mood or marketing words, no body-part filler, no placeholder words. Leave it empty rather than invent.\n"+
   "title: a natural, complete, informative English title in plain words: who or what is shown, key garments with their colours, notable objects and the setting. At most 120 characters, no commas, no colons, no brand names, never cut mid-phrase, no filler. Start with the main subject.\n"+
   "title_short: the same idea as a complete phrase of at most 70 characters (for platforms with a 70 character title limit); also never cut mid-phrase.\n"+
   "description: ONE natural factual English sentence, at most "+prefs.descMax+" characters, that ADDS visible detail the title does not carry (garment colours and materials, accessories, hair, pose, background, light, composition). Never restate the title. No hype, no brand names, nothing that is not visible.\n"+
@@ -595,12 +597,15 @@ function promptFacts(){
 function promptReviewTD(draft){
   return "You are a strict reviewer of stock-photo metadata for "+PLATFORM.name+". Compare this draft with the image. Correct the title (complete phrase, 5 to 12 words, at most 70 characters, no brand names) and the description (one factual sentence, at most "+prefs.descMax+" characters, adding visible info not already in the title) and pick the best category. Remove anything not clearly visible. Return the same JSON structure. Draft: "+JSON.stringify(draft);
 }
+/* v18.1: the newer models think by default (hydrogen: high, 3.8 flash: medium). That made replies slow and re-sent. We ask for LOW (hydrogen, 3.8 flash) or MINIMAL (3.6 flash, 3.5/3.1 flash-lite). Source: ai.google.dev/gemini-api/docs/thinking. The exact generateContent field is untested against the real API: a 400 about it switches thinking control off (noThink) and the request is retried once without it. */
+function thinkLevel(m){m=String(m||"");if(/^gemini-4-hydrogen/.test(m)||/^gemini-3\.8-flash$/.test(m))return "low";if(/^gemini-3\.(6|5|1)-flash/.test(m))return "minimal";return ""}
 function callModel(b64,promptText,schema,led,reason){
   var parts=[{text:promptText},{inline_data:{mime_type:"image/jpeg",data:b64}}];
   var tries=0,resumes=0,srvTries=0,why=reason||"first request";
   function body(){
     var g={responseMimeType:"application/json",temperature:0.3,maxOutputTokens:16384};
     if(!noSchema)g.responseSchema=schema||SCHEMA;
+    var tl=noThink?"":thinkLevel(prefs.model||DEFAULT_MODEL);if(tl)g.thinkingConfig={thinkingLevel:tl};
     return JSON.stringify({contents:[{parts:parts}],generationConfig:g});
   }
   function attempt(){
@@ -624,6 +629,7 @@ function callModel(b64,promptText,schema,led,reason){
         }
         if(x.s===403&&/model|free tier|not available|not supported/i.test(m)&&!/API[_ ]?KEY|key/i.test(m)){if(prefs.model===usedModel)badModels[usedModel]=1;else return attempt();why="model not available for this key (HTTP 403), switched model";return loadModels().then(function(){tries=0;return attempt()},function(){throw new Error("model_404")})}
         if(x.s===401||x.s===403||(x.s===400&&/API[_ ]?KEY/i.test(m))){why="key rejected ("+x.s+"), tried next key";k.status="invalid";saveKeys();renderKeys();return attempt()}
+        if(x.s===400&&!noThink&&thinkLevel(prefs.model||DEFAULT_MODEL)&&/thinking|thinkingLevel|thinking_level|thinkingConfig/i.test(m)){why="thinking setting rejected by API, retried without it";noThink=true;return attempt()}
         if(x.s===400&&!noSchema&&/schema|responseSchema|enum|Unknown name|Invalid JSON/i.test(m)){why="schema rejected by API, retried without schema";noSchema=true;return attempt()}
         if(x.s===404||(x.s===429&&/limit:\s*0\b/.test(m))||(x.s===400&&/not (found|supported)|no longer available/i.test(m)&&/model/i.test(m))){if(prefs.model===usedModel)badModels[usedModel]=1;else return attempt();why="model unavailable (HTTP "+x.s+"), reloaded model list";return loadModels().then(function(){tries=0;return attempt()},function(){throw new Error("model_404")})}
         if(x.s===400&&/image|unsupported|mime/i.test(m))throw new Error("bad_image");
@@ -891,7 +897,7 @@ function normFacts(raw){
   var F={people:[],objects:[],setting:null,light:null,camera:null,concepts:[],clearLog:[],unsureLog:[],type:TYPES.indexOf(raw.image_type)>=0?raw.image_type:"other",
     category:SS_CATS.filter(function(c){return c.toLowerCase()===String(raw.category||"").toLowerCase()})[0]||"Miscellaneous",
     rawTitle:cleanText(raw.title||""),rawDesc:cleanText(raw.description||"")};
-  F.modelKw=(Array.isArray(raw.keywords)?raw.keywords:[]).slice(0,90).map(function(k0){if(k0&&typeof k0==="object")return {w:fClean(k0.text),obj:true,vis:k0.basis==="visible"};return {w:fClean(k0),obj:false,vis:false}}).filter(function(x){return x.w});F.repairs=[];F.rawTitleShort=cleanText(raw.title_short||"");
+  F.modelKw=(Array.isArray(raw.keywords)?raw.keywords:[]).slice(0,90).map(function(k0){if(k0&&typeof k0==="object")return {w:fClean(k0.text),obj:true,vis:k0.basis==="visible"};return {w:fClean(k0),obj:false,vis:false}}).filter(function(x){return x.w});F.related=(Array.isArray(raw.related)?raw.related:[]).slice(0,30).map(function(k0){return k0&&typeof k0==="object"?{w:fClean(k0.text),a:fClean(k0.anchor||"")}:null}).filter(function(r){return r&&r.w&&r.a});F.repairs=[];F.rawTitleShort=cleanText(raw.title_short||"");
   (Array.isArray(raw.people)?raw.people:[]).slice(0,8).forEach(function(p0){
     p0=p0&&typeof p0==="object"?p0:{};
     var p={who:["woman","man","girl","boy","person"].indexOf(p0.who)>=0?p0.who:"person",
@@ -1095,6 +1101,31 @@ function buildKeywords(F){
   });
   /* one bare colour only when no coloured phrase carries it */
   kw=kw.filter(function(k){if(!COLOR_BARE.test(k))return true;if(kw.some(function(o){return o!==k&&o.split(" ").indexOf(k)>=0})){dg.dup++;dropped.push({w:k,reason:"colour already in a coloured phrase"});return false}return true});
+  /* related terms (user rule, 18 fix): only when the count is low; each must be tied to a visible fact (its anchor), pass the same filters, and may be a synonym or theme but never a repeat */
+  dg.relIn=(F.related||[]).length;dg.relAdded=[];
+  if(kw.length<35&&F.related&&F.related.length){
+    var relSeen={},relStem={},relSort={};kw.forEach(function(k){relSeen[k]=1;var s0=normKey(k).split(" ").map(stem).join(" ");relStem[s0]=1;relSort[s0.split(" ").sort().join(" ")]=1});
+    F.related.forEach(function(rr){
+      var w=rr.w.toLowerCase();if(kw.length>=PLATFORM.kwMax)return;
+      var why="";
+      if(!kwShapeOk(w))why="too long or too many words";
+      else if(MARKET.test(w)||PHOTO_PH.test(w)||GENERIC.test(w)||GENERIC_BARE.test(w)||JUNK18.test(w)||FILLER.test(w)||VAGUE_BARE.test(w)||GUESS_PH.test(w)||STYLE_PH.test(w)||LOGO_PH.test(w))why="generic or filler related term";
+      else if(ABSTRACT.test(w)||ABSTRACT_PH.test(w)||SUBJ_ANY.test(w)||VAGUE_END.test(w)||/\b(luxury|luxurious|premium|elegant|elegance|happiness|happy|joy|joyful|love|passion|success|freedom|lifestyle|trendy|stylish|beautiful|gorgeous|sexy|sensual|seductive|glamour|glamorous|exclusive|inspiration|confidence|confident|dream|vibes?|aesthetic)\b/.test(w))why="mood, marketing or abstract word";
+      else if(BRANDS.test(w))why="brand name";
+      else if(isSensitive(w)||isSensitive(rr.a))why="sensitive guess";
+      else if(BODYPART.test(w))why="body-part filler";
+      else if(F.people.length&&MODEL_PPL_FILLER.test(w))why="generic filler";
+      else if(exprContra(w,F)||modelContra(w,F))why="contradicts the facts";
+      else if(!evSupported(rr.a.toLowerCase(),ev,F.people.length>0))why="anchor is not a visible fact";
+      if(!why){
+        var st=normKey(w).split(" ").map(stem).join(" "),so=st.split(" ").sort().join(" ");
+        if(relSeen[w]||relStem[st]||relSort[so])why="already a keyword";
+        else{var tk=w.split(" ").map(tokN);if(kw.some(function(k){var kt=k.split(" ").map(tokN);return kt.length>tk.length&&tk.length>=2&&tk.every(function(t){return kt.indexOf(t)>=0})}))why="repeats a fuller keyword already kept"}
+        if(!why){relSeen[w]=1;relStem[st]=1;relSort[so]=1;kw.push(w);dg.relAdded.push(w+" <- "+rr.a);return}
+      }
+      drop(w,"related term rejected: "+why);
+    });
+  }
   /* contradiction audit: single-source invariants from the facts (one pose per person, one indoor/outdoor, one orientation, one colour per garment) */
   var contra=[];
   var poseSeen={};kw=kw.filter(function(k){
@@ -1318,7 +1349,13 @@ function startRun(){
   ctl.running=true;ctl.stop=false;netErrStreak=0;setReason("running");lockScreen();
   ctl.total=ctl.total||ctl.queue.length;
   var st={quota:false,offline:false,fatal:false,plimit:false},ws=[];ctl.st=st;ctl.lastAct=Date.now();bg.lastTick=Date.now();ctl.runStart=Date.now();ctl.samples=[];ctl.rate=0;ctl.stalled=false;
-  for(var i=0;i<workerTarget();i++)ws.push(spawn(st));
+  /* v18.1 warm-up: ONE worker takes the first photo alone. Only when it finishes (or fails) the rest of the workers start. A refused, slow or rate-limited model then costs 1 request, not one per worker. */
+  var warmT0=Date.now(),wasStopped=false;
+  ws.push(spawn(st));
+  ws.push(new Promise(function(res){(function chk(){
+    if(ctl.done+ctl.failed>=1||ctl.stop||!ctl.queue.length||Date.now()-warmT0>150000||ctl.active<=0&&ctl.workers<=0)return res();
+    setT(chk,200)})()}).then(function(){
+      if(ctl.stop)return;var rest=[];for(var i=1;i<workerTarget();i++)rest.push(spawn(st));return Promise.all(rest)}));
   startTick();
   Promise.all(ws).then(function(){waitWorkers().then(function(){
     ctl.running=false;unlockScreen();stopTick();
