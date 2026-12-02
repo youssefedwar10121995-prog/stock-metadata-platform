@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-qKUrtGXLhZKaEBkfo3AkQb+SaDyry1VKI8H9gg9/ZFQ='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-W3/NcCjVy/R+O7sdRdwkAOxuMMeCGyZEBo+yHTewQ7E='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -258,7 +258,7 @@ var COUNTER_URL="";   // Cloudflare Worker counter URL, empty = not connected (a
 var DAILY_LIMIT=2000;   // free photos per day per visitor (platform fair-use limit, not a Google quota)
 var LANGS=[["ar","العربية","rtl"],["en","English","ltr"],["fr","Français","ltr"],["es","Español","ltr"],["de","Deutsch","ltr"],["it","Italiano","ltr"],["pt","Português","ltr"],["ru","Русский","ltr"],["tr","Türkçe","ltr"],["zh","简体中文","ltr"],["ja","日本語","ltr"],["ko","한국어","ltr"]];
 var API="https://generativelanguage.googleapis.com/v1beta/";
-var PACE_MS=2500,PACE_MIN=900,PACE_MAX=20000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=120000,STALL_MS=150000,MAX_WORKERS=16,PREP_SLOTS=3,REL_ON=true;var REL_ROUNDS=4;   // tuning (tests may shrink the times)
+var PACE_MS=2500,PACE_MIN=900,PACE_MAX=20000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=120000,STALL_MS=150000,MAX_WORKERS=16,PREP_SLOTS=3,REL_ON=true;var REL_ROUNDS=2,REL_MIN=40;   // tuning (tests may shrink the times)
 var $=function(i){return document.getElementById(i)};
 
 /* ================= Platforms (add new stock sites here) ================= */
@@ -587,7 +587,7 @@ function promptFacts(){
   "concepts: at most 6 ideas the image truly shows, basis \"visible\" only when the image clearly shows it (for example teamwork only when people are visibly working together), otherwise \"inferred\".\n"+
   "GARMENTS RULE: when a person wears anything visible, garments MUST list every piece (item, colour, material, pattern, details); never leave garments empty when your title or description names clothing. Every person who is clearly visible MUST have an entry in people.\n"+
   "keywords: propose 40 to 50 search keywords (one to three words each), each as {text, basis}. basis \"visible\" ONLY when that thing is clearly visible in the image, otherwise \"inferred\". Cover every visible subject, hair, each garment with colour and material, accessories, pose, objects with colour, background and setting elements, light, camera view and visible concepts. No synonyms of the same thing, no repeated words inside one keyword, no guesses, no mood words, no marketing labels such as lookbook, bridal style or fitness model, no brand names. Keep woman or man when clearly visible. Name each garment with ONE precise word (for example bra, thong, bikini, tank top, heels, sandals) and never list the same garment or shoe under several different words. Never use placeholder words such as unknown or none. Do not list body parts alone (neck, legs, arms, floor).\n"+
-  "related: up to 30 extra search terms that real stock buyers use for exactly this subject: close synonyms, the concept or theme the image shows, and the usual search term for what is visible. Each as {text, anchor}, where anchor is the visible thing in THIS image that justifies it (for example text \"portrait\" anchor \"woman face close up\"). One to three words each, and different from your own keywords above (no repeats or rewordings). Nothing that is not shown, no brand names, no mood or marketing words, no body-part filler, no placeholder words. Leave it empty rather than invent.\n"+
+  "related: up to 40 extra search terms that real stock buyers use for exactly this subject: close synonyms, the concept or theme the image shows, and the usual search term for what is visible. GOAL: your keywords plus related together should reach 40 to 50 different, valid terms whenever the image allows it, covering colours, materials, garment details, pose, expression, hair, light, background, composition, camera angle, and the subject, style and image type buyers search. Each as {text, anchor, visible, kind}: visible=true only if you can see what it names, kind is \"visible\" for visible things, \"category\" for subject/style/image type (fashion, portrait, studio shot), \"mood\" for a plain mood really shown (calm, minimalist, bright), or \"use\" for a clear commercial use (fashion catalog, e-commerce); at most 3 of kind use or mood. Anchor is the visible thing in THIS image that justifies it (for example text \"portrait\" anchor \"woman face close up\"). One to three words each, and different from your own keywords above (no repeats or rewordings). Nothing that is not shown, no brand names, no marketing words, no body-part words (nose, lips, neck, head, stomach, skin) and no skin texture or pigment words, no website, banner, social media or portfolio words, no placeholder words. Leave it empty rather than invent.\n"+
   "title: a natural, complete, informative English title in plain words: who or what is shown, key garments with their colours, notable objects and the setting. At most 120 characters, no commas, no colons, no brand names, never cut mid-phrase, no filler. Start with the main subject.\n"+
   "title_short: the same idea as a complete phrase of at most 70 characters (for platforms with a 70 character title limit); also never cut mid-phrase.\n"+
   "description: ONE natural factual English sentence, at most "+prefs.descMax+" characters, that ADDS visible detail the title does not carry (garment colours and materials, accessories, hair, pose, background, light, composition). Never restate the title. No hype, no brand names, nothing that is not visible.\n"+
@@ -876,14 +876,12 @@ function modelContra(w,F){
 }
 var REL_SCHEMA={type:"OBJECT",properties:{related:{type:"ARRAY",items:{type:"OBJECT",properties:{text:{type:"STRING"},anchor:{type:"STRING"},visible:{type:"BOOLEAN"},kind:{type:"STRING"}},required:["text","anchor"]}}},required:["related"]};
 var REL_FACETS=[
-  "visible attributes of each thing in the image: colours, materials, textures, patterns, shapes, finishes, sizes, details of garments, accessories and objects",
-  "composition, framing, camera view, light, background and setting terms for the image, and the people's pose, expression and hair as plainly visible, plus visible copy space or negative space when it is really there",
-  "other words buyers type for the same visible subjects: close synonyms, the plain category name of each visible thing, and the concept or theme the image really shows",
-  "COMPLETION: if the list is still short, add general descriptive terms that truly relate to this image and are not repeats or same-meaning words: the person (age group, appearance, hair), clothing, pose and expression, light, background and place, photography terms (shot type, camera angle, orientation, composition, copy space only if really present), the image type, and plausible commercial uses a buyer might search for (set kind=\"use\" for a commercial use such as a type of catalog, website or advertising; set kind=\"visible\" for everything else). General terms are fine, they do not have to be very specific. No invented objects, no health, skincare, beauty-care, dental or hygiene words"];
+  "This is the ONLY extra request, so give a full list of different terms (aim for 30 or more valid ones). Cover: (a) visible attributes of each thing: colours, materials, patterns, shapes, garment and accessory details; (b) composition, framing, camera angle, light, background and setting, pose and expression; (c) plain category names and close buyer search words for the visible subjects. Also add suitable general terms: kind=\"category\" for the subject, style or image type buyers search (fashion, portrait, studio shot, full body), kind=\"mood\" for a plain mood the image really shows (calm, minimalist, bright, simple), kind=\"use\" only for a clear commercial use (fashion catalog, e-commerce, online store, fashion advertising); at most 3 of kind use or mood; everything else kind=\"visible\". Each term must relate to this image. No invented objects. No body-part words (nose, lips, neck, head, stomach, skin), no 'human' prefix, no skin texture or pigment words. No website, banner, social media, profile or portfolio words. No health, skincare, beauty-care, dental or hygiene words",
+  "LAST CHANCE: the list is still under 40. Add general descriptive terms that truly describe this image and are not repeats or same-meaning words of the accepted or rejected terms: the person (age group, hair, appearance), clothing, pose, expression, light, background, place, composition, camera angle, orientation, image type, subject and style categories buyers search (kind=\"category\"), plain mood (kind=\"mood\"), and one or two clear commercial uses (kind=\"use\"). General terms are fine. Only what relates to this image. No invented objects, no body-part words, no skin texture or pigment words, no website, banner, social media or portfolio words, no health, skincare, beauty-care, dental or hygiene words"];
 function promptRel(r,n){
   var rej=[];try{(r.audit.dropped||[]).forEach(function(d){if(/related term rejected|same meaning|repeats|already/.test(d.reason||"")&&rej.length<60)rej.push(d.w)})}catch(e){}
   var chk=[];try{(r.audit.dropped||[]).forEach(function(d){if(/not backed by visible facts/.test(d.reason||"")&&chk.length<25&&chk.indexOf(d.w)<0)chk.push(d.w)})}catch(e){}
-  return "You are adding search terms for a stock photo. Look at the image again.\nFacts already found: "+r.clearLog.join("; ")+"\nKeywords already accepted (do NOT repeat or reword any of them): "+r.keywords.join(", ")+(rej.length?"\nTerms already rejected (do not offer them again): "+rej.join(", "):"")+(n===1&&chk.length?"\nCandidate terms to CHECK against the image (they may be right or wrong): "+chk.join(", ")+". Include a term in the list ONLY if it is clearly visible in this image, and set visible=true. Leave out any that are not visible.":"")+"\nFor every term set visible=true only when you can actually see what it names in this image."+"\nThis round, list up to 30 NEW terms (one to three words each) about: "+REL_FACETS[Math.min((n||1)-1,REL_FACETS.length-1)]+".\nEach as {text, anchor}, where anchor is the visible thing in THIS image that justifies the term. Only what is really visible. No brand names, no mood or marketing words, no health, beauty-care or use-case words, no camera-technique words, no body-part filler, no placeholder words. Do not count or describe people differently from the facts above. Return an empty list rather than invent. JSON only.";
+  return "You are adding search terms for a stock photo. Look at the image again.\nFacts already found: "+r.clearLog.join("; ")+"\nKeywords already accepted (do NOT repeat or reword any of them): "+r.keywords.join(", ")+(rej.length?"\nTerms already rejected (do not offer them again): "+rej.join(", "):"")+(n===1&&chk.length?"\nCandidate terms to CHECK against the image (they may be right or wrong): "+chk.join(", ")+". Include a term in the list ONLY if it is clearly visible in this image, and set visible=true. Leave out any that are not visible.":"")+"\nFor every term set visible=true only when you can actually see what it names in this image."+"\nThis round, list up to 40 NEW terms (one to three words each) about: "+REL_FACETS[Math.min((n||1)-1,REL_FACETS.length-1)]+".\nEach as {text, anchor}, where anchor is the visible thing in THIS image that justifies the term. Only what is really visible. No brand names, no mood or marketing words, no health, beauty-care or use-case words, no camera-technique words, no body-part filler, no placeholder words. Do not count or describe people differently from the facts above. Return an empty list rather than invent. JSON only.";
 }
 function needGap(r){var F=r.factsObj;return (F.people.length>0||F.objects.length>=4)&&r.keywords.length<30&&r.imageType!=="background_pattern"&&r.imageType!=="abstract"}
 function promptGap(r){
@@ -1067,7 +1065,10 @@ function polish18(kw,F,drop){
 /* related terms are held to a stricter rule than the model's own keywords: every word must appear in the visible facts / the model's own title and description, or be a plain synonym or composition word for the subject. Use-case, health, beauty and camera-technique words never pass. */
 var REL_BAN=/\b(dental|dentist|teeth whitening|hygiene|hygienic|healthy|health|healthcare|wellness|wellbeing|well-being|skincare|skin care|skin routine|routine|treatment|treatments|therapy|cleansing|cleanser|cosmetic|cosmetics|makeup tutorial|beauty routine|spa|facial|moisturi[sz]|moisturizer|anti-?aging|care|remedy|medical|clinic|relaxing|relax|relaxation|feminine|masculine|bald|baldness|sharp focus|shallow depth|depth of field|bokeh|blurred|soft focus|model|skincare model|influencer|lifestyle|concept|idea|routine)\b/;
 var REL_BAN_STRICT=/\b(dental|dentist|teeth|whitening|hygiene|hygienic|healthy|health|healthcare|wellness|wellbeing|well-being|skincare|skin care|skin routine|routine|treatment|treatments|therapy|cleansing|cleanser|cosmetic|cosmetics|beauty routine|spa|facial|moisturi[sz]e?r?|anti-?aging|remedy|medical|clinic|relaxing|relax|relaxation|bald|baldness)\b/;
-var USE_OK=/(fashion|apparel|clothing|wear|retail|e-?commerce|online (shop|store)|store|catalog|advertis|marketing|social media|magazine|editorial|blog|website|web banner|banner|poster|brochure|portfolio|lifestyle|presentation|template|mockup|campaign|print)/;
+var USE_OK=/^(fashion|apparel|clothing|e-?commerce|online (shop|store)|clothing (catalog|catalogue|store)|fashion (catalog|catalogue|advertising|brand|store|retail)|catalog|catalogue|advertising|fashion advertising|retail|lingerie (catalog|catalogue|advertising)|apparel (catalog|catalogue))$/;
+var MOOD_OK=/^(calm|serene|peaceful|minimalist|minimal|simple|clean|bright|soft|natural|neutral|elegant|relaxed|cheerful|playful|bold|dramatic|cozy|warm)$/;
+var CAT_OK=/^(fashion|people|portrait|studio|studio shot|studio portrait|fashion portrait|lifestyle|apparel|clothing|casual wear|casual style|full body|half body|waist up|head and shoulders|female portrait|young adult|adult|single person|one person|solo|indoor portrait|natural light portrait)$/;
+var WEAK_REL=/\b(nose|lips?|neck|head|stomach|belly|abdomen|chest|torso|waist|thighs?|cheeks?|chin|forehead|ears?|pigment|pigmentation|banner|profile|portfolio|website|social media|blog|brochure|poster|mockup|template)$|^(human|flat|coarse|round|large|small|dark|light) (nose|lips?|neck|head|stomach|texture|pigment|hoop|skin)\b|^human\b|\bskin (texture|pigment|tone|colou?r)\b/;
 var REL_SAFE={};"lady female young adult person portrait studio shot view frame composition vertical horizontal square indoor indoors light lighting soft full length body head close up standing sitting pose hair texture orientation format figure single one solo whole".split(" ").forEach(function(w){REL_SAFE[w]=1});
 function relTokensOk(w,ev,allowSafe){
   var toks=evTok(w);if(!toks.length)return false;
@@ -1096,6 +1097,7 @@ function buildKeywords(F){
         if(!bk0)dg.modelOnly.push(w);
       }else if(!bk0){dg.unsup++;drop(w,"model keyword not backed by visible facts");return}
     }
+    if(c.src==="model"&&WEAK_REL.test(w)){dg.generic++;drop(w,"anatomy, skin or odd weak term");return}
     if(PHOTO_PH.test(w)){dg.generic++;drop(w,"generic filler");return}
     if(!kwShapeOk(w)&&!(c.src==="model"&&c.obj&&w.split(" ").length<=4&&w.length<=40)){dg.len++;drop(w,"too long or too many words");return}
     if(GENERIC.test(w)){dg.generic++;drop(w,"generic filler");return}
@@ -1137,13 +1139,15 @@ function buildKeywords(F){
   /* one bare colour only when no coloured phrase carries it */
   kw=kw.filter(function(k){if(!COLOR_BARE.test(k))return true;if(kw.some(function(o){return o!==k&&o.split(" ").indexOf(k)>=0})){dg.dup++;dropped.push({w:k,reason:"colour already in a coloured phrase"});return false}return true});
   /* related terms (user rule, 18 fix): only while the count is under 40 (filled up to 50); each must be tied to a visible fact (its anchor), pass the same filters, and may be a synonym or theme but never a repeat */
-  dg.relIn=(F.related||[]).length;dg.relAdded=[];
+  dg.relIn=(F.related||[]).length;dg.relAdded=[];dg.relSpecial=0;
   if(kw.length<PLATFORM.kwMax&&F.related&&F.related.length){
     var relSeen={},relStem={},relSort={};kw.forEach(function(k){relSeen[k]=1;var s0=normKey(k).split(" ").map(stem).join(" ");relStem[s0]=1;relSort[s0.split(" ").sort().join(" ")]=1});
     F.related.forEach(function(rr){
       var w=rr.w.toLowerCase();if(kw.length>=PLATFORM.kwMax)return;
-      var why="",use=rr.k==="use"&&USE_OK.test(w);
+      var why="",use=(rr.k==="use"&&USE_OK.test(w))||(rr.k==="mood"&&MOOD_OK.test(w))||(rr.k==="category"&&CAT_OK.test(w));
+      if(use&&dg.relSpecial>=6){use=false;why="too many general terms already"}
       if(!kwShapeOk(w))why="too long or too many words";
+      else if(WEAK_REL.test(w))why="anatomy, skin or odd weak term";
       else if((!use&&MARKET.test(w))||PHOTO_PH.test(w)||GENERIC.test(w)||GENERIC_BARE.test(w)||JUNK18.test(w)||FILLER.test(w)||VAGUE_BARE.test(w)||GUESS_PH.test(w)||STYLE_PH.test(w)||LOGO_PH.test(w))why="generic or filler related term";
       else if(!use&&(ABSTRACT.test(w)||ABSTRACT_PH.test(w)||SUBJ_ANY.test(w)||VAGUE_END.test(w)||/\b(luxury|luxurious|premium|elegant|elegance|happiness|happy|joy|joyful|love|passion|success|freedom|lifestyle|trendy|stylish|beautiful|gorgeous|sexy|sensual|seductive|glamour|glamorous|exclusive|inspiration|confidence|confident|dream|vibes?|aesthetic)\b/.test(w)))why="mood, marketing or abstract word";
       else if(BRANDS.test(w))why="brand name";
@@ -1157,9 +1161,9 @@ function buildKeywords(F){
       if(!why){
         var st=normKey(w).split(" ").map(stem).join(" "),so=st.split(" ").sort().join(" ");
         if(relSeen[w]||relStem[st]||relSort[so])why="already a keyword";
-        else if(function(){var core=w.split(" ").filter(function(t){return !/^(view|frame|composition|orientation|shot|format|pose|scene|shooting|portrait|image|picture|photo|photography)$/.test(t)}).map(tokN);if(!core.length)return true;var have={};kw.forEach(function(k){k.split(" ").forEach(function(t){have[tokN(t)]=1})});return core.every(function(t){return have[t]})}())why="only rewords a keyword already kept"
+        else if(!use&&function(){var core=w.split(" ").filter(function(t){return !/^(view|frame|composition|orientation|shot|format|pose|scene|shooting|portrait|image|picture|photo|photography)$/.test(t)}).map(tokN);if(!core.length)return true;var have={};kw.forEach(function(k){k.split(" ").forEach(function(t){have[tokN(t)]=1})});return core.every(function(t){return have[t]})}())why="only rewords a keyword already kept"
         else{var tk=w.split(" ").map(tokN);if(kw.some(function(k){var kt=k.split(" ").map(tokN);return kt.length>tk.length&&tk.length>=2&&tk.every(function(t){return kt.indexOf(t)>=0})&&kt.filter(function(t){return tk.indexOf(t)<0}).every(function(t){return FLUFF_TOK[t]})}))why="repeats a fuller keyword already kept"}
-        if(!why){relSeen[w]=1;relStem[st]=1;relSort[so]=1;kw.push(w);dg.relAdded.push(w+" <- "+rr.a);return}
+        if(!why){if(use)dg.relSpecial++;relSeen[w]=1;relStem[st]=1;relSort[so]=1;kw.push(w);dg.relAdded.push(w+" <- "+rr.a);return}
       }
       drop(w,"related term rejected: "+why);
     });
@@ -1569,20 +1573,20 @@ function analyse(file,buf,hash,release){
     }).catch(function(e){if(e.message==="OFFLINE"||e.message==="QUOTA_ALL"||e.message==="stopped")throw e;r.audit.gapReview={before:before,error:String(e&&e.message||e).slice(0,40)};return r});
   }).then(function(r){
     /* user rule (50 keywords, accuracy first): up to 3 extra rounds on the same light model, each asking for a DIFFERENT facet and receiving every accepted AND every rejected term as an exclusion list. A round runs only while the count is under 50 and the previous round added something. New terms must be anchored to a visible fact and pass the same filters. Nothing is padded: when no valid term is left the photo stays under 50 and is reported as such. */
-    if(!REL_ON||r.keywords.length>=PLATFORM.kwMax||!rawKept||ctl.stop||r.imageType==="background_pattern")return r;
-    var rounds=[],cur=r;
+    if(!REL_ON||r.keywords.length>=REL_MIN||!rawKept||ctl.stop||r.imageType==="background_pattern")return r;
+    var rounds=[],cur=r,retried={},reqN=0;
     function round(n){
-      if(n>REL_ROUNDS||cur.keywords.length>=PLATFORM.kwMax||ctl.stop)return Promise.resolve(cur);
-      var before=cur.keywords.length;
+      if(n>REL_ROUNDS||reqN>=REL_ROUNDS||cur.keywords.length>=REL_MIN||ctl.stop)return Promise.resolve(cur);
+      var before=cur.keywords.length;reqN++;
       return callModel(b64,promptRel(cur,n),REL_SCHEMA,http,"related terms round "+n+": "+before+" keywords so far").then(function(j4){
         calls.push(callMeta("related","related terms round "+n,j4));
         var g=modelText(j4),list=Array.isArray(g&&g.related)?g.related:[];
         rawKept.related=(Array.isArray(rawKept.related)?rawKept.related:[]).concat(list.slice(0,40));
         var r2=buildFromFacts(rawKept);r2.calls=calls;
         rounds.push({round:n,before:before,after:r2.keywords.length,asked:list.length});
-        if(r2.keywords.length<=before){r2=cur;return cur}
-        cur=r2;return round(n+1);
-      }).catch(function(e){if(e.message==="OFFLINE"||e.message==="QUOTA_ALL"||e.message==="stopped")throw e;rounds.push({round:n,before:before,error:String(e&&e.message||e).slice(0,40)});return cur});
+        if(r2.keywords.length>before)cur=r2;
+        return round(n+1);
+      }).catch(function(e){if(e.message==="OFFLINE"||e.message==="QUOTA_ALL"||e.message==="stopped")throw e;rounds.push({round:n,before:before,error:String(e&&e.message||e).slice(0,40),willRetry:!retried[n]});if(!retried[n]){retried[n]=1;return round(n)}return cur});
     }
     return round(1).then(function(f){f.audit.relReview={start:r.keywords.length,end:f.keywords.length,rounds:rounds,reached50:f.keywords.length>=PLATFORM.kwMax};return f});
   }).then(function(r){
