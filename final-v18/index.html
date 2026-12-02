@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-oFS4gAfJA+RIRnuCqwbL2YoAShIypw9dm35j7st3eYk='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-UE/ErVKyLhHgWDil3pIkLXaiNioojO6k/fQyUpsIOWU='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -1057,6 +1057,17 @@ function polish18(kw,F,drop){
   return kw;
 }
 /* filter + semantic dedupe + contradiction check. Every dropped word is recorded with a reason. */
+/* related terms are held to a stricter rule than the model's own keywords: every word must appear in the visible facts / the model's own title and description, or be a plain synonym or composition word for the subject. Use-case, health, beauty and camera-technique words never pass. */
+var REL_BAN=/\b(dental|dentist|teeth whitening|hygiene|hygienic|healthy|health|healthcare|wellness|wellbeing|well-being|skincare|skin care|skin routine|routine|treatment|treatments|therapy|cleansing|cleanser|cosmetic|cosmetics|makeup tutorial|beauty routine|spa|facial|moisturi[sz]|moisturizer|anti-?aging|care|remedy|medical|clinic|relaxing|relax|relaxation|feminine|masculine|bald|baldness|sharp focus|shallow depth|depth of field|bokeh|blurred|soft focus|model|skincare model|influencer|lifestyle|concept|idea|routine)\b/;
+var REL_SAFE={};"lady female young adult person portrait studio shot view frame composition vertical horizontal square indoor indoors light lighting soft full length body head close up standing sitting pose hair texture orientation format figure single one solo whole".split(" ").forEach(function(w){REL_SAFE[w]=1});
+function relTokensOk(w,ev,allowSafe){
+  var toks=evTok(w);if(!toks.length)return false;
+  return toks.every(function(t){
+    if(/^\d+$/.test(t))return true;
+    for(var i=0;i<ev.length;i++)if(evMatch(t,ev[i]))return true;
+    return !!(allowSafe&&REL_SAFE[t]);
+  });
+}
 function buildKeywords(F){
   var cand=genCandidates(F),dg={in:cand.length,abs:0,body:0,grp:0,len:0,generic:0,brand:0,sens:0,unsup:0,dup:0,unsupSample:[],sensSample:[],modelOnly:[]};
   var dropped=[],seen={},seenStem={},seenSort={},seenSyn={},kw=[],bodyN=0,keptTok=[];
@@ -1126,10 +1137,13 @@ function buildKeywords(F){
       else if(BODYPART.test(w))why="body-part filler";
       else if(F.people.length&&MODEL_PPL_FILLER.test(w))why="generic filler";
       else if(exprContra(w,F)||modelContra(w,F))why="contradicts the facts";
-      else if(!evSupported(rr.a.toLowerCase(),ev,F.people.length>0))why="anchor is not a visible fact";
+      else if(REL_BAN.test(w)||REL_BAN.test(rr.a))why="use-case, health, beauty or technique word, not directly visible";
+      else if(!relTokensOk(rr.a.toLowerCase(),ev,false))why="anchor is not a visible fact";
+      else if(!relTokensOk(w,ev,true))why="uses a word that no visible fact supports";
       if(!why){
         var st=normKey(w).split(" ").map(stem).join(" "),so=st.split(" ").sort().join(" ");
         if(relSeen[w]||relStem[st]||relSort[so])why="already a keyword";
+        else if(function(){var core=w.split(" ").filter(function(t){return !/^(view|frame|composition|orientation|shot|format|pose|scene|shooting|portrait|image|picture|photo|photography)$/.test(t)}).map(tokN);if(!core.length)return true;var have={};kw.forEach(function(k){k.split(" ").forEach(function(t){have[tokN(t)]=1})});return core.every(function(t){return have[t]})}())why="only rewords a keyword already kept"
         else{var tk=w.split(" ").map(tokN);if(kw.some(function(k){var kt=k.split(" ").map(tokN);return kt.length>tk.length&&tk.length>=2&&tk.every(function(t){return kt.indexOf(t)>=0})}))why="repeats a fuller keyword already kept"}
         if(!why){relSeen[w]=1;relStem[st]=1;relSort[so]=1;kw.push(w);dg.relAdded.push(w+" <- "+rr.a);return}
       }
@@ -1541,7 +1555,7 @@ function analyse(file,buf,hash,release){
     }).catch(function(e){if(e.message==="OFFLINE"||e.message==="QUOTA_ALL"||e.message==="stopped")throw e;r.audit.gapReview={before:before,error:String(e&&e.message||e).slice(0,40)};return r});
   }).then(function(r){
     /* user rule (35-50 keywords): ONE extra light call, only when the first pass left fewer than 35. The accepted keywords go in as an exclusion list; the new terms must be anchored and pass the same filters. Same model, never a heavier one. */
-    if(!REL_ON||r.keywords.length>=40||!rawKept||ctl.stop||r.imageType==="background_pattern")return r;
+    if(!REL_ON||r.keywords.length>=40||r.keywords.length<20||!rawKept||ctl.stop||r.imageType==="background_pattern")return r;
     var before=r.keywords.length;
     return callModel(b64,promptRel(r),REL_SCHEMA,http,"related terms: only "+before+" keywords after the first pass").then(function(j4){
       calls.push(callMeta("related","new related terms review",j4));
