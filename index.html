@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lsaSdsomjV13NJfj5rizokz4KXkb+Lre/NCgjGdipCE=' 'sha256-iBZcp1KAOA9GYVfypIxbs5ujXllyk7LLssWU0AYQ6sA='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lsaSdsomjV13NJfj5rizokz4KXkb+Lre/NCgjGdipCE=' 'sha256-Otvqfbu/5VN6L2ZJwibWPPm6LmhX5NrlmLN2CluNV18='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -546,7 +546,7 @@ function promptMain(){
   return "You are a senior stock-photo metadata editor for "+PLATFORM.name+". Analyse the image and return JSON only.\n"+
   "EVIDENCE RULE (most important): only state what you can actually SEE in this image. Never guess, never assume. If unsure, leave it out.\n"+
   "PEOPLE RULE: for people describe only what is visible: number of people, age group (child, teenager, adult, senior), clothing, pose, action, expression, setting. NEVER state or guess race, ethnicity, nationality, religion, skin colour, sexual orientation, health, disability, wealth, job success, personality, name, or exact age.\n"+
-  "Step 1: pick image_type from the allowed list. List visible_elements: 30 to 45 short items you clearly see: main subject, every secondary object, for people the visible body parts, hair, clothing, pose and expression, setting, colours, light, time of day, weather, camera angle, composition. Be exhaustive here, because keywords are checked against this list. Put abstract ideas the image clearly shows in concepts (max 6, only if obvious, e.g. teamwork only when people are visibly working together).\n"+
+  "Step 1: pick image_type from the allowed list. List visible_elements: 40 to 55 short distinct items (1 to 3 words each) you clearly see, in this priority: (1) the person: age group, hair style and colour, make-up, jewellery and each accessory, every garment with colour, material, pattern, neckline, sleeves; (2) pose, expression, visible action; (3) every object and prop; (4) background, place, light, time of day, weather, camera angle, composition; (5) a concept only if the image truly shows it. One fact per item, never the same fact worded twice. Be exhaustive here, because keywords are checked against this list. Put abstract ideas the image clearly shows in concepts (max 6, only if obvious, e.g. teamwork only when people are visibly working together).\n"+
   "Step 2: title: a commercial search-engine title, 5 to 12 words and at most 70 characters, plain words, no commas, no colons, no quotes, no brand names. Start with the main subject, then the most searchable specifics (action, setting, key detail). It must be a natural phrase, not a keyword list. Example: Golden retriever puppy running on green grass in sunny park.\n"+
   "Step 3: description: ONE natural, factual English sentence, 100 to "+Math.min(prefs.descMax,PLATFORM.descMax+50)+" characters, never more than "+prefs.descMax+". Main subject first, then key visible elements, and place only if clearly identifiable (landmark or sign). No hype, no brand names, no people names, nothing that is not visible. Do not repeat the title word for word.\n"+
   "Step 4: keywords: return 90 unique English keywords or short phrases (max 3 words), most important first. Every keyword must be something visible, or a colour/light/composition term that is truly visible in this image, or one of your concepts. Do NOT list mood or abstract words (calm, elegance, confidence, wellness, skincare, health, chic, serene, simplicity), and do not list body parts one by one: at most 3 body-part words and only when they are the subject. Use only ONE background word, ONE hair-type word, ONE hair-colour word. Order: main subject, secondary objects, specific details, setting, colours, light, camera angle and composition, then clearly supported concepts and buyer search terms. Do not include the same idea twice (no singular and plural twins, no reordered phrases). Forbidden: brand names, logos, people names, race or nationality of people, age in years, vague filler (photo, image, stock, hd, beautiful, nice, creative, concept, design, background alone), and anything that is not in the image.\n"+
@@ -675,6 +675,11 @@ var VAGUE_END=/\b(detail|details|setting|framing|tone|tones|shade|shades|hue|hue
 var VAGUE_BARE=/^(background|framing|angle|detail|details|tone|shade|hue|space|form|setting|room|hair|studio|shot|view)$/;
 var ANGLE_OK=/\b(low|high|wide|eye level|aerial|overhead|side|front|three quarter|camera|top|dutch) (angle|view)$/;
 var COLOR_BARE=/^(red|orange|yellow|green|blue|purple|pink|brown|black|white|gray|grey|beige|olive|silver|gold|golden|teal|navy|cream|tan)$/;
+var FASH_SET={};"fashion apparel clothing style wear garment outfit design model pose posing focus styling look attire".split(" ").forEach(function(x){FASH_SET[x]=1});
+var FASH_OK=/^(fashion model|fashion portrait|fashion editorial|fashion shoot|editorial style|fashion styling|model pose|sharp focus|soft focus|clothing)$/;
+var GUESS_PH=/\b(sneakerhead|text overlay|text element|cupids? bow|nostrils?|nostril|outdoorsy|individual|repose|tabletop|surface|quiet|plain|vibrant|draped|ears?lobe|earlobe)\b|^person (head|shoulders|portrait)\b|\b(white|grey|gray|black|metallic|silver|gold|golden|red|blue|green|brown|pink|orange|yellow) colou?r$|^cool colou?r$/;
+var GENERIC_BARE=/^(expression|gaze|pose|posture|focus|shadow|shadows|contrast|texture|color|colour|light|lighting|accessories|accessory|metal|fabric|garment|clothing style|posed|still|sharp|female|male|model|studio style|face side|eye gaze)$/;
+function normKey(w){return w.replace(/\blighting\b/g,"light").replace(/portraiture/g,"portrait").replace(/\bposing\b/g,"pose").replace(/\bposed\b/g,"pose").replace(/jewellery/g,"jewelry").replace(/\bheadshot\b/g,"portrait head")}
 var FILLER=/^(wear|wearing|look|looks|styling|body|apparel|attire|outfit style|person look)$/;
 var SENSITIVE_WEAR=/\b(lingerie|underwear|bikini|swimwear|swimsuit|bra|bra and|underwear|panties|nude|topless|undressed)\b/i;
 function grpKey(w){
@@ -699,8 +704,9 @@ function reviewLocal(o){
   var useEv=evSrc.length>=3;
   var ev=[];evSrc.concat([title,desc,String(o.category||"").replace(/\//g," ")]).forEach(function(x){evTok(x).forEach(function(t0){ev.push(t0)})});
   var ppl=/^people/.test(String(o.image_type||""))||ev.some(function(t0){return PPL_EV.test(t0)});
-  var seenGrp={},bodyN=0,wearSens=SENSITIVE_WEAR.test(title+" "+desc+" "+kwIn.join(" ")),seenSyn={},seen={},seenStem={},seenSort={},kw=[],dg={in:kwIn.length,abs:0,body:0,grp:0,len:0,generic:0,brand:0,sens:0,unsup:0,dup:0,unsupSample:[],sensSample:[],useEv:useEv,evN:evSrc.length,ppl:ppl};
-  kwIn.forEach(function(x){
+  var gbare=[],seenGrp={},bodyN=0,wearSens=SENSITIVE_WEAR.test(title+" "+desc+" "+kwIn.join(" ")),seenSyn={},seen={},seenStem={},seenSort={},kw=[],dg={in:kwIn.length,abs:0,body:0,grp:0,len:0,generic:0,brand:0,sens:0,unsup:0,dup:0,unsupSample:[],sensSample:[],useEv:useEv,evN:evSrc.length,ppl:ppl};
+  /* v15.6: after the model's own keywords, the elements it listed as visible are tried too (same filters, no synonyms, no extra request). */
+  kwIn.concat(useEv?evSrc.filter(function(x){return x.split(/\s+/).length<=3&&x.length<=30}):[]).forEach(function(x){
     var w=cleanText(x).toLowerCase().replace(/^[\s"'.,;:!?()\-]+|[\s"'.,;:!?()\-]+$/g,"");
     if(!w||w.length<2||w.length>40||w.split(" ").length>3){dg.len++;return}
     if(GENERIC.test(w)){dg.generic++;return}
@@ -708,11 +714,14 @@ function reviewLocal(o){
     if(isSensitive(w)){dg.sens++;if(dg.sensSample.length<8)dg.sensSample.push(w);return}
     if(ABSTRACT.test(w)||ABSTRACT_PH.test(w)||FILLER.test(w)||SUBJ_ANY.test(w)||VAGUE_BARE.test(w)||(VAGUE_END.test(w)&&!/^(copy|negative) space$/.test(w))){dg.abs++;return}
     if(/\bangle$/.test(w)&&!ANGLE_OK.test(w)){dg.abs++;return}
+    if(GUESS_PH.test(w)){dg.abs++;return}
+    var ft=w.split(" ");if(ft.length>=2&&ft.every(function(x){return FASH_SET[x]})&&!FASH_OK.test(w)){dg.abs++;return}
+    if(GENERIC_BARE.test(w)){gbare.push(w);return}
     if(/\bwall$/.test(w)){if(seenGrp.wall){dg.grp++;return}seenGrp.wall=1}
     if(BODYPART.test(w)){if(BODY_ALWAYS.test(w)||wearSens||bodyN>=2){dg.body++;return}bodyN++}
     var gk=grpKey(w);if(gk){if(seenGrp[gk]){dg.grp++;return}seenGrp[gk]=1}
     if(useEv&&!evSupported(w,ev,ppl)){dg.unsup++;if(dg.unsupSample.length<25)dg.unsupSample.push(w);return}
-    var st=w.split(" ").map(stem).join(" "),so=st.split(" ").sort().join(" ");
+    var st=normKey(w).split(" ").map(stem).join(" "),so=st.split(" ").sort().join(" ");
     var sk=synKey(w);
     if(seen[w]||seenStem[st]||seenSort[so]||(sk&&seenSyn[sk])){dg.dup++;return}
     if(sk)seenSyn[sk]=1;
@@ -721,6 +730,8 @@ function reviewLocal(o){
   if(kw.some(function(k){return /\b(woman|man|girl|boy|child|baby|toddler)\b/.test(k)}))kw=kw.filter(function(k){return k!=="person"&&k!=="people"});
   kw=kw.filter(function(k){return !(COLOR_BARE.test(k)&&kw.some(function(o){return o!==k&&o.split(" ").indexOf(k)>=0}))});
   dg.kept=Math.min(kw.length,PLATFORM.kwMax);kw=kw.slice(0,PLATFORM.kwMax);
+  /* v15.6 recording only: words added from visible elements, and model words removed by the filters */
+  (function(){var inS={};kwIn.forEach(function(x){inS[cleanText(x).toLowerCase().replace(/^[\s"'.,;:!?()\-]+|[\s"'.,;:!?()\-]+$/g,"")]=1});var outS={};kw.forEach(function(k){outS[k]=1});dg.fillAdded=kw.filter(function(k){return !inS[k]});dg.removedModel=Object.keys(inS).filter(function(k){return k&&!outS[k]}).slice(0,70);dg.visibleCount=evSrc.length})();
   var cat=SS_CATS.filter(function(c){return c.toLowerCase()===String(o.category||"").toLowerCase()})[0]||"Miscellaneous";
   var type=TYPES.indexOf(o.image_type)>=0?o.image_type:"other";
   if(desc.split(" ").length<5)flags.push("desc");
@@ -966,7 +977,7 @@ function alias(ex,file){
   return Promise.resolve();
 }
 function promptMore(r,n){
-  return "You are a stock-photo keyword editor for "+PLATFORM.name+". Look at the image carefully. Title: "+r.title+"\nDescription: "+r.description+"\nThings already confirmed as visible: "+JSON.stringify((r.evid||[]).slice(0,40))+"\nKeywords already chosen (do not repeat them, no plural or singular twins, no reordered phrases): "+JSON.stringify(r.keywords)+"\nReturn JSON with \"visible_elements\" (every additional item, detail, colour or texture you really see that is NOT in the confirmed list) and \"keywords\" (exactly "+n+" MORE unique English keywords or short phrases (max 3 words). EVIDENCE RULE: each one must be something you can see in this image, or a colour, light, composition, camera-view or mood term that is truly true here. Look again for small visible details, textures, materials, background items, colours and light. Most important first. Forbidden: brand names, people names, race, ethnicity, nationality, religion, age in years, health, personality, vague filler (photo, image, stock, hd, beautiful, creative, concept), and anything not in the image. If you cannot find more real ones, return fewer.";
+  return "You are a stock-photo keyword editor for "+PLATFORM.name+". Look at the image carefully. Title: "+r.title+"\nDescription: "+r.description+"\nThings already confirmed as visible: "+JSON.stringify((r.evid||[]).slice(0,60))+"\nKeywords already chosen (do not repeat them, no plural or singular twins, no reordered phrases): "+JSON.stringify(r.keywords)+"\nTask: find "+n+" MORE keywords, each a DIFFERENT real visible thing, never a synonym or rewording of a chosen keyword. Check these areas in this order and add only what is clearly there and not yet covered: (1) the person: age group, hair style, hair colour, visible make-up, jewellery and each accessory, and every garment with its colour, material, pattern, neckline, sleeves and fit; (2) pose, expression and visible action; (3) every object and prop; (4) background, place, light and composition when they describe the image; (5) a commercial use or concept only if the image truly shows it. Prefer specific 2 to 3 word phrases such as item plus colour or material (for example gold hoop earrings, ribbed white top). Return JSON with \"visible_elements\" (the new things you found) and \"keywords\" (the same new things as English keywords or short phrases, max 3 words, most important first). Forbidden: brand names, people names, race, ethnicity, nationality, religion, age in years, health, personality, body-part lists, mood or abstract words, style or fashion synonyms (style, wear, apparel, look), generic filler (photo, image, stock, focus, expression, gaze, pose, contrast, texture, colour on its own), guesses, and anything not in the image. If fewer than "+n+" real ones exist, return fewer. Never invent.";
 }
 function callMeta(kind,j){var c=j&&j.candidates&&j.candidates[0],u=j&&j.usageMetadata||{};return {kind:kind,model:prefs.model||DEFAULT_MODEL,finish:c&&c.finishReason||"",promptTok:u.promptTokenCount||0,outTok:u.candidatesTokenCount||0,thoughtTok:u.thoughtsTokenCount||0,total:u.totalTokenCount||0}}
 function topUp(b64,r,round){
@@ -975,7 +986,7 @@ function topUp(b64,r,round){
   ctl.topups++;return callModel(b64,promptMore(r,need+15),KW_SCHEMA).then(function(j){
     r.calls=(r.calls||[]).concat([callMeta("topup",j)]);
     var o=modelText(j),more=Array.isArray(o.keywords)?o.keywords:[];
-    var ve=Array.isArray(o.visible_elements)?o.visible_elements.map(function(x){return String(x)}).slice(0,40):[];var m=reviewLocal({image_type:r.imageType,title:r.title,description:r.description,category:r.category,evid:(r.evid||[]).concat(ve),keywords:r.keywords.concat(more)});m.evid=(r.evid||[]).concat(ve);m.calls=r.calls;m.stages=(r.stages||[]).concat([m.diag]);m.diag0=r.diag0;
+    var ve=Array.isArray(o.visible_elements)?o.visible_elements.map(function(x){return String(x)}).slice(0,60):[];var m=reviewLocal({image_type:r.imageType,title:r.title,description:r.description,category:r.category,evid:(r.evid||[]).concat(ve),keywords:r.keywords.concat(more)});m.evid=(r.evid||[]).concat(ve);m.calls=r.calls;m.stages=(r.stages||[]).concat([m.diag]);m.diag0=r.diag0;
     m.flags=r.flags.concat(m.flags.filter(function(f){return r.flags.indexOf(f)<0}));
     if(m.keywords.length<=r.keywords.length)return r;
     return topUp(b64,m,round+1);

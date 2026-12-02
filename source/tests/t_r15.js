@@ -31,7 +31,7 @@ const res=[];const T=(n,ok,info)=>{res.push([n,!!ok]);console.log((ok?'PASS ':'F
  const text=dl.map(d=>d[1]).join('');
  const lines=text.split('\r\n').filter(Boolean).filter(l=>!/^Filename,/.test(l));
  lines.forEach(l=>{const m=l.match(/"([^"]*)",[^,]*$/);const n=m?m[1].split(', ').length:-1;if(n===50)rowsOk++;else bad.push(n)});
- T('Shutterstock CSV: 15 rows exported, 14 with exactly 50 and three with true counts 42,42,45; all within Shutterstock 7-50',lines.length===15&&rowsOk===12&&bad.length===3&&bad.every(n=>n>=40&&n<=45),`rows=${lines.length} ok=${rowsOk} bad=${bad}`);
+ T('Shutterstock CSV: 15 rows exported, 12 with exactly 50 and three with true counts 43-46 (v15.6 also promotes listed visible elements); all within Shutterstock 7-50',lines.length===15&&rowsOk===12&&bad.length===3&&bad.every(n=>n>=40&&n<=46),`rows=${lines.length} ok=${rowsOk} bad=${bad}`);
  T('Shutterstock CSV: header exact, no BOM',/^Filename,Description,Keywords,Categories\r\n/.test(text)&&text.charCodeAt(0)!==0xFEFF);
  T('keywords ordered by importance: first keyword is the main subject',(await J(`Array.from(items.values()).filter(function(i){return i.status==='done'})[0].keywords.slice(0,3)`)).join()==='lake,pine tree,mist');
  await ev(`window.__dl=[];downloadDiag();1`);await sleep(300);
