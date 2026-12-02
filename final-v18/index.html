@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-9b6Pp0s3WVoqrRB+Ub4fJzhVOAVUEjKkIgW9x8wEz+o='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-Wlp5pfsEeqBqif44xBiBXnPSBuw3mHeyYK9fajdDDMk='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -529,15 +529,15 @@ function loadModels(){
     var names=(x.j.models||[]).filter(function(m){return (m.supportedGenerationMethods||[]).indexOf("generateContent")>=0}).map(function(m){return m.name.replace(/^models\//,"")});
     var list=pickModels(names);
     if(!list.length)throw new Error("no_models");
-    prefs.models=list;var good=list.filter(function(m){return !badModels[m]});if(!good.length)throw new Error("no_models");if(!prefs.model||list.indexOf(prefs.model)<0||badModels[prefs.model]||!prefs.modelPicked)prefs.model=good[0];
+    prefs.models=list;var LIGHT=["gemini-3.5-flash-lite","gemini-3.1-flash-lite"];var good=list.filter(function(m){return !badModels[m]&&LIGHT.indexOf(m)>=0});if(!good.length&&!badModels[DEFAULT_MODEL]&&!(prefs.modelPicked&&list.indexOf(prefs.model)>=0&&!badModels[prefs.model]))good=[DEFAULT_MODEL];if(!good.length&&!(prefs.modelPicked&&list.indexOf(prefs.model)>=0&&!badModels[prefs.model]))throw new Error("no_models");if(!prefs.model||list.indexOf(prefs.model)<0||badModels[prefs.model]||!prefs.modelPicked||LIGHT.indexOf(prefs.model)<0&&!prefs.modelPicked)prefs.model=good[0]||prefs.model;
     savePrefs();renderModels();
     return list;
   });
 }
 function pickModels(names){
   var ok=names.filter(function(n){return /^gemini/.test(n)&&!DEPRECATED_MODEL.test(n)&&!/^gemini-4-(carbon|argon|neon)$/.test(n)&&!/(preview|exp|tts|image|embed|live|thinking|audio|transcribe|translate|robotics|computer|learnlm|gemma|aqa|imagen|veo|latest|pro|-\d{3}$)/i.test(n)&&(/hydrogen|flash/.test(n))});
-  /* best FREE image-capable model first (checked against Google's pricing and model pages): gemini-4-hydrogen, then 3.8 flash, 3.6 flash, 3.5 flash-lite, 3.1 flash-lite, then any other flash. Paid-only models (carbon, argon, neon) are never listed. */
-  var ORDER=["gemini-4-hydrogen","gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite"];
+  /* LIGHTEST free model first (user rule): gemini-3.5-flash-lite, 3.1 flash-lite, then the stronger ones, which are listed only for a manual pick and are NEVER chosen automatically. Paid-only models (carbon, argon, neon) are never listed. */
+  var ORDER=["gemini-3.5-flash-lite","gemini-3.1-flash-lite","gemini-3.6-flash","gemini-3.8-flash","gemini-4-hydrogen"];
   var ver=function(n){var m=n.match(/(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0};
   var rank=function(n){var i=ORDER.indexOf(n);return i>=0?i:100};
   ok.sort(function(a,b){return rank(a)-rank(b)||ver(b)-ver(a)});
@@ -587,7 +587,7 @@ function promptFacts(){
   "concepts: at most 6 ideas the image truly shows, basis \"visible\" only when the image clearly shows it (for example teamwork only when people are visibly working together), otherwise \"inferred\".\n"+
   "GARMENTS RULE: when a person wears anything visible, garments MUST list every piece (item, colour, material, pattern, details); never leave garments empty when your title or description names clothing. Every person who is clearly visible MUST have an entry in people.\n"+
   "keywords: propose 40 to 50 search keywords (one to three words each), each as {text, basis}. basis \"visible\" ONLY when that thing is clearly visible in the image, otherwise \"inferred\". Cover every visible subject, hair, each garment with colour and material, accessories, pose, objects with colour, background and setting elements, light, camera view and visible concepts. No synonyms of the same thing, no repeated words inside one keyword, no guesses, no mood words, no marketing labels such as lookbook, bridal style or fitness model, no brand names. Keep woman or man when clearly visible. Name each garment with ONE precise word (for example bra, thong, bikini, tank top, heels, sandals) and never list the same garment or shoe under several different words. Never use placeholder words such as unknown or none. Do not list body parts alone (neck, legs, arms, floor).\n"+
-  "related: up to 20 extra search terms that real stock buyers use for exactly this subject: close synonyms, the concept or theme the image shows, and the usual search term for what is visible. Each as {text, anchor}, where anchor is the visible thing in THIS image that justifies it (for example text \"portrait\" anchor \"woman face close up\"). One to three words each. Nothing that is not shown, no brand names, no mood or marketing words, no body-part filler, no placeholder words. Leave it empty rather than invent.\n"+
+  "related: up to 30 extra search terms that real stock buyers use for exactly this subject: close synonyms, the concept or theme the image shows, and the usual search term for what is visible. Each as {text, anchor}, where anchor is the visible thing in THIS image that justifies it (for example text \"portrait\" anchor \"woman face close up\"). One to three words each. Nothing that is not shown, no brand names, no mood or marketing words, no body-part filler, no placeholder words. Leave it empty rather than invent.\n"+
   "title: a natural, complete, informative English title in plain words: who or what is shown, key garments with their colours, notable objects and the setting. At most 120 characters, no commas, no colons, no brand names, never cut mid-phrase, no filler. Start with the main subject.\n"+
   "title_short: the same idea as a complete phrase of at most 70 characters (for platforms with a 70 character title limit); also never cut mid-phrase.\n"+
   "description: ONE natural factual English sentence, at most "+prefs.descMax+" characters, that ADDS visible detail the title does not carry (garment colours and materials, accessories, hair, pose, background, light, composition). Never restate the title. No hype, no brand names, nothing that is not visible.\n"+
@@ -620,11 +620,14 @@ function callModel(b64,promptText,schema,led,reason){
       if(r.status===200)return r.json().then(function(j){if(_e){var _c=j&&j.candidates&&j.candidates[0],_u=j&&j.usageMetadata||{};_e.ms=Date.now()-_t0;_e.finish=_c&&_c.finishReason||"";_e.outTok=_u.candidatesTokenCount||0}k.used++;k.fail=0;k.status="ok";k.ok=(k.ok||0)+1;if(k.ok%6===0)k.gap=Math.max(PACE_MIN,Math.round(k.gap*0.9));ctl.lastAct=Date.now();return j});
       return readErr(r).then(function(x){
         var m=x.msg;if(_e){_e.status=x.s;_e.ms=Date.now()-_t0}
+        var gm=String((x.j&&x.j.error&&x.j.error.message)||x.msg||"").replace(/\s+/g," ").slice(0,300);ctl.errText="HTTP "+x.s+" "+usedModel+": "+gm;(ctl.errLog=ctl.errLog||[]).push({at:new Date().toISOString(),model:usedModel,status:x.s,text:gm,picked:!!prefs.modelPicked});if(ctl.errLog.length>12)ctl.errLog.shift();
         if((x.s===429||/RESOURCE_EXHAUSTED/.test(m))&&!/limit:\s*0\b/.test(m)){
-          if(/PerDay|per day|daily/i.test(m)){
-            /* the free daily quota is counted PER MODEL: when the model was chosen automatically, only this model is used up for today; try the next free model before marking the key */
-            if(!prefs.modelPicked&&prefs.model===usedModel&&!badModels[usedModel]){badModels[usedModel]=1;why="daily quota of this model is used up, switched to the next free model";return loadModels().then(function(){tries=0;return attempt()},function(){k.exDay=pacificDay();saveKeys();renderKeys();why="no other model left, key marked used up";return attempt()})}
-            why="key hit its daily quota, next key";k.exDay=pacificDay();saveKeys();renderKeys();return attempt()}
+          var dayWord=/PerDay|per day|daily/i.test(m),minOnly=/PerMinute|per minute/i.test(m)&&!dayWord,quotaish=/quota|exhaust|PerDay|per day|daily|billing|exceeded|limit/i.test(m)&&!/^\{?"?code"?:429,"message":"rate limit/i.test(m);
+          /* any quota/limit message that is not clearly per-minute: this MODEL is used up. Move to the next free model (also when picked by hand, only for this session); keys are marked only when no model is left. */
+          if(dayWord||(quotaish&&!minOnly&&!/rate limit/i.test(m))){
+            if(!badModels[usedModel]){badModels[usedModel]=1;why="quota of this model is used up, switched to the next free model";return loadModels().then(function(){tries=0;return attempt()},function(){k.exDay=pacificDay();saveKeys();renderKeys();why="no other model left, key marked used up";return attempt()})}
+            why="key hit its quota on the last model, next key";k.exDay=pacificDay();saveKeys();renderKeys();return attempt()
+          }
           var d=m.match(/retry(?:Delay)?\D{0,12}(\d+(?:\.\d+)?)s/i);
           k.fail=Math.min((k.fail||0)+1,6);k.ok=0;k.gap=Math.min(PACE_MAX,Math.round((k.gap||PACE_MS)*1.6));ctl.n429++;ctl.last429=Date.now();
           k.until=Date.now()+Math.max(d?parseFloat(d[1])*1000:0,Math.min(60000,BACKOFF_MS*Math.pow(2,k.fail-1)))+300;
@@ -900,7 +903,7 @@ function normFacts(raw){
   var F={people:[],objects:[],setting:null,light:null,camera:null,concepts:[],clearLog:[],unsureLog:[],type:TYPES.indexOf(raw.image_type)>=0?raw.image_type:"other",
     category:SS_CATS.filter(function(c){return c.toLowerCase()===String(raw.category||"").toLowerCase()})[0]||"Miscellaneous",
     rawTitle:cleanText(raw.title||""),rawDesc:cleanText(raw.description||"")};
-  F.modelKw=(Array.isArray(raw.keywords)?raw.keywords:[]).slice(0,90).map(function(k0){if(k0&&typeof k0==="object")return {w:fClean(k0.text),obj:true,vis:k0.basis==="visible"};return {w:fClean(k0),obj:false,vis:false}}).filter(function(x){return x.w});F.related=(Array.isArray(raw.related)?raw.related:[]).slice(0,30).map(function(k0){return k0&&typeof k0==="object"?{w:fClean(k0.text),a:fClean(k0.anchor||"")}:null}).filter(function(r){return r&&r.w&&r.a});F.repairs=[];F.rawTitleShort=cleanText(raw.title_short||"");
+  F.modelKw=(Array.isArray(raw.keywords)?raw.keywords:[]).slice(0,90).map(function(k0){if(k0&&typeof k0==="object")return {w:fClean(k0.text),obj:true,vis:k0.basis==="visible"};return {w:fClean(k0),obj:false,vis:false}}).filter(function(x){return x.w});F.related=(Array.isArray(raw.related)?raw.related:[]).slice(0,40).map(function(k0){return k0&&typeof k0==="object"?{w:fClean(k0.text),a:fClean(k0.anchor||"")}:null}).filter(function(r){return r&&r.w&&r.a});F.repairs=[];F.rawTitleShort=cleanText(raw.title_short||"");
   (Array.isArray(raw.people)?raw.people:[]).slice(0,8).forEach(function(p0){
     p0=p0&&typeof p0==="object"?p0:{};
     var p={who:["woman","man","girl","boy","person"].indexOf(p0.who)>=0?p0.who:"person",
@@ -1104,12 +1107,12 @@ function buildKeywords(F){
   });
   /* one bare colour only when no coloured phrase carries it */
   kw=kw.filter(function(k){if(!COLOR_BARE.test(k))return true;if(kw.some(function(o){return o!==k&&o.split(" ").indexOf(k)>=0})){dg.dup++;dropped.push({w:k,reason:"colour already in a coloured phrase"});return false}return true});
-  /* related terms (user rule, 18 fix): only when the count is low; each must be tied to a visible fact (its anchor), pass the same filters, and may be a synonym or theme but never a repeat */
+  /* related terms (user rule, 18 fix): only while the count is under 35 (filled up to 40); each must be tied to a visible fact (its anchor), pass the same filters, and may be a synonym or theme but never a repeat */
   dg.relIn=(F.related||[]).length;dg.relAdded=[];
   if(kw.length<35&&F.related&&F.related.length){
     var relSeen={},relStem={},relSort={};kw.forEach(function(k){relSeen[k]=1;var s0=normKey(k).split(" ").map(stem).join(" ");relStem[s0]=1;relSort[s0.split(" ").sort().join(" ")]=1});
     F.related.forEach(function(rr){
-      var w=rr.w.toLowerCase();if(kw.length>=PLATFORM.kwMax)return;
+      var w=rr.w.toLowerCase();if(kw.length>=40)return;
       var why="";
       if(!kwShapeOk(w))why="too long or too many words";
       else if(MARKET.test(w)||PHOTO_PH.test(w)||GENERIC.test(w)||GENERIC_BARE.test(w)||JUNK18.test(w)||FILLER.test(w)||VAGUE_BARE.test(w)||GUESS_PH.test(w)||STYLE_PH.test(w)||LOGO_PH.test(w))why="generic or filler related term";
@@ -1345,6 +1348,8 @@ function lockScreen(){try{if(navigator.wakeLock&&!ctl.wake)navigator.wakeLock.re
 function unlockScreen(){try{if(ctl.wake){ctl.wake.release();ctl.wake=null}}catch(e){}}
 function startRun(){
   if(ctl.running||!ctl.queue.length)return;
+  /* never trust an old "finished today" flag or a remembered unavailable model: every start gives each key one fresh try */
+  var _stale=keys.some(function(k){return k.exDay})||Object.keys(badModels).length;keys.forEach(function(k){k.exDay="";k.until=0});if(_stale){badModels={};modelsOk=false;saveKeys();renderKeys()}
   if(!modelsOk&&keys.filter(keyAlive).length){modelsOk=true;ctl.running=true;renderStatus();loadModels().then(null,function(){}).then(function(){ctl.running=false;startRun()});return}
   if(!keys.filter(keyAlive).length){banner(t("err_no_keys"),"nokeys",true);return}
   if(!prefs.model){banner(t("err_no_model"),"nomodel",true);return}
@@ -1367,7 +1372,7 @@ function startRun(){
     else if(st.quota){
       setReason("quota");
       var ms=msToPacificMidnight();
-      ctl.autoT=setTimeout(function(){keys.forEach(function(k){if(k.exDay!==pacificDay())k.exDay=""});saveKeys();renderKeys();startRun()},ms);
+      ctl.autoT=setTimeout(function(){badModels={};keys.forEach(function(k){if(k.exDay!==pacificDay())k.exDay=""});saveKeys();renderKeys();startRun()},ms);
     }else if(ctl.stop)setReason("paused");
     else{
       var lost=[];liveQ.forEach(function(q){if(ctl.queue.indexOf(q)<0)lost.push(q)});
@@ -1598,6 +1603,8 @@ function renderStatus(){
   var left=ctl.queue.length,s=t(m,{done:ctl.done,total:ctl.total,failed:ctl.failed,left:left,l:cnt.limit,reset:resetText(),time:new Date(Date.now()+msToPacificMidnight()).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})});
   if(ctl.stalled&&ctl.running)s=t("status_stalled");
   var el=$("status");el.textContent=s+(ctl.total?"  ("+ctl.done+"/"+ctl.total+(ctl.failed?", "+ctl.failed+" ✗":"")+")":"");
+  var ge=$("statusErr");if(!ge){ge=document.createElement("div");ge.id="statusErr";ge.className="muted en";ge.style.cssText="font-size:12px;direction:ltr;text-align:left;word-break:break-word;margin-top:4px";el.parentNode.insertBefore(ge,el.nextSibling)}
+  ge.textContent=(ctl.errText&&(ctl.reason==="quota"||ctl.reason==="plimit"||ctl.reason==="paused"||ctl.reason==="finished"||ctl.reason===""||ctl.stalled)&&!ctl.running)?"Google: "+ctl.errText:"";
   renderTime();
   el.className="muted "+(ctl.reason==="quota"||ctl.reason==="offline"||ctl.reason==="plimit"?"bad":ctl.reason==="finished"?"ok":"");
 }
@@ -1797,7 +1804,7 @@ function diagSummary(arr){
 }
 function downloadDiag(){
   var arr=[];items.forEach(function(it){arr.push({file:it.name,status:it.status,error:it.error||"",keywordsFinal:(it.keywords||[]).length,diag:it.diag||null})});
-  var data={app:"stock-metadata",kind:"diagnostics",engine:"v18-final",dev:true,at:new Date().toISOString(),model:prefs.model||DEFAULT_MODEL,requestsThisRun:ctl.calls,rateLimitHits:ctl.n429,topups:ctl.topups,items:arr,summary:diagSummary(arr)};
+  var data={app:"stock-metadata",kind:"diagnostics",engine:"v18-final",dev:true,at:new Date().toISOString(),model:prefs.model||DEFAULT_MODEL,requestsThisRun:ctl.calls,lastGoogleErrors:(ctl.errLog||[]),rateLimitHits:ctl.n429,topups:ctl.topups,items:arr,summary:diagSummary(arr)};
   download("stock-diagnostics-"+stamp()+".json",JSON.stringify(data,null,1),"application/json");
 }
 function backup(){
@@ -1900,7 +1907,7 @@ function wire(){
   $("bAddKeys").onclick=function(){var r=addKeys($("keysIn").value);$("keysIn").value="";if(r.added){Promise.all(keys.filter(function(k){return k.status==="untested"}).map(testKey)).then(function(){saveKeys();renderKeys();return loadModels()}).then(function(){modelsOk=true;renderModels()},function(){})}banner(r.found?t("keys_added",{n:r.added,total:r.found}):t("keys_none_found"),"keys",!r.found)};
   $("bTestKeys").onclick=function(){
     if(!keys.length){banner(t("keys_none"),"keys",true);return}
-    keys.forEach(function(k){if(k.exDay){k.exDay="";k.until=0}});Promise.all(keys.map(testKey)).then(function(r){saveKeys();renderKeys();banner(t("keys_tested",{ok:r.filter(function(x){return x==="ok"}).length,total:r.length}),"keys",false);if(!prefs.models.length)loadModels().catch(function(){})});
+    badModels={};keys.forEach(function(k){if(k.exDay){k.exDay="";k.until=0}});Promise.all(keys.map(testKey)).then(function(r){saveKeys();renderKeys();banner(t("keys_tested",{ok:r.filter(function(x){return x==="ok"}).length,total:r.length}),"keys",false);if(!prefs.models.length)loadModels().catch(function(){})});
   };
   $("bBackup").onclick=backup;$("bDiag").onclick=downloadDiag;
   $("bRestore").onclick=function(){$("restoreFile").value="";$("restoreFile").click()};
@@ -2005,11 +2012,11 @@ function init(){
     return Promise.all([kvGet("prefs"),kvGet("keys"),loadItems(),kvGet("runstat")]).then(function(r){
       if(r[3]&&r[3].elapsed>0){var pn=0;items.forEach(function(it){if(it.status==="pending")pn++});if(pn){ctl.elapsed=r[3].elapsed;restoredRun=true}}
       if(r[0]&&typeof r[0]==="object"){
-        ["theme","parallel","model","reviewAI","descMax"].forEach(function(k){if(r[0][k]!=null)prefs[k]=r[0][k]});
+        ["theme","parallel","model","modelPicked","reviewAI","descMax"].forEach(function(k){if(r[0][k]!=null)prefs[k]=r[0][k]});
         if(Array.isArray(r[0].models))prefs.models=r[0].models.map(String).slice(0,60);
         if(r[0].lang&&LOCALES[r[0].lang])prefs.lang=r[0].lang;
       }
-      if(Array.isArray(r[1]))keys=r[1].filter(function(k){return k&&KEYRE.test(k.key)}).map(function(k){return {key:k.key,status:k.status||"untested",exDay:k.exDay||"",until:0,used:k.used||0,usedDay:k.usedDay||pacificDay(),fail:0}});
+      if(Array.isArray(r[1]))keys=r[1].filter(function(k){return k&&KEYRE.test(k.key)}).map(function(k){return {key:k.key,status:k.status||"untested",exDay:"",until:0,used:k.used||0,usedDay:k.usedDay||pacificDay(),fail:0}});
       return migrateLegacy();
     });
   }).then(function(){
