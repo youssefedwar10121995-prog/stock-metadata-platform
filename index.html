@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lsaSdsomjV13NJfj5rizokz4KXkb+Lre/NCgjGdipCE=' 'sha256-8/vG9HNFLNDBpwSgLNpYjwx6m3RI9OtAa1sxTjE2wBA='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lsaSdsomjV13NJfj5rizokz4KXkb+Lre/NCgjGdipCE=' 'sha256-iBZcp1KAOA9GYVfypIxbs5ujXllyk7LLssWU0AYQ6sA='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -533,7 +533,7 @@ function pickModels(names){
   var s=function(a,b){return ver(b)-ver(a)};lite.sort(s);fl.sort(s);
   return lite.concat(fl);
 }
-var KW_TARGET=50,TOPUP_MAX=1,KW_SCHEMA={type:"OBJECT",properties:{visible_elements:{type:"ARRAY",items:{type:"STRING"}},keywords:{type:"ARRAY",items:{type:"STRING"}}},required:["keywords"]};
+var KW_TARGET=40,TOPUP_MAX=1,KW_SCHEMA={type:"OBJECT",properties:{visible_elements:{type:"ARRAY",items:{type:"STRING"}},keywords:{type:"ARRAY",items:{type:"STRING"}}},required:["keywords"]};
 var SCHEMA={type:"OBJECT",properties:{
   image_type:{type:"STRING",enum:TYPES},
   visible_elements:{type:"ARRAY",items:{type:"STRING"}},
@@ -670,12 +670,17 @@ var ABSTRACT=/^(serenity|serene|elegance|elegant|confidence|confident|simplicity
 var ABSTRACT_PH=/\b(glowing|dewy|smooth|clear|fresh|healthy|flawless|perfect|soft)\s+(skin|face|complexion)\b|\b(dark|light|fair|pale|brown|black|white|olive|tan)\s+skin\b|\bskin\s*(tone|colou?r)\b/;
 var BODYPART=/^(skin|shoulder|shoulders|arm|arms|leg|legs|foot|feet|torso|thigh|thighs|finger|fingers|nose|lips|lip|hand|hands|waist|hips|hip|neck|ear|ears|eye|eyes|collarbone|body|head|teeth|mouth|chin|cheek|cheeks|forehead|eyebrow|eyebrows|chest|back|stomach|belly|abdomen|knees|knee|ankles|ankle|wrist|wrists)$/;
 var BODY_ALWAYS=/^(skin|body|torso|thigh|thighs|hips|hip|waist|stomach|belly|abdomen|chest|fingers|finger|back)$/;
+var SUBJ_ANY=/\b(elegant|elegance|stylish|youthful|youth|strength|strong|slender|graceful|sophisticated|glamorous|trendy|fashionable|pretty|gorgeous|beauty|bare|toned|curvy|thin|skinny|muscular|physique|figure|complexion|skin|serene|calm|confident|confidence|chic)\b/;
+var VAGUE_END=/\b(detail|details|setting|framing|tone|tones|shade|shades|hue|hues|space|form|forms|aesthetic|vibe|look|feel)$/;
+var VAGUE_BARE=/^(background|framing|angle|detail|details|tone|shade|hue|space|form|setting|room|hair|studio|shot|view)$/;
+var ANGLE_OK=/\b(low|high|wide|eye level|aerial|overhead|side|front|three quarter|camera|top|dutch) (angle|view)$/;
+var COLOR_BARE=/^(red|orange|yellow|green|blue|purple|pink|brown|black|white|gray|grey|beige|olive|silver|gold|golden|teal|navy|cream|tan)$/;
 var FILLER=/^(wear|wearing|look|looks|styling|body|apparel|attire|outfit style|person look)$/;
 var SENSITIVE_WEAR=/\b(lingerie|underwear|bikini|swimwear|swimsuit|bra|bra and|underwear|panties|nude|topless|undressed)\b/i;
 function grpKey(w){
-  if(/\bbackground$/.test(w)&&!/^(blurred|blurry|bokeh|out of focus|defocused|gradient|textured)\b/.test(w))return "bg";
+  if(/\bbackground$/.test(w)&&!/^(blurred|blurry|bokeh|out of focus|defocused)\b/.test(w))return "bg";
   if(/\b(hair|hairstyle|afro|curls|curly|braids|braid|ponytail|bun)\b/.test(w)){
-    if(/\b(curly|afro|wavy|straight|textured|curls|natural|hairstyle|texture|braids|braid)\b/.test(w))return "hairtype";
+    if(/\b(curly|afro|wavy|straight|textured|curls|natural|hairstyle|texture|braids|braid|braided|coiled|curled|locs|dreadlocks)\b/.test(w))return "hairtype";
     if(/\b(black|dark|brown|blonde|blond|red|gray|grey|white|silver|auburn)\b/.test(w))return "haircolor";
     if(/\b(short|long|medium|shoulder|cropped|bob|bald)\b/.test(w))return "hairlen";
     return "hairtype";
@@ -701,8 +706,10 @@ function reviewLocal(o){
     if(GENERIC.test(w)){dg.generic++;return}
     if(BRANDS.test(w)){dg.brand++;return}
     if(isSensitive(w)){dg.sens++;if(dg.sensSample.length<8)dg.sensSample.push(w);return}
-    if(ABSTRACT.test(w)||ABSTRACT_PH.test(w)||FILLER.test(w)){dg.abs++;return}
-    if(BODYPART.test(w)){if(BODY_ALWAYS.test(w)||wearSens||bodyN>=3){dg.body++;return}bodyN++}
+    if(ABSTRACT.test(w)||ABSTRACT_PH.test(w)||FILLER.test(w)||SUBJ_ANY.test(w)||VAGUE_BARE.test(w)||(VAGUE_END.test(w)&&!/^(copy|negative) space$/.test(w))){dg.abs++;return}
+    if(/\bangle$/.test(w)&&!ANGLE_OK.test(w)){dg.abs++;return}
+    if(/\bwall$/.test(w)){if(seenGrp.wall){dg.grp++;return}seenGrp.wall=1}
+    if(BODYPART.test(w)){if(BODY_ALWAYS.test(w)||wearSens||bodyN>=2){dg.body++;return}bodyN++}
     var gk=grpKey(w);if(gk){if(seenGrp[gk]){dg.grp++;return}seenGrp[gk]=1}
     if(useEv&&!evSupported(w,ev,ppl)){dg.unsup++;if(dg.unsupSample.length<25)dg.unsupSample.push(w);return}
     var st=w.split(" ").map(stem).join(" "),so=st.split(" ").sort().join(" ");
@@ -712,6 +719,7 @@ function reviewLocal(o){
     seen[w]=1;seenStem[st]=1;seenSort[so]=1;kw.push(w);
   });
   if(kw.some(function(k){return /\b(woman|man|girl|boy|child|baby|toddler)\b/.test(k)}))kw=kw.filter(function(k){return k!=="person"&&k!=="people"});
+  kw=kw.filter(function(k){return !(COLOR_BARE.test(k)&&kw.some(function(o){return o!==k&&o.split(" ").indexOf(k)>=0}))});
   dg.kept=Math.min(kw.length,PLATFORM.kwMax);kw=kw.slice(0,PLATFORM.kwMax);
   var cat=SS_CATS.filter(function(c){return c.toLowerCase()===String(o.category||"").toLowerCase()})[0]||"Miscellaneous";
   var type=TYPES.indexOf(o.image_type)>=0?o.image_type:"other";

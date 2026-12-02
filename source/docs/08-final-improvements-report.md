@@ -47,3 +47,9 @@ Accuracy: every keyword must pass the evidence, people-attribute, brand, generic
 
 ## v15.2 final release candidate (not pushed)
 Privacy text adds: human reviewers may read free-tier content; Gemini terms limit free use in EEA/CH/UK. New test tests/t_final.js (mock Gemini, 40 checks: failed-photo retry, edit, copy, backup, wipe, restore, reload persistence, CSV for 4 sites). Not tested: real Gemini, real Android, real AdSense, deployed Worker.
+
+## v15.3 (live, commit 3d03aca; rollback 2aeae12 = v15.2, 78bae59 = v15.1f)
+Keyword post-filter: no mood/abstract words, body parts max 3 (none on underwear/swimwear), one background/hair-type/hair-colour/hair-length word, person dropped when woman/man present. Tested on the user's 15 real v15.2 lists (736 -> 576 keywords, 30-46 per image) with tests/t_v153.js plus all suites. Not tested: real Gemini with the new prompt, real Android, real AdSense.
+
+## v15.4 (live, previous 3d03aca = v15.3)
+Filter: subjective/vague/padding words removed anywhere in a phrase, body parts max 2, one background word, one wall word, bare colours not repeated; top-up request only under 40 keywords. Tested on the user's 18 real v15.3 lists (878 -> 743, 30-48 per image) plus all suites with mock Gemini. Real Gemini with v15.4 not tested by me.
