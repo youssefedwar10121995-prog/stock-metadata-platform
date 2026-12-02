@@ -457,6 +457,32 @@ function dropTwins(kw){var out=[];var set={};kw.forEach(function(k){set[k]=1});
     if(!drop)out.push(k)});
   /* metal X kept first, then silver X: remove the earlier metal X */
   return out.filter(function(k){var m=k.match(/^(metal|metallic)\s+(.+)$/);return !(m&&["silver","gold","golden","bronze","copper","steel","brass"].some(function(c){return out.indexOf(c+" "+m[2])>=0}))})}
+/* v15.9 smart cleanup: each rule needs a reason, nothing is removed in bulk. Returns kept list and removed words by reason. */
+function smartClean(kw){var rem={};function R(r,w){(rem[r]=rem[r]||[]).push(w)}
+  var has={};kw.forEach(function(k){has[k]=1});
+  var GEN=/\b(woman|man|girl|boy|women|men)\b/;var hasGen=kw.some(function(k){return GEN.test(k)&&!/^(girl|boy)$/.test(k)});
+  var hasPortrait=!!has.portrait,gpSeen=false;
+  var out=kw.filter(function(k){var m;
+    if(/^(fashion model|model pose|model posing|professional model|posing model)$/.test(k)){R("occupation guess (model), not visible",k);return false}
+    if(hasGen&&/^(person|individual|human|people)\s+(in|looking|with|wearing|standing|sitting|posing|against|on|at)\b/.test(k)){R("weak person-phrase, gender word already present",k);return false}
+    if(hasGen&&/^(human|female|male|lady|guy)$/.test(k)){R("duplicate of the woman/man word",k);return false}
+    if(hasGen&&/^(girl|boy)$/.test(k)&&kw.some(function(x){return /\b(young )?(adult )?(woman|man)\b/.test(x)})&&!kw.some(function(x){return /^(child|kid|teen|teenager|children)$/.test(x)})){R("duplicate of the woman/man word",k);return false}
+    if(/^(woman|man|female|male|women|men)\s+portrait$|^(female|male)\s+portrait$/.test(k)){if(hasPortrait||gpSeen){R("duplicate of portrait or another gender-portrait",k);return false}gpSeen=true}
+    if(/^(skincare|beauty|cosmetic|cosmetics|makeup|haircare|wellness|health|lifestyle|advertising|marketing)\s+(commercial|advertising|ad|ads|campaign|marketing|advert)$/.test(k)){R("commercial use not supported by the image",k);return false}
+    if(/\b(lean|slim|slender|athletic|muscular|thin|curvy|petite|skinny)\s+(build|body|figure|physique|frame)$/.test(k)){R("body-type guess",k);return false}
+    if(/^(no|without)\s+\w+/.test(k)&&!/^(no people)$/.test(k)){R("describes something absent",k);return false}
+    if(/^(modern|contemporary|bold|trendy|stylish|chic|designer|casual|sporty|activewear|urban|street)\s+fashion$/.test(k)&&has.fashion){R("twin of bare fashion",k);return false}
+    if(/^fashion\s+(expression|look|pose|moment|statement)$/.test(k)){R("vague fashion phrase",k);return false}
+    if(/^(focus on|neutral|natural)\s+face$/.test(k)||/^face (focus|detail)$/.test(k)){R("vague face phrase",k);return false}
+    if((m=k.match(/^(.+)\s+(garment|clothing|fabric|material)$/))&&has[m[1]]&&/^(sheer|ribbed|knit|knitted|textured|silk|satin|leather|cotton|denim|lace|mesh)$/.test(m[1])===false&&has[m[1]]&&false){return true}
+    if((m=k.match(/^(sheer|ribbed|knit|knitted|silk|satin|leather|cotton|denim|lace|mesh|textured)\s+(fabric)\s+garment$/))&&has[m[1]+" "+m[2]]){R("twin of shorter phrase",k);return false}
+    if((m=k.match(/^(.+)\s+garment$/))&&has[m[1]]){R("twin of shorter phrase",k);return false}
+    if((m=k.match(/^(close[- ]?up|closeup)\s+shot$/))&&(has["close-up"]||has["close up"]||has.closeup)){R("twin of shorter phrase",k);return false}
+    if(/^(vertical|horizontal)\s+portrait$/.test(k)&&has[k.split(" ")[0]]){R("twin of orientation word",k);return false}
+    return true});
+  /* bare face parts: keep only when no more descriptive phrase for the same part is kept */
+  out=out.filter(function(k){if(!/^(eyes|eye|nose|lips|lip|mouth|cheeks|chin|forehead)$/.test(k))return true;var part=k.replace(/s$/,"");var re=new RegExp("\\b"+part+"s?\\b");if(out.some(function(x){return x!==k&&x.split(" ").length>1&&re.test(x)&&!/^(face|portrait)\b/.test(x)})){R("bare face part, a descriptive phrase is kept",k);return false}return true});
+  return {kw:out,removed:rem}}
 function reviewLocal(o){
   var flags=[],desc=trimDesc(scrubText(cleanText(o.description)),prefs.descMax),kwIn=Array.isArray(o.keywords)?o.keywords:String(o.keywords||"").split(",");
   if(BRANDS.test(desc))flags.push("brand");
@@ -496,6 +522,7 @@ function reviewLocal(o){
   });
   if(kw.some(function(k){return /\b(woman|man|girl|boy|child|baby|toddler)\b/.test(k)}))kw=kw.filter(function(k){return !/^(adult person|adult|person|people|individual)$/.test(k)});
   kw=dropTwins(kw);
+  var sc=smartClean(kw);kw=sc.kw;dg.cleanup=sc.removed;
   kw=kw.filter(function(k){return !(COLOR_BARE.test(k)&&kw.some(function(o){return o!==k&&o.split(" ").indexOf(k)>=0}))});
   dg.kept=Math.min(kw.length,PLATFORM.kwMax);kw=kw.slice(0,PLATFORM.kwMax);
   /* v15.6 recording only: words added from visible elements, and model words removed by the filters */
