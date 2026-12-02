@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-UE/ErVKyLhHgWDil3pIkLXaiNioojO6k/fQyUpsIOWU='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-8jOxy0V/l3I7uxrj8p5wjmquWQ18Z4YsbygGMDm7110='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -258,7 +258,7 @@ var COUNTER_URL="";   // Cloudflare Worker counter URL, empty = not connected (a
 var DAILY_LIMIT=2000;   // free photos per day per visitor (platform fair-use limit, not a Google quota)
 var LANGS=[["ar","العربية","rtl"],["en","English","ltr"],["fr","Français","ltr"],["es","Español","ltr"],["de","Deutsch","ltr"],["it","Italiano","ltr"],["pt","Português","ltr"],["ru","Русский","ltr"],["tr","Türkçe","ltr"],["zh","简体中文","ltr"],["ja","日本語","ltr"],["ko","한국어","ltr"]];
 var API="https://generativelanguage.googleapis.com/v1beta/";
-var PACE_MS=2500,PACE_MIN=900,PACE_MAX=20000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=120000,STALL_MS=150000,MAX_WORKERS=16,PREP_SLOTS=3,REL_ON=true;   // tuning (tests may shrink the times)
+var PACE_MS=2500,PACE_MIN=900,PACE_MAX=20000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=120000,STALL_MS=150000,MAX_WORKERS=16,PREP_SLOTS=3,REL_ON=true;var REL_ROUNDS=3;   // tuning (tests may shrink the times)
 var $=function(i){return document.getElementById(i)};
 
 /* ================= Platforms (add new stock sites here) ================= */
@@ -875,8 +875,14 @@ function modelContra(w,F){
   return "";
 }
 var REL_SCHEMA={type:"OBJECT",properties:{related:{type:"ARRAY",items:{type:"OBJECT",properties:{text:{type:"STRING"},anchor:{type:"STRING"}},required:["text","anchor"]}}},required:["related"]};
-function promptRel(r){
-  return "You are adding search terms for a stock photo. Look at the image again.\nFacts already found: "+r.clearLog.join("; ")+"\nKeywords already accepted (do NOT repeat or reword any of them): "+r.keywords.join(", ")+"\nList up to 30 NEW search terms (one to three words each) that a buyer could type to find exactly this image and that are NOT in the list above: other words for the same visible subject, visible attributes (colours, materials, textures, shapes, patterns), the concept or theme the image shows, the composition or use (for example close up, copy space, vertical) and the usual stock search term for each visible thing. Each as {text, anchor}, where anchor is the visible thing in THIS image that justifies the term. Nothing that is not visible, no brand names, no mood or marketing words, no body-part filler, no placeholder words. Return an empty list rather than invent. JSON only.";
+var REL_FACETS=[
+  "visible attributes of each thing in the image: colours, materials, textures, patterns, shapes, finishes, sizes, details of garments, accessories and objects",
+  "composition, framing, camera view, light, background and setting terms for the image, and the people's pose, expression and hair as plainly visible, plus visible copy space or negative space when it is really there",
+  "other words buyers type for the same visible subjects: close synonyms, the plain category name of each visible thing, and the concept or theme the image really shows"
+];
+function promptRel(r,n){
+  var rej=[];try{(r.audit.dropped||[]).forEach(function(d){if(/related term rejected|same meaning|repeats|already/.test(d.reason||"")&&rej.length<60)rej.push(d.w)})}catch(e){}
+  return "You are adding search terms for a stock photo. Look at the image again.\nFacts already found: "+r.clearLog.join("; ")+"\nKeywords already accepted (do NOT repeat or reword any of them): "+r.keywords.join(", ")+(rej.length?"\nTerms already rejected (do not offer them again): "+rej.join(", "):"")+"\nThis round, list up to 30 NEW terms (one to three words each) about: "+REL_FACETS[Math.min((n||1)-1,REL_FACETS.length-1)]+".\nEach as {text, anchor}, where anchor is the visible thing in THIS image that justifies the term. Only what is really visible. No brand names, no mood or marketing words, no health, beauty-care or use-case words, no camera-technique words, no body-part filler, no placeholder words. Do not count or describe people differently from the facts above. Return an empty list rather than invent. JSON only.";
 }
 function needGap(r){var F=r.factsObj;return (F.people.length>0||F.objects.length>=4)&&r.keywords.length<30&&r.imageType!=="background_pattern"&&r.imageType!=="abstract"}
 function promptGap(r){
@@ -1124,7 +1130,7 @@ function buildKeywords(F){
   kw=kw.filter(function(k){if(!COLOR_BARE.test(k))return true;if(kw.some(function(o){return o!==k&&o.split(" ").indexOf(k)>=0})){dg.dup++;dropped.push({w:k,reason:"colour already in a coloured phrase"});return false}return true});
   /* related terms (user rule, 18 fix): only while the count is under 40 (filled up to 50); each must be tied to a visible fact (its anchor), pass the same filters, and may be a synonym or theme but never a repeat */
   dg.relIn=(F.related||[]).length;dg.relAdded=[];
-  if(kw.length<40&&F.related&&F.related.length){
+  if(kw.length<PLATFORM.kwMax&&F.related&&F.related.length){
     var relSeen={},relStem={},relSort={};kw.forEach(function(k){relSeen[k]=1;var s0=normKey(k).split(" ").map(stem).join(" ");relStem[s0]=1;relSort[s0.split(" ").sort().join(" ")]=1});
     F.related.forEach(function(rr){
       var w=rr.w.toLowerCase();if(kw.length>=PLATFORM.kwMax)return;
@@ -1554,18 +1560,23 @@ function analyse(file,buf,hash,release){
       r.audit.gapReview={before:before,after:r2.keywords.length,addedFacts:added,note:"not better, first pass kept"};return r;
     }).catch(function(e){if(e.message==="OFFLINE"||e.message==="QUOTA_ALL"||e.message==="stopped")throw e;r.audit.gapReview={before:before,error:String(e&&e.message||e).slice(0,40)};return r});
   }).then(function(r){
-    /* user rule (35-50 keywords): ONE extra light call, only when the first pass left fewer than 35. The accepted keywords go in as an exclusion list; the new terms must be anchored and pass the same filters. Same model, never a heavier one. */
-    if(!REL_ON||r.keywords.length>=40||r.keywords.length<20||!rawKept||ctl.stop||r.imageType==="background_pattern")return r;
-    var before=r.keywords.length;
-    return callModel(b64,promptRel(r),REL_SCHEMA,http,"related terms: only "+before+" keywords after the first pass").then(function(j4){
-      calls.push(callMeta("related","new related terms review",j4));
-      var g=modelText(j4),list=Array.isArray(g&&g.related)?g.related:[];
-      rawKept.related=(Array.isArray(rawKept.related)?rawKept.related:[]).concat(list.slice(0,40));
-      var r2=buildFromFacts(rawKept);r2.calls=calls;
-      r2.audit.relReview={before:before,after:r2.keywords.length,asked:list.length};
-      if(r2.keywords.length>=before)return r2;
-      r.audit.relReview={before:before,after:r2.keywords.length,asked:list.length,note:"not better, first pass kept"};return r;
-    }).catch(function(e){if(e.message==="OFFLINE"||e.message==="QUOTA_ALL"||e.message==="stopped")throw e;r.audit.relReview={before:before,error:String(e&&e.message||e).slice(0,40)};return r});
+    /* user rule (50 keywords, accuracy first): up to 3 extra rounds on the same light model, each asking for a DIFFERENT facet and receiving every accepted AND every rejected term as an exclusion list. A round runs only while the count is under 50 and the previous round added something. New terms must be anchored to a visible fact and pass the same filters. Nothing is padded: when no valid term is left the photo stays under 50 and is reported as such. */
+    if(!REL_ON||r.keywords.length>=PLATFORM.kwMax||!rawKept||ctl.stop||r.imageType==="background_pattern")return r;
+    var rounds=[],cur=r;
+    function round(n){
+      if(n>REL_ROUNDS||cur.keywords.length>=PLATFORM.kwMax||ctl.stop)return Promise.resolve(cur);
+      var before=cur.keywords.length;
+      return callModel(b64,promptRel(cur,n),REL_SCHEMA,http,"related terms round "+n+": "+before+" keywords so far").then(function(j4){
+        calls.push(callMeta("related","related terms round "+n,j4));
+        var g=modelText(j4),list=Array.isArray(g&&g.related)?g.related:[];
+        rawKept.related=(Array.isArray(rawKept.related)?rawKept.related:[]).concat(list.slice(0,40));
+        var r2=buildFromFacts(rawKept);r2.calls=calls;
+        rounds.push({round:n,before:before,after:r2.keywords.length,asked:list.length});
+        if(r2.keywords.length<=before){r2=cur;return cur}
+        cur=r2;return round(n+1);
+      }).catch(function(e){if(e.message==="OFFLINE"||e.message==="QUOTA_ALL"||e.message==="stopped")throw e;rounds.push({round:n,before:before,error:String(e&&e.message||e).slice(0,40)});return cur});
+    }
+    return round(1).then(function(f){f.audit.relReview={start:r.keywords.length,end:f.keywords.length,rounds:rounds,reached50:f.keywords.length>=PLATFORM.kwMax};return f});
   }).then(function(r){
     r.audit.requests=http.length;
     return r;
