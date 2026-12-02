@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-/uHyrdPfANsSozDAO1EOxTPpQ47qHcJbeouhB2Ct3DQ='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-9b6Pp0s3WVoqrRB+Ub4fJzhVOAVUEjKkIgW9x8wEz+o='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -621,7 +621,10 @@ function callModel(b64,promptText,schema,led,reason){
       return readErr(r).then(function(x){
         var m=x.msg;if(_e){_e.status=x.s;_e.ms=Date.now()-_t0}
         if((x.s===429||/RESOURCE_EXHAUSTED/.test(m))&&!/limit:\s*0\b/.test(m)){
-          if(/PerDay|per day|daily/i.test(m)){why="key hit its daily quota, next key";k.exDay=pacificDay();saveKeys();renderKeys();return attempt()}
+          if(/PerDay|per day|daily/i.test(m)){
+            /* the free daily quota is counted PER MODEL: when the model was chosen automatically, only this model is used up for today; try the next free model before marking the key */
+            if(!prefs.modelPicked&&prefs.model===usedModel&&!badModels[usedModel]){badModels[usedModel]=1;why="daily quota of this model is used up, switched to the next free model";return loadModels().then(function(){tries=0;return attempt()},function(){k.exDay=pacificDay();saveKeys();renderKeys();why="no other model left, key marked used up";return attempt()})}
+            why="key hit its daily quota, next key";k.exDay=pacificDay();saveKeys();renderKeys();return attempt()}
           var d=m.match(/retry(?:Delay)?\D{0,12}(\d+(?:\.\d+)?)s/i);
           k.fail=Math.min((k.fail||0)+1,6);k.ok=0;k.gap=Math.min(PACE_MAX,Math.round((k.gap||PACE_MS)*1.6));ctl.n429++;ctl.last429=Date.now();
           k.until=Date.now()+Math.max(d?parseFloat(d[1])*1000:0,Math.min(60000,BACKOFF_MS*Math.pow(2,k.fail-1)))+300;
@@ -1897,7 +1900,7 @@ function wire(){
   $("bAddKeys").onclick=function(){var r=addKeys($("keysIn").value);$("keysIn").value="";if(r.added){Promise.all(keys.filter(function(k){return k.status==="untested"}).map(testKey)).then(function(){saveKeys();renderKeys();return loadModels()}).then(function(){modelsOk=true;renderModels()},function(){})}banner(r.found?t("keys_added",{n:r.added,total:r.found}):t("keys_none_found"),"keys",!r.found)};
   $("bTestKeys").onclick=function(){
     if(!keys.length){banner(t("keys_none"),"keys",true);return}
-    Promise.all(keys.map(testKey)).then(function(r){saveKeys();renderKeys();banner(t("keys_tested",{ok:r.filter(function(x){return x==="ok"}).length,total:r.length}),"keys",false);if(!prefs.models.length)loadModels().catch(function(){})});
+    keys.forEach(function(k){if(k.exDay){k.exDay="";k.until=0}});Promise.all(keys.map(testKey)).then(function(r){saveKeys();renderKeys();banner(t("keys_tested",{ok:r.filter(function(x){return x==="ok"}).length,total:r.length}),"keys",false);if(!prefs.models.length)loadModels().catch(function(){})});
   };
   $("bBackup").onclick=backup;$("bDiag").onclick=downloadDiag;
   $("bRestore").onclick=function(){$("restoreFile").value="";$("restoreFile").click()};
