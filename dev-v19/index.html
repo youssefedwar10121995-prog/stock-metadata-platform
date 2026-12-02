@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-ypFAYqqBP42pJauDq49cy3NibjZkIiQlysquHQd6OLo='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-tQddp0VFJPqmhEx4sG0Vie+PhP2DqOz/EI6JMT2RZXg='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -878,6 +878,13 @@ var REL_SCHEMA={type:"OBJECT",properties:{related:{type:"ARRAY",items:{type:"OBJ
 var REL_FACETS=[
   "This is the ONLY extra request, so give a full list of different terms (aim for 30 or more valid ones). Cover: (a) visible attributes of each thing: colours, materials, patterns, shapes, garment and accessory details; (b) composition, framing, camera angle, light, background and setting, pose and expression; (c) plain category names and close buyer search words for the visible subjects. Also add suitable general terms: kind=\"category\" for the subject, style or image type buyers search (fashion, portrait, studio shot, full body), kind=\"mood\" for a plain mood the image really shows (calm, minimalist, bright, simple), kind=\"use\" only for a clear commercial use (fashion catalog, e-commerce, online store, fashion advertising); at most 3 of kind use or mood; everything else kind=\"visible\". Each term must relate to this image. No invented objects. No body-part words (nose, lips, neck, head, stomach, skin), no 'human' prefix, no skin texture or pigment words. No website, banner, social media, profile or portfolio words. No health, skincare, beauty-care, dental or hygiene words",
   "LAST CHANCE: the list is still under 40. Add general descriptive terms that truly describe this image and are not repeats or same-meaning words of the accepted or rejected terms: the person (age group, hair, appearance), clothing, pose, expression, light, background, place, composition, camera angle, orientation, image type, subject and style categories buyers search (kind=\"category\"), plain mood (kind=\"mood\"), and one or two clear commercial uses (kind=\"use\"). General terms are fine. Only what relates to this image. No invented objects, no body-part words, no skin texture or pigment words, no website, banner, social media or portfolio words, no health, skincare, beauty-care, dental or hygiene words"];
+var FACET_FIELDS=[["colours_and_materials","visible","colours, materials, patterns and textures of the visible things"],["clothing_and_accessories","visible","each visible garment, shoe and accessory, with colour and fit or detail"],["hair_and_appearance","visible","hair and the plainly visible look of the person (age group such as young adult or adult only)"],["pose_and_expression","visible","pose, body position, gaze and expression"],["light_and_tone","visible","light and colour tone"],["background_and_setting","visible","background, wall, floor, setting"],["composition_and_camera","visible","framing, shot size, camera angle, orientation, copy space only if really present"],["subject_and_category","category","subject, style and image type buyers search"],["mood","mood","plain mood really shown (calm, bright, minimalist)"],["commercial_use","use","clear commercial uses (fashion catalog, e-commerce, online store, fashion advertising)"]];
+var FACET_SCHEMA={type:"OBJECT",properties:(function(){var o={};FACET_FIELDS.forEach(function(f){o[f[0]]={type:"ARRAY",items:{type:"STRING"}}});return o})(),required:FACET_FIELDS.map(function(f){return f[0]})};
+function facetToRelated(g){var out=[];if(!g||typeof g!=="object")return out;FACET_FIELDS.forEach(function(f){var a=Array.isArray(g[f[0]])?g[f[0]]:[];a.slice(0,10).forEach(function(t){if(typeof t==="string"&&t.trim())out.push({text:t,anchor:f[0].replace(/_/g," "),visible:f[1]==="visible",kind:f[1]})})});return out}
+function promptFacet(r){
+  var acc=r.keywords.join(", ");
+  return "You are adding search terms for a stock photo. Look at the image again.\nFacts already found: "+r.clearLog.join("; ")+"\nKeywords already accepted (do NOT repeat or reword any of them): "+acc+"\nFill EACH field of the JSON with 4 to 8 NEW, different short terms (one to three words each) that describe THIS image: "+FACET_FIELDS.map(function(f){return f[0]+" = "+f[2]}).join("; ")+".\nVisible fields: only what you can actually see. No invented objects, no brand names, no body-part words (nose, lips, neck, head, stomach, skin), no skin texture or pigment words, no age guesses (no teenager, adolescent, child), no ethnicity or race words, no sensual or nudity-related words, no health, skincare, beauty-care, dental or hygiene words, no website, banner, social media or portfolio words. Use an empty list for a field when nothing suitable exists. JSON only.";
+}
 function promptRel(r,n){
   var rej=[];try{(r.audit.dropped||[]).forEach(function(d){if(/related term rejected|same meaning|repeats|already/.test(d.reason||"")&&rej.length<60)rej.push(d.w)})}catch(e){}
   var chk=[];try{(r.audit.dropped||[]).forEach(function(d){if(/not backed by visible facts/.test(d.reason||"")&&chk.length<25&&chk.indexOf(d.w)<0)chk.push(d.w)})}catch(e){}
@@ -912,7 +919,7 @@ function normFacts(raw){
   var F={people:[],objects:[],setting:null,light:null,camera:null,concepts:[],clearLog:[],unsureLog:[],type:TYPES.indexOf(raw.image_type)>=0?raw.image_type:"other",
     category:SS_CATS.filter(function(c){return c.toLowerCase()===String(raw.category||"").toLowerCase()})[0]||"Miscellaneous",
     rawTitle:cleanText(raw.title||""),rawDesc:cleanText(raw.description||"")};
-  F.modelKw=(Array.isArray(raw.keywords)?raw.keywords:[]).slice(0,90).map(function(k0){if(k0&&typeof k0==="object")return {w:fClean(k0.text),obj:true,vis:k0.basis==="visible"};return {w:fClean(k0),obj:false,vis:false}}).filter(function(x){return x.w});F.related=(Array.isArray(raw.related)?raw.related:[]).slice(0,40).map(function(k0){return k0&&typeof k0==="object"?{w:fClean(k0.text),a:fClean(k0.anchor||""),v:k0.visible===true,k:String(k0.kind||"").toLowerCase()}:null}).filter(function(r){return r&&r.w&&r.a});F.repairs=[];F.rawTitleShort=cleanText(raw.title_short||"");
+  F.modelKw=(Array.isArray(raw.keywords)?raw.keywords:[]).slice(0,90).map(function(k0){if(k0&&typeof k0==="object")return {w:fClean(k0.text),obj:true,vis:k0.basis==="visible"};return {w:fClean(k0),obj:false,vis:false}}).filter(function(x){return x.w});F.related=(Array.isArray(raw.related)?raw.related:[]).slice(0,90).map(function(k0){return k0&&typeof k0==="object"?{w:fClean(k0.text),a:fClean(k0.anchor||""),v:k0.visible===true,k:String(k0.kind||"").toLowerCase()}:null}).filter(function(r){return r&&r.w&&r.a});F.repairs=[];F.rawTitleShort=cleanText(raw.title_short||"");
   (Array.isArray(raw.people)?raw.people:[]).slice(0,8).forEach(function(p0){
     p0=p0&&typeof p0==="object"?p0:{};
     var p={who:["woman","man","girl","boy","person"].indexOf(p0.who)>=0?p0.who:"person",
@@ -1141,12 +1148,23 @@ function buildKeywords(F){
   });
   /* one bare colour only when no coloured phrase carries it */
   kw=kw.filter(function(k){if(!COLOR_BARE.test(k))return true;if(kw.some(function(o){return o!==k&&o.split(" ").indexOf(k)>=0})){dg.dup++;dropped.push({w:k,reason:"colour already in a coloured phrase"});return false}return true});
+  /* contradiction audit: single-source invariants from the facts (one pose per person, one indoor/outdoor, one orientation, one colour per garment) */
+  var contra=[];
+  var poseSeen={};kw=kw.filter(function(k){
+    var m=F.people.find(function(p){return p.pose.kind&&(k===p.pose.kind||k===p.pose.kind+" "+p.pose.detail||k===p.who+" "+p.pose.kind)});
+    if(!m)return true;
+    if(poseSeen[m.label]&&poseSeen[m.label]!==m.pose.kind){contra.push("pose conflict for "+m.label+": kept "+poseSeen[m.label]+", dropped "+k);dg.dup++;return false}
+    poseSeen[m.label]=m.pose.kind;return true;
+  });
+  ["indoors","outdoors"].forEach(function(x){if(kw.indexOf(x)>=0&&F.setting.indoors&&x!==F.setting.indoors){contra.push("setting conflict: dropped "+x);kw=kw.filter(function(k){return k!==x});dg.dup++}});
+  ["vertical","horizontal","square"].forEach(function(x){if(kw.indexOf(x)>=0&&F.camera.orientation&&x!==F.camera.orientation){contra.push("orientation conflict: dropped "+x);kw=kw.filter(function(k){return k!==x});dg.dup++}});
+  kw=polish18(kw,F,drop);
   /* related terms (user rule, 18 fix): only while the count is under 40 (filled up to 50); each must be tied to a visible fact (its anchor), pass the same filters, and may be a synonym or theme but never a repeat */
   dg.relIn=(F.related||[]).length;dg.relAdded=[];dg.relSpecial=0;
   if(kw.length<PLATFORM.kwMax&&F.related&&F.related.length){
     var relSeen={},relStem={},relSort={};kw.forEach(function(k){relSeen[k]=1;var s0=normKey(k).split(" ").map(stem).join(" ");relStem[s0]=1;relSort[s0.split(" ").sort().join(" ")]=1});
     F.related.forEach(function(rr){
-      var w=rr.w.toLowerCase();if(kw.length>=PLATFORM.kwMax)return;
+      var w=rr.w.toLowerCase();if(kw.length>=PLATFORM.kwMax){drop(w,"related term rejected: over the "+PLATFORM.kwMax+" keyword limit");return}
       var why="",use=(rr.k==="use"&&USE_OK.test(w))||(rr.k==="mood"&&MOOD_OK.test(w))||(rr.k==="category"&&CAT_OK.test(w));
       if(use&&dg.relSpecial>=6){use=false;why="too many general terms already"}
       if(!kwShapeOk(w))why="too long or too many words";
@@ -1172,17 +1190,6 @@ function buildKeywords(F){
       drop(w,"related term rejected: "+why);
     });
   }
-  /* contradiction audit: single-source invariants from the facts (one pose per person, one indoor/outdoor, one orientation, one colour per garment) */
-  var contra=[];
-  var poseSeen={};kw=kw.filter(function(k){
-    var m=F.people.find(function(p){return p.pose.kind&&(k===p.pose.kind||k===p.pose.kind+" "+p.pose.detail||k===p.who+" "+p.pose.kind)});
-    if(!m)return true;
-    if(poseSeen[m.label]&&poseSeen[m.label]!==m.pose.kind){contra.push("pose conflict for "+m.label+": kept "+poseSeen[m.label]+", dropped "+k);dg.dup++;return false}
-    poseSeen[m.label]=m.pose.kind;return true;
-  });
-  ["indoors","outdoors"].forEach(function(x){if(kw.indexOf(x)>=0&&F.setting.indoors&&x!==F.setting.indoors){contra.push("setting conflict: dropped "+x);kw=kw.filter(function(k){return k!==x});dg.dup++}});
-  ["vertical","horizontal","square"].forEach(function(x){if(kw.indexOf(x)>=0&&F.camera.orientation&&x!==F.camera.orientation){contra.push("orientation conflict: dropped "+x);kw=kw.filter(function(k){return k!==x});dg.dup++}});
-  kw=polish18(kw,F,drop);
   dg.modelOnly=dg.modelOnly.filter(function(w){return kw.indexOf(w)>=0});
   dg.kept=Math.min(kw.length,PLATFORM.kwMax);
   if(kw.length>PLATFORM.kwMax)kw.slice(PLATFORM.kwMax).forEach(function(k){dropped.push({w:k,reason:"over the "+PLATFORM.kwMax+" keyword limit"})});
@@ -1582,11 +1589,11 @@ function analyse(file,buf,hash,release){
     function round(n){
       if(n>REL_ROUNDS||reqN>=REL_ROUNDS||cur.keywords.length>=REL_MIN||ctl.stop)return Promise.resolve(cur);
       var before=cur.keywords.length;
-      return callModel(b64,promptRel(cur,n),REL_SCHEMA,http,"related terms round "+n+": "+before+" keywords so far").then(function(j4){
+      var fct=n===1;return callModel(b64,fct?promptFacet(cur):promptRel(cur,n),fct?FACET_SCHEMA:REL_SCHEMA,http,"related terms round "+n+": "+before+" keywords so far").then(function(j4){
         reqN++;
         calls.push(callMeta("related","related terms round "+n,j4));
-        var g=modelText(j4),list=Array.isArray(g&&g.related)?g.related:[];
-        rawKept.related=(Array.isArray(rawKept.related)?rawKept.related:[]).concat(list.slice(0,40));
+        var g=modelText(j4),list=Array.isArray(g&&g.related)?g.related:facetToRelated(g);
+        rawKept.related=(Array.isArray(rawKept.related)?rawKept.related:[]).concat(list.slice(0,60));
         var r2=buildFromFacts(rawKept);r2.calls=calls;
         rounds.push({round:n,before:before,after:r2.keywords.length,asked:list.length});
         if(r2.keywords.length>before)cur=r2;
