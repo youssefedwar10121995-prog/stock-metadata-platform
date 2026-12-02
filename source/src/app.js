@@ -293,7 +293,7 @@ var SCHEMA={type:"OBJECT",properties:{
 function promptMain(){
   return "You are a senior stock-photo metadata editor for "+PLATFORM.name+". Analyse the image and return JSON only.\n"+
   "EVIDENCE RULE (most important): only state what you can actually SEE in this image. Never guess, never assume. If unsure, leave it out.\n"+
-  "PEOPLE RULE: for people describe only what is visible: number of people, age group (child, teenager, adult, senior), clothing, pose, action, expression, setting. NEVER state or guess race, ethnicity, nationality, religion, skin colour, sexual orientation, health, disability, wealth, job success, personality, name, or exact age.\n"+
+  "PEOPLE RULE: when a person is clearly a woman, girl, man or boy by how they look, write exactly that (for example young woman, man, girl) in the title, description, visible_elements and keywords. Never write person, adult person or individual for such a person; use person only when it is truly not visible. For people describe only what is visible: number of people, age group (child, teenager, young adult, adult, senior), clothing, pose, action, expression, setting. NEVER state or guess race, ethnicity, nationality, religion, skin colour, sexual orientation, health, disability, wealth, job success, personality, name, or exact age.\n"+
   "Step 1: pick image_type from the allowed list. List visible_elements: 40 to 55 short distinct items (1 to 3 words each) you clearly see, in this priority: (1) the person: age group, hair style and colour, make-up, jewellery and each accessory, every garment with colour, material, pattern, neckline, sleeves; (2) pose, expression, visible action; (3) every object and prop; (4) background, place, light, time of day, weather, camera angle, composition; (5) a concept only if the image truly shows it. One fact per item, never the same fact worded twice. Be exhaustive here, because keywords are checked against this list. Put abstract ideas the image clearly shows in concepts (max 6, only if obvious, e.g. teamwork only when people are visibly working together).\n"+
   "Step 2: title: a commercial search-engine title, 5 to 12 words and at most 70 characters, plain words, no commas, no colons, no quotes, no brand names. Start with the main subject, then the most searchable specifics (action, setting, key detail). It must be a natural phrase, not a keyword list. Example: Golden retriever puppy running on green grass in sunny park.\n"+
   "Step 3: description: ONE natural, factual English sentence, 100 to "+Math.min(prefs.descMax,PLATFORM.descMax+50)+" characters, never more than "+prefs.descMax+". Main subject first, then key visible elements, and place only if clearly identifiable (landmark or sign). No hype, no brand names, no people names, nothing that is not visible. Do not repeat the title word for word.\n"+
@@ -441,6 +441,22 @@ function grpKey(w){
   if(w==="afro"||w==="curly")return "hairtype";
   return "";
 }
+/* v15.7: phrases that sound like keywords but describe nothing: style/fashion labels, "X visible" body notes, logos */
+var STYLE_PH=/^((high |haute )?fashion|modern|minimalist|minimal|classic|casual|contemporary|editorial|commercial|trendy|chic|urban|street|studio|fitness|sport|sporty)\s+(styling|style|portrait|portraiture|photography|photoshoot|shoot|look|attire|outfit|wear|vibe|aesthetic|session)$|^(modeling|modelling|styling|fashion shoot|photo shoot|photoshoot|editorial photography|fashion photography|portrait photography|studio photography)$/;
+var VISIBLE_END=/\b(visible|exposed|showing)$/;
+var LOGO_PH=/\b(logo|logotype|watermark|trademark)s?$/;
+/* near twins among kept keywords: metal vs silver/gold item, bare orientation vs "vertical frame", shot/view suffixes */
+function dropTwins(kw){var out=[];var set={};kw.forEach(function(k){set[k]=1});
+  kw.forEach(function(k){var m,drop=false;
+    if((m=k.match(/^(metal|metallic)\s+(.+)$/))){drop=["silver","gold","golden","bronze","copper","steel","brass"].some(function(c){return set[c+" "+m[2]]})}
+    else if((m=k.match(/^(silver|gold|golden|bronze|copper|steel|brass)\s+(.+)$/))){drop=set["metal "+m[2]]&&out.indexOf("metal "+m[2])>=0?false:false}
+    if(!drop&&/^(vertical|horizontal)\s+(frame|composition|format|orientation)$/.test(k)&&set[k.split(" ")[0]])drop=true;
+    if(!drop&&k==="portrait orientation"&&(set.vertical||set["vertical frame"]||set["vertical composition"]))drop=true;
+    if(!drop&&(m=k.match(/^(.+)\s+(shot|view)$/))&&set[m[1]]&&/^(close up|closeup|full length|half body|head and shoulders|upper body|side profile|profile|front|back|three quarter)$/.test(m[1]))drop=true;
+    if(!drop&&k==="side profile view"&&(set["profile view"]||set["side profile"]))drop=true;
+    if(!drop)out.push(k)});
+  /* metal X kept first, then silver X: remove the earlier metal X */
+  return out.filter(function(k){var m=k.match(/^(metal|metallic)\s+(.+)$/);return !(m&&["silver","gold","golden","bronze","copper","steel","brass"].some(function(c){return out.indexOf(c+" "+m[2])>=0}))})}
 function reviewLocal(o){
   var flags=[],desc=trimDesc(scrubText(cleanText(o.description)),prefs.descMax),kwIn=Array.isArray(o.keywords)?o.keywords:String(o.keywords||"").split(",");
   if(BRANDS.test(desc))flags.push("brand");
@@ -449,7 +465,9 @@ function reviewLocal(o){
   title=limitTitle(title,70);
   if(title.split(" ").length<2||title.toLowerCase()===desc.toLowerCase())title=limitTitle(desc.split(/[.,;:]/)[0],70);
   var evSrc=(o.evid||(o.visible_elements||[]).concat(o.concepts||[])).map(function(x){return cleanText(x)}).filter(Boolean).slice(0,120);
-  var useEv=evSrc.length>=3;
+  var useEv=evSrc.length>=3;var gfix=0;
+  /* v15.7: a clearly visible woman/man must not stay "person" in title and description when the listed evidence names exactly one gender */
+  (function(){var t=evSrc.concat(kwIn.map(function(x){return cleanText(x)})).join(" ").toLowerCase();var f=/\b(woman|women|girl|lady)\b/.test(t),m=/\b(man|men|boy|guy)\b/.test(t);if(f===m)return;var fm=/\b(girl)\b/.test(t)&&!/\bwoman\b/.test(t)?"girl":"woman",w=f?fm:"man";if(/\b(women|men|people|persons|couple|family|group)\b/.test(t))return;var fix=function(x){return x.replace(/\b(an?|the)\s+(adult|young|young adult)\s+(person|individual)\b/gi,function(_,ar,ag){var g=ag.toLowerCase()==="young"||ag.toLowerCase()==="young adult"?"young "+w:w;return(/^[aeiou]/.test(g)?"an ":"a ")+g}).replace(/\b(an?|the)\s+(person|individual)\b/gi,function(){return"a "+w}).replace(/\b(adult|young adult)\s+(person|individual)\b/gi,w)};var t0=title,d0=desc;title=fix(title);desc=fix(desc);gfix=(t0!==title?1:0)+(d0!==desc?2:0)})();
   var ev=[];evSrc.concat([title,desc,String(o.category||"").replace(/\//g," ")]).forEach(function(x){evTok(x).forEach(function(t0){ev.push(t0)})});
   var ppl=/^people/.test(String(o.image_type||""))||ev.some(function(t0){return PPL_EV.test(t0)});
   var gbare=[],seenGrp={},bodyN=0,wearSens=SENSITIVE_WEAR.test(title+" "+desc+" "+kwIn.join(" ")),seenSyn={},seen={},seenStem={},seenSort={},kw=[],dg={in:kwIn.length,abs:0,body:0,grp:0,len:0,generic:0,brand:0,sens:0,unsup:0,dup:0,unsupSample:[],sensSample:[],useEv:useEv,evN:evSrc.length,ppl:ppl};
@@ -463,6 +481,7 @@ function reviewLocal(o){
     if(ABSTRACT.test(w)||ABSTRACT_PH.test(w)||FILLER.test(w)||SUBJ_ANY.test(w)||VAGUE_BARE.test(w)||(VAGUE_END.test(w)&&!/^(copy|negative) space$/.test(w))){dg.abs++;return}
     if(/\bangle$/.test(w)&&!ANGLE_OK.test(w)){dg.abs++;return}
     if(GUESS_PH.test(w)){dg.abs++;return}
+    if(STYLE_PH.test(w)||VISIBLE_END.test(w)||LOGO_PH.test(w)){dg.abs++;return}
     var ft=w.split(" ");if(ft.length>=2&&ft.every(function(x){return FASH_SET[x]})&&!FASH_OK.test(w)){dg.abs++;return}
     if(GENERIC_BARE.test(w)){gbare.push(w);return}
     if(/\bwall$/.test(w)){if(seenGrp.wall){dg.grp++;return}seenGrp.wall=1}
@@ -475,11 +494,13 @@ function reviewLocal(o){
     if(sk)seenSyn[sk]=1;
     seen[w]=1;seenStem[st]=1;seenSort[so]=1;kw.push(w);
   });
-  if(kw.some(function(k){return /\b(woman|man|girl|boy|child|baby|toddler)\b/.test(k)}))kw=kw.filter(function(k){return k!=="person"&&k!=="people"});
+  if(kw.some(function(k){return /\b(woman|man|girl|boy|child|baby|toddler)\b/.test(k)}))kw=kw.filter(function(k){return !/^(adult person|adult|person|people|individual)$/.test(k)});
+  kw=dropTwins(kw);
   kw=kw.filter(function(k){return !(COLOR_BARE.test(k)&&kw.some(function(o){return o!==k&&o.split(" ").indexOf(k)>=0}))});
   dg.kept=Math.min(kw.length,PLATFORM.kwMax);kw=kw.slice(0,PLATFORM.kwMax);
   /* v15.6 recording only: words added from visible elements, and model words removed by the filters */
   (function(){var inS={};kwIn.forEach(function(x){inS[cleanText(x).toLowerCase().replace(/^[\s"'.,;:!?()\-]+|[\s"'.,;:!?()\-]+$/g,"")]=1});var outS={};kw.forEach(function(k){outS[k]=1});dg.fillAdded=kw.filter(function(k){return !inS[k]});dg.removedModel=Object.keys(inS).filter(function(k){return k&&!outS[k]}).slice(0,70);dg.visibleCount=evSrc.length})();
+  dg.gender={words:kw.filter(function(k){return /\b(woman|women|man|men|girl|boy|lady|guy)\b/.test(k)}),personWords:kw.filter(function(k){return /\b(person|people|individual)\b/.test(k)}),titleHasGender:/\b(woman|women|man|men|girl|boy)\b/i.test(title),titleHasPerson:/\b(person|people|individual)\b/i.test(title),descHasGender:/\b(woman|women|man|men|girl|boy)\b/i.test(desc),descHasPerson:/\b(person|people|individual)\b/i.test(desc),fixedByCode:gfix,title:title,desc:desc};
   var cat=SS_CATS.filter(function(c){return c.toLowerCase()===String(o.category||"").toLowerCase()})[0]||"Miscellaneous";
   var type=TYPES.indexOf(o.image_type)>=0?o.image_type:"other";
   if(desc.split(" ").length<5)flags.push("desc");
