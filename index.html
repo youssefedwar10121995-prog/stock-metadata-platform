@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-hwhg+CLvGboFZ5ICTht48oXifWtMUPbnWPD+lAlTsfY='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-vX/Gl85sFLWCfL6w61on4WeY7rJGoqthuX+KyZQIWPI='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -264,7 +264,7 @@ var COUNTER_URL="";   // Cloudflare Worker counter URL, empty = not connected (a
 var DAILY_LIMIT=2000;   // free photos per day per visitor (platform fair-use limit, not a Google quota)
 var LANGS=[["ar","العربية","rtl"],["en","English","ltr"],["fr","Français","ltr"],["es","Español","ltr"],["de","Deutsch","ltr"],["it","Italiano","ltr"],["pt","Português","ltr"],["ru","Русский","ltr"],["tr","Türkçe","ltr"],["zh","简体中文","ltr"],["ja","日本語","ltr"],["ko","한국어","ltr"]];
 var API="https://generativelanguage.googleapis.com/v1beta/";
-var PACE_MS=1500,PACE_MIN=900,PACE_MAX=20000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=120000,STALL_MS=150000,MAX_WORKERS=16,PREP_SLOTS=3,REL_ON=false;var REL_ROUNDS=0,REL_MIN=40;   // tuning (tests may shrink the times)
+var PACE_MS=1500,PACE_MIN=900,PACE_MAX=6000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=120000,STALL_MS=150000,MAX_WORKERS=16,PREP_SLOTS=3,REL_ON=false;var REL_ROUNDS=0,REL_MIN=40;   // tuning (tests may shrink the times)
 var $=function(i){return document.getElementById(i)};
 
 /* ================= Platforms (add new stock sites here) ================= */
@@ -644,10 +644,15 @@ function callModel(b64,promptText,schema,led,reason,opts){
             if(!badModels[usedModel]){badModels[usedModel]=1;why="quota of this model is used up, switched to the next free model";return loadModels().then(function(){tries=0;return attempt()},function(){k.exDay=pacificDay();saveKeys();renderKeys();why="no other model left, key marked used up";return attempt()})}
             why="key hit its quota on the last model, next key";k.exDay=pacificDay();saveKeys();renderKeys();return attempt()
           }
+          /* Keys made in one Google project share one limit, so a 429 is usually the whole pool,
+             not one key. Pause every worker for the wait Google asks for, and keep each key
+             usable again in a second or two instead of parking all of them for up to a minute. */
           var d=m.match(/retry(?:Delay)?\D{0,12}(\d+(?:\.\d+)?)s/i);
-          k.fail=Math.min((k.fail||0)+1,6);k.ok=0;k.gap=Math.min(PACE_MAX,Math.round((k.gap||PACE_MS)*1.6));ctl.n429++;ctl.last429=Date.now();
-          k.until=Date.now()+Math.max(d?parseFloat(d[1])*1000:0,Math.min(60000,BACKOFF_MS*Math.pow(2,k.fail-1)))+300;
-          why="429 rate limit, waited and retried";renderKeys();return attempt();
+          var waitMs=Math.min(30000,Math.max(d?parseFloat(d[1])*1000:0,4000));
+          ctl.n429++;ctl.last429=Date.now();
+          k.ok=0;k.fail=Math.min((k.fail||0)+1,2);k.until=Date.now()+1500;
+          serverCool=Math.max(serverCool,Date.now()+waitMs);
+          why="rate limit from Google, paused "+(waitMs/1000).toFixed(0)+"s then retried";renderKeys();return attempt();
         }
         /* The model itself is overloaded ("high demand", UNAVAILABLE, 5xx): do not hammer it again,
            move straight to the next model in the auto-pick list, and only wait when every model is busy. */
@@ -657,9 +662,9 @@ function callModel(b64,promptText,schema,led,reason,opts){
             why="model overloaded (HTTP "+x.s+"), switched to the next free model";
             return loadModels().then(function(){tries=0;return attempt()},function(){k.fail=Math.min((k.fail||0)+1,6);k.until=Date.now()+Math.min(60000,BACKOFF_MS*Math.pow(2,k.fail-1));why="all models busy, waited";return attempt()})
           }
-          k.fail=Math.min((k.fail||0)+1,6);k.ok=0;ctl.n429++;ctl.last429=Date.now();
-          k.until=Date.now()+Math.min(60000,BACKOFF_MS*Math.pow(2,k.fail-1))+300;
-          why="all models busy (HTTP "+x.s+"), waited and retried";renderKeys();return attempt();
+          k.fail=Math.min((k.fail||0)+1,2);k.ok=0;ctl.n429++;ctl.last429=Date.now();
+          k.until=Date.now()+1500;serverCool=Math.max(serverCool,Date.now()+4000);
+          why="all models busy (HTTP "+x.s+"), paused 4s then retried";renderKeys();return attempt();
         }
         if(x.s===403&&/model|free tier|not available|not supported/i.test(m)&&!/API[_ ]?KEY|key/i.test(m)){if(prefs.model===usedModel)badModels[usedModel]=1;else return attempt();why="model not available for this key (HTTP 403), switched model";return loadModels().then(function(){tries=0;return attempt()},function(){throw new Error("model_404")})}
         if(x.s===401||x.s===403||(x.s===400&&/API[_ ]?KEY/i.test(m))){why="key rejected ("+x.s+"), tried next key";k.status="invalid";saveKeys();renderKeys();return attempt()}
