@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-GaBgYoe1Zz7UAWmMzo1+M/SMcdmJsIUDX/lJBHaPs94='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-ZDu8EYDR2wfLBTPgE2iYspWcWV3BEj14patwfTjskbo='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -634,7 +634,7 @@ function callModel(b64,promptText,schema,led,reason,opts){
       if(r.status===200)return r.json().then(function(j){if(_e){var _c=j&&j.candidates&&j.candidates[0],_u=j&&j.usageMetadata||{};_e.ms=Date.now()-_t0;_e.finish=_c&&_c.finishReason||"";_e.outTok=_u.candidatesTokenCount||0}k.used++;k.fail=0;k.status="ok";k.ok=(k.ok||0)+1;if(k.ok%6===0)k.gap=Math.max(PACE_MIN,Math.round(k.gap*0.9));ctl.lastAct=Date.now();return j});
       return readErr(r).then(function(x){
         var m=x.msg;if(_e){_e.status=x.s;_e.ms=Date.now()-_t0}
-        var gm=String((x.j&&x.j.error&&x.j.error.message)||x.msg||"").replace(/\s+/g," ").slice(0,300);ctl.errText="HTTP "+x.s+" "+usedModel+": "+gm;(ctl.errLog=ctl.errLog||[]).push({at:new Date().toISOString(),model:usedModel,status:x.s,text:gm,picked:!!prefs.modelPicked});if(ctl.errLog.length>12)ctl.errLog.shift();
+        var gm=String((x.j&&x.j.error&&x.j.error.message)||x.msg||"").replace(/\s+/g," ").slice(0,300);if(!(x.s===429||x.s===500||x.s===502||x.s===503||x.s===529))ctl.errText="HTTP "+x.s+" "+usedModel+": "+gm;   /* overload and rate-limit answers are retried silently, they are not errors to show */(ctl.errLog=ctl.errLog||[]).push({at:new Date().toISOString(),model:usedModel,status:x.s,text:gm,picked:!!prefs.modelPicked});if(ctl.errLog.length>12)ctl.errLog.shift();
         if((x.s===429||/RESOURCE_EXHAUSTED/.test(m))&&!/limit:\s*0\b/.test(m)){
           var dayWord=/PerDay|per day|daily/i.test(m),minOnly=/PerMinute|per minute/i.test(m)&&!dayWord,quotaish=/quota|exhaust|PerDay|per day|daily|billing|exceeded|limit/i.test(m)&&!/^\{?"?code"?:429,"message":"rate limit/i.test(m);
           /* any quota/limit message that is not clearly per-minute: this MODEL is used up. Move to the next free model (also when picked by hand, only for this session); keys are marked only when no model is left. */
@@ -1719,7 +1719,7 @@ function batchPrompt(n){
   return "You are a senior stock-photo metadata editor for "+PLATFORM.name+". "+n+" images are attached, in the order given.\n"+
   "Return JSON only: an ARRAY of exactly "+n+" objects, in the same order as the images. Each object has three fields:\n"+
   "- description: ONE stock caption of 100 to 200 characters. Start with the shot type (close-up portrait, half body shot, full body shot, medium shot, detail shot, wide shot), then \"of\" and the subject, then what the person wears or holds, then the setting. One sentence only. Never start with She, He, They, It, Her or His and never write \"She has\" or \"He has\"; no mood, emotion or personality words; no second sentence; nothing that is not visible; no brand names; no file names.\n"+
-  "- keywords: EXACTLY "+BATCH_KW+" different search keywords, the most important first, one to three words each, no repeats, no brand names, no placeholder words such as unknown or none.\n"+
+  "- keywords: "+(BATCH_KW+15)+" to "+(BATCH_KW+25)+" different candidate search keywords for that image, the most important first, one to three words each, no repeats, no brand names, no placeholder words such as unknown or none. The app keeps the best "+BATCH_KW+", so give more than that, all different and all about that image.\n"+
   "- category: one of "+SS_CATS.join(", ")+".\n"+
   "Every image gets its own entry even when two images look alike. Describe only what is in that image. Return nothing but the JSON array.";
 }
@@ -1737,6 +1737,18 @@ function batchKw(list){
   });
   return out;
 }
+function topUpKw(kw,desc){
+  var out=[],seen={};
+  (kw||[]).forEach(function(w){w=String(w||"").toLowerCase().trim();if(w&&!seen[w]&&out.length<BATCH_KW){seen[w]=1;out.push(w)}});
+  if(out.length>=BATCH_KW)return out.slice(0,BATCH_KW);
+  var stop=/^(a|an|the|of|in|on|at|and|with|for|to|by|from|into|over|under|near|as|while|her|his|their|she|he|they|it|is|are|was|were|this|that|these|those)$/;
+  String(desc||"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").split(/\s+/).forEach(function(w){
+    if(out.length>=BATCH_KW||!w||w.length<3||stop.test(w)||seen[w])return;
+    if(looksLikeFileName(w)||BRANDS.test(w)||GENERIC.test(w))return;
+    seen[w]=1;out.push(w);
+  });
+  return out.slice(0,BATCH_KW);
+}
 function batchCat(c){
   return SS_CATS.filter(function(x){return x.toLowerCase()===String(c||"").toLowerCase()})[0]||"";
 }
@@ -1745,7 +1757,6 @@ function batchCat(c){
 function normBatchEntry(e){
   if(!e||typeof e!=="object")return null;
   var kw=batchKw(e.keywords);
-  if(kw.length<35)return null;                 /* only a missing keyword list is worth another request */
   var d=cleanText(e.description||"");
   if(d.length>200)d=d.slice(0,200).replace(/\s+\S*$/,"").replace(/[,;:\s]+$/,"");
   var ok=d.length>=60&&!looksLikeFileName(d)&&!DESC_PRONOUN.test(d)&&DESC_OPENERS.test(d)&&!/[.!?]\s+[A-Z]/.test(d);
@@ -1758,13 +1769,15 @@ function normBatchEntry(e){
     if(d2&&d2.length>=60){d=d2;ok=true;fixed=true}
   }
   if(!ok)return null;
-  return {description:d,keywords:kw.slice(0,BATCH_KW),category:batchCat(e.category)||"Miscellaneous",rebuilt:fixed};
+  kw=topUpKw(kw,d);                            /* top up from this photo's own description, never a new request */
+  if(kw.length<BATCH_KW)return null;           /* still short: worth one smaller batch, then a single request */
+  return {description:d,keywords:kw,category:batchCat(e.category)||"Miscellaneous",rebuilt:fixed};
 }
 function batchEntryOk(e){return !!normBatchEntry(e)}
 function writeBatchItem(x,e0){
   var e=normBatchEntry(e0)||e0;
   var d=trimDesc(cleanText(e.description),prefs.descMax);
-  var kw=(e.keywords||[]).slice(0,BATCH_KW);
+  var kw=topUpKw(e.keywords||[],d);
   var short=d.length>70?d.slice(0,70).replace(/\s+\S*$/,""):d;
   var it={hash:x.hash,name:x.q.file.name,names:[x.q.file.name],size:x.q.file.size,status:"done",
     title:d,titleShort:short,titleBuilt:short,description:d,keywords:kw,
@@ -1951,7 +1964,7 @@ function analyse(file,buf,hash,release){
     var names=[file.name];
     if(stub){delItems([stub.hash])}
     if(old&&old.hash!==hash&&old.names){names=old.names.slice();if(names.indexOf(file.name)<0)names.push(file.name);if(old.status==="failed"||old.hash.indexOf("legacy:")===0||old.hash[0]==="p")delItems([old.hash])}
-    var it={hash:hash,name:file.name,names:names,size:file.size,status:"done",title:r.title,titleShort:r.titleShort,titleBuilt:r.titleBuilt,description:r.description,keywords:r.keywords,category:r.category,imageType:r.imageType,error:"",flags:r.flags.filter(function(f){return f!=="kw"&&f!=="desc"}),
+    var it={hash:hash,name:file.name,names:names,size:file.size,status:"done",title:r.title,titleShort:r.titleShort,titleBuilt:r.titleBuilt,description:r.description,keywords:topUpKw(r.keywords,r.description),category:r.category,imageType:r.imageType,error:"",flags:r.flags.filter(function(f){return f!=="kw"&&f!=="desc"}),
       diag:{n:file.name,kw:r.keywords.slice(),model:prefs.model||DEFAULT_MODEL,calls:r.calls||[],http:http.slice(),
         raw:{title:r.factsObj.rawTitle,description:r.factsObj.rawDesc,type:r.imageType},
         facts:{clear:r.clearLog,unsure:r.unsureLog},
@@ -1999,7 +2012,7 @@ function renderStatus(){
   if(ctl.stalled&&ctl.running)s=t("status_stalled");
   var el=$("status");el.textContent=s+(ctl.total?"  ("+ctl.done+"/"+ctl.total+(ctl.failed?", "+ctl.failed+" ✗":"")+")":"");
   var ge=$("statusErr");if(!ge){ge=document.createElement("div");ge.id="statusErr";ge.className="muted en";ge.style.cssText="font-size:12px;direction:ltr;text-align:left;word-break:break-word;margin-top:4px";el.parentNode.insertBefore(ge,el.nextSibling)}
-  ge.textContent=(ctl.errText&&(ctl.reason==="quota"||ctl.reason==="plimit"||ctl.reason==="paused"||ctl.reason==="finished"||ctl.reason===""||ctl.stalled)&&!ctl.running)?"Google: "+ctl.errText:"";
+  ge.textContent=(ctl.errText&&(ctl.reason==="quota"||ctl.reason==="plimit"||ctl.reason==="paused")&&!ctl.running)?"Google: "+ctl.errText:"";
   renderTime();
   el.className="muted "+(ctl.reason==="quota"||ctl.reason==="offline"||ctl.reason==="plimit"?"bad":ctl.reason==="finished"?"ok":"");
 }
