@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-+Ddpzo8C7UGz3kqytUZMKd9fLjVlZ4DG+I9ZDacx6Mw='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-IkdT+Wu/HHSk1fEbESw7x3vCWMxJ0wyLNkrMq5OCkfA='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -1472,7 +1472,7 @@ function hashBuf(buf){
   return Promise.resolve(fallbackHash(new Uint8Array(buf)));
 }
 var MAXSIDE=1024;
-var THUMB=120,thumbUrls=[];
+var THUMB=120,thumbCache=new Map();   /* hash -> {blob,url}: one live preview URL per row, kept while the row exists */
 function makeThumb(src,out){
   try{var sc=Math.min(1,THUMB/Math.max(src.width,src.height)),tc=document.createElement("canvas");tc.width=Math.max(1,Math.round(src.width*sc));tc.height=Math.max(1,Math.round(src.height*sc));tc.getContext("2d").drawImage(src,0,0,tc.width,tc.height);
     return new Promise(function(res){tc.toBlob(function(b){if(b&&b.size<60000)out.thumb=b;tc.width=tc.height=0;res()},"image/jpeg",0.6)});
@@ -1782,6 +1782,8 @@ function writeBatchItem(x,e0){
   var it={hash:x.hash,name:x.q.file.name,names:[x.q.file.name],size:x.q.file.size,status:"done",
     title:d,titleShort:short,titleBuilt:short,description:d,keywords:kw,
     category:e.category||"Miscellaneous",imageType:"photo",error:"",flags:(e.rebuilt?["desc_fixed"]:[]),ts:Date.now()};
+  if(x.thumb instanceof Blob)it.thumb=x.thumb;                 /* the preview built from the same photo, carried into the row */
+  else{var prev=items.get(x.hash);if(prev&&prev.thumb instanceof Blob)it.thumb=prev.thumb}
   var stub=items.get("p:"+x.q.file.name+"|"+x.q.file.size);if(stub)delItems([stub.hash]);
   var old=items.get(nameIdx.get(x.q.file.name+"|"+x.q.file.size));if(old&&old.hash!==x.hash)delItems([old.hash]);
   return putItem(it);
@@ -1806,7 +1808,8 @@ function processBatch(qs,st){
       return hashBuf(buf).then(function(hs){
         var ex=items.get(hs);
         if(ex&&ex.status==="done"){rl();return alias(ex,q.file).then(function(){return null})}
-        return prepare(q.file,buf,{}).then(function(b64){rl();return {q:q,b64:b64,hash:hs}});
+        var out={};
+        return prepare(q.file,buf,out).then(function(b64){rl();return {q:q,b64:b64,hash:hs,thumb:out.thumb}});
       });
     }).catch(function(){rl();return null});
   })).then(function(list){
@@ -1815,11 +1818,14 @@ function processBatch(qs,st){
     return callModel(todo.map(function(x){return x.b64}),batchPrompt(todo.length),BATCH_SCHEMA,ctl.batchLed,"batch of "+todo.length+" photos").then(function(j){
       var arr=null;try{arr=modelText(j)}catch(e){arr=null}
       if(!Array.isArray(arr))return singleAll(todo,st);
-      var good=[],bad=[];
+      var good=[],bad=[],noThumb=[];
       todo.forEach(function(x,i){if(batchEntryOk(arr[i]))good.push({x:x,e:arr[i]});else bad.push(x)});
       return good.reduce(function(p,g){return p.then(function(){
-        return writeBatchItem(g.x,g.e).then(function(){ctl.done++;noteDone();progress()})
+        return writeBatchItem(g.x,g.e).then(function(){ctl.done++;noteDone();progress();
+          var w=items.get(g.x.hash);if(w&&!(w.thumb instanceof Blob))noThumb.push({file:g.x.q.file,it:w});
+        })
       })},Promise.resolve()).then(function(){
+        if(noThumb.length){fillThumbs(noThumb.splice(0));}
         if(!bad.length)return;
         /* one more request for just the rejected photos, then single requests for whatever is left */
         if(bad.length>=2){                       /* one retry batch even when every entry failed, never one request per photo */
@@ -2016,7 +2022,12 @@ function renderStatus(){
   renderTime();
   el.className="muted "+(ctl.reason==="quota"||ctl.reason==="offline"||ctl.reason==="plimit"?"bad":ctl.reason==="finished"?"ok":"");
 }
-function flagText(it){return (it.flags||[]).map(function(f){return t("flag_"+f)}).join(" · ")}
+function flagText(it){
+  /* only flags that carry a real label reach the screen; internal markers such as desc_fixed stay in the data */
+  var out=[];
+  (it.flags||[]).forEach(function(f){var v=t("flag_"+f);if(v&&v!=="flag_"+f&&out.indexOf(v)<0)out.push(v)});
+  return out.join(" · ");
+}
 function filtered(){
   var q=fState.q.trim().toLowerCase(),arr=[];
   items.forEach(function(it){
@@ -2041,7 +2052,6 @@ function validate(it){
   return p;
 }
 function renderList(){
-  thumbUrls.forEach(function(u){URL.revokeObjectURL(u)});thumbUrls=[];
   var list=$("list"),arr=filtered();list.textContent="";
   if(!arr.length){list.append(h("p",{class:"muted",text:t("no_results")}))}
   arr.slice(0,fState.shown).forEach(function(it){list.append(card(it))});
@@ -2057,7 +2067,7 @@ function card(it){
   cb.addEventListener("change",function(){if(cb.checked)sel.add(it.hash);else sel.delete(it.hash);$("selInfo").textContent=t("sel_info",{n:sel.size,total:filtered().length});renderExportInfo()});
   var probs=it.status==="done"?validate(it):[];
   var nkw=(it.keywords||[]).length,short=it.status==="done"&&nkw<PLATFORM.kwMax;var dgs=it.diag&&it.diag.stages&&it.diag.stages.length?it.diag.stages[it.diag.stages.length-1]:null;
-  var th=null;if(it.thumb instanceof Blob){var u=URL.createObjectURL(it.thumb);thumbUrls.push(u);th=h("img",{class:"thumb",src:u,alt:(it.name||""),width:84,height:84,loading:"lazy",decoding:"async"})}else th=h("div",{class:"thumb ph","aria-hidden":"true",text:"\u25A3"});
+  var th=null;if(it.thumb instanceof Blob){var tc=thumbCache.get(it.hash);if(!tc||tc.blob!==it.thumb){if(tc)URL.revokeObjectURL(tc.url);tc={blob:it.thumb,url:URL.createObjectURL(it.thumb)};thumbCache.set(it.hash,tc)}th=h("img",{class:"thumb",src:tc.url,alt:(it.name||""),width:84,height:84,decoding:"async"})}else th=h("div",{class:"thumb ph","aria-hidden":"true",text:"\u25A3"});
   var d=h("div",{class:"item"},
     h("div",{class:"row"},cb,h("span",{class:"fn grow",text:(it.names||[it.name]).join("  |  ")}),st),
     it.status==="done"?h("div",{class:"cbody"},th,h("div",{class:"txt"},
@@ -2067,7 +2077,7 @@ function card(it){
       short?h("div",{class:"chip warn short",text:t("kw_short",{n:nkw})}):null,
       (short&&dgs)?h("div",{class:"muted small",text:t("kw_reason",{r:dgs.in,u:dgs.unsup,s:dgs.sens+dgs.brand,g:dgs.generic+dgs.len,d:dgs.dup})}):null,
       h("div",{class:"kw en",text:(it.keywords||[]).join(", ")}),
-      (probs.length||(it.flags&&it.flags.length))?h("div",{class:"chip warn",text:probs.map(function(f){return t("prob_"+f)}).concat((it.flags||[]).map(function(f){return t("flag_"+f)})).join(" · ")}):null
+      (function(){var parts=probs.map(function(f){return t("prob_"+f)});(it.flags||[]).forEach(function(f){var v=t("flag_"+f);if(v&&v!=="flag_"+f&&parts.indexOf(v)<0)parts.push(v)});return parts.length?h("div",{class:"chip warn",text:parts.join(" · ")}):null})()
     )):(it.status==="failed"?h("div",{class:"muted bad",text:t("err_"+(it.error||"generic"))==="err_"+(it.error||"generic")?t("err_generic"):t("err_"+it.error)}):h("div",{class:"muted",text:t("pending_hint")})),
     h("div",{class:"row"},
       it.status==="done"?h("button",{class:"sm",text:t("btn_copy_one"),onclick:function(){copyText(fmtItem(it),t("copied_one"))}}):null,
