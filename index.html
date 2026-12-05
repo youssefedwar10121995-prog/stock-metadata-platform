@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-ZDu8EYDR2wfLBTPgE2iYspWcWV3BEj14patwfTjskbo='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-+Ddpzo8C7UGz3kqytUZMKd9fLjVlZ4DG+I9ZDacx6Mw='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -1822,7 +1822,7 @@ function processBatch(qs,st){
       })},Promise.resolve()).then(function(){
         if(!bad.length)return;
         /* one more request for just the rejected photos, then single requests for whatever is left */
-        if(bad.length>=2&&bad.length<todo.length){
+        if(bad.length>=2){                       /* one retry batch even when every entry failed, never one request per photo */
           return callModel(bad.map(function(x){return x.b64}),batchPrompt(bad.length),BATCH_SCHEMA,ctl.batchLed,"retry batch of "+bad.length+" photos").then(function(j2){
             var a2=null;try{a2=modelText(j2)}catch(e){a2=null}
             if(!Array.isArray(a2))return singleAll(bad,st);
