@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-wrF+HWTO1WV8jAcsYyKpvtuym8zSFWy+FpvzvCRDlAE='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-m0mYYdJ2BQHYILapINnuH/46yBSWK4SedY4elaCcg8k='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -632,7 +632,15 @@ function callModel(b64,promptText,schema,led,reason,opts){
         if((x.s===429||/RESOURCE_EXHAUSTED/.test(m))&&!/limit:\s*0\b/.test(m)){
           var dayWord=/PerDay|per day|daily/i.test(m),minOnly=/PerMinute|per minute/i.test(m)&&!dayWord,quotaish=/quota|exhaust|PerDay|per day|daily|billing|exceeded|limit/i.test(m)&&!/^\{?"?code"?:429,"message":"rate limit/i.test(m);
           /* any quota/limit message that is not clearly per-minute: this MODEL is used up. Move to the next free model (also when picked by hand, only for this session); keys are marked only when no model is left. */
-          if(dayWord||(quotaish&&!minOnly&&!/rate limit/i.test(m))){
+          /* Google's per-minute 429 names the metric (generate_content_free_tier_requests) and a
+             number, but often never says "per minute", which used to look like a daily exhaustion.
+             A key is only marked used up for the day when the error itself says per day, or when
+             Google asks us to wait five minutes or more. Everything else is a per-minute limit. */
+          var retryS=(m.match(/retry(?:Delay)?\D{0,12}(\d+(?:\.\d+)?)s/i)||[])[1];
+          var longWait=!!retryS&&parseFloat(retryS)>=300;
+          var dayLimit=/PerDay|per[_ ]day|per day|daily/i.test(m);
+          var minLimit=/PerMinute|per[_ ]minute|per minute/i.test(m);
+          if(dayLimit||(quotaish&&!minLimit&&!minOnly&&longWait&&!/rate limit/i.test(m))){
             if(!badModels[usedModel]){badModels[usedModel]=1;why="quota of this model is used up, switched to the next free model";return loadModels().then(function(){tries=0;return attempt()},function(){k.exDay=pacificDay();saveKeys();renderKeys();why="no other model left, key marked used up";return attempt()})}
             why="key hit its quota on the last model, next key";k.exDay=pacificDay();saveKeys();renderKeys();return attempt()
           }
