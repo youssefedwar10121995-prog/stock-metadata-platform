@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-vX/Gl85sFLWCfL6w61on4WeY7rJGoqthuX+KyZQIWPI='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-17yUU4pANQX2BMqIP/0afKFtOywRZRHEouAiyRJ72N4='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -264,7 +264,9 @@ var COUNTER_URL="";   // Cloudflare Worker counter URL, empty = not connected (a
 var DAILY_LIMIT=2000;   // free photos per day per visitor (platform fair-use limit, not a Google quota)
 var LANGS=[["ar","العربية","rtl"],["en","English","ltr"],["fr","Français","ltr"],["es","Español","ltr"],["de","Deutsch","ltr"],["it","Italiano","ltr"],["pt","Português","ltr"],["ru","Русский","ltr"],["tr","Türkçe","ltr"],["zh","简体中文","ltr"],["ja","日本語","ltr"],["ko","한국어","ltr"]];
 var API="https://generativelanguage.googleapis.com/v1beta/";
-var PACE_MS=1500,PACE_MIN=900,PACE_MAX=6000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=120000,STALL_MS=150000,MAX_WORKERS=16,PREP_SLOTS=3,REL_ON=false;var REL_ROUNDS=0,REL_MIN=40;   // tuning (tests may shrink the times)
+var PACE_MS=1500,PACE_MIN=900,PACE_MAX=6000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=120000,STALL_MS=150000,MAX_WORKERS=16,PREP_SLOTS=3,REL_ON=false;var REL_ROUNDS=0,REL_MIN=40;
+/* batch mode: up to 10 photos travel in ONE request, which is what makes a free key cover hundreds of images */
+var BATCH_ON=true,BATCH_MAX=10,BATCH_KW=50;   // tuning (tests may shrink the times)
 var $=function(i){return document.getElementById(i)};
 
 /* ================= Platforms (add new stock sites here) ================= */
@@ -272,7 +274,7 @@ var SS_CATS=["Abstract","Animals/Wildlife","Arts","Backgrounds/Textures","Beauty
 var PLATFORMS={
   shutterstock:{
     id:"shutterstock",name:"Shutterstock",
-    descMax:150,kwMin:7,kwMax:50,categories:SS_CATS,needsCategory:true,
+    descMax:200,kwMin:7,kwMax:50,categories:SS_CATS,needsCategory:true,
     // Official CSV template (submit.shutterstock.com help 10617486): A Filename, B Description, C Keywords, D Categories. E-G optional and omitted here.
     csvHeader:["Filename","Description","Keywords","Categories"],
     csvRow:function(it,name){return [name,it.description,it.keywords.join(", "),it.category]},
@@ -362,7 +364,7 @@ function msToPacificMidnight(){
 function stamp(){var d=new Date(),p=function(n){return String(n).padStart(2,"0")};return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())}
 
 /* ================= i18n ================= */
-var lang="en",prefs={lang:"",theme:"auto",parallel:3,model:"",models:[],reviewAI:false,gapReview:false,descMax:150};
+var lang="en",prefs={lang:"",theme:"auto",parallel:3,model:"",models:[],reviewAI:false,gapReview:false,descMax:200};
 function t(k,v){
   var s=(LOCALES[lang]&&LOCALES[lang][k]);
   if(s==null)s=(LOCALES.en&&LOCALES.en[k]);
@@ -607,7 +609,9 @@ function promptReviewTD(draft){
 /* v18.1: the newer models think by default (hydrogen: high, 3.8 flash: medium). That made replies slow and re-sent. We ask for LOW (hydrogen, 3.8 flash) or MINIMAL (3.6 flash, 3.5/3.1 flash-lite). Source: ai.google.dev/gemini-api/docs/thinking. The exact generateContent field is untested against the real API: a 400 about it switches thinking control off (noThink) and the request is retried once without it. */
 function thinkLevel(m){m=String(m||"");if(/^gemini-4-hydrogen/.test(m)||/^gemini-3\.8-flash$/.test(m))return "low";if(/^gemini-3\.(6|5|1)-flash/.test(m))return "minimal";return ""}
 function callModel(b64,promptText,schema,led,reason,opts){
-  var parts=[{text:promptText},{inline_data:{mime_type:"image/jpeg",data:b64}}];
+  var imgs=Array.isArray(b64)?b64:[b64];
+  var parts=[{text:promptText}];
+  imgs.forEach(function(im){parts.push({inline_data:{mime_type:"image/jpeg",data:im}})});
   var tries=0,resumes=0,srvTries=0,why=reason||"first request";
   function body(){
     var noS=noSchema||!!(opts&&opts.noSchema),noT=noThink||!!(opts&&opts.noThink);
@@ -1553,11 +1557,17 @@ function startRun(){
   var st={quota:false,offline:false,fatal:false,plimit:false},ws=[];ctl.st=st;ctl.lastAct=Date.now();bg.lastTick=Date.now();ctl.runStart=Date.now();ctl.runT0=ctl.runStart;ctl.samples=[];ctl.rate=0;ctl.stalled=false;
   /* v18.1 warm-up: ONE worker takes the first photo alone. Only when it finishes (or fails) the rest of the workers start. A refused, slow or rate-limited model then costs 1 request, not one per worker. */
   var warmT0=Date.now(),wasStopped=false;
+  if(BATCH_ON){
+    /* two batch workers at most: each request already carries ten photos */
+    var nB=Math.min(2,Math.max(1,workerTarget()));
+    for(var bi=0;bi<nB;bi++)ws.push(spawnBatch(st));
+  }else{
   ws.push(spawn(st));
   ws.push(new Promise(function(res){(function chk(){
     if(ctl.done+ctl.failed>=1||ctl.stop||!ctl.queue.length||Date.now()-warmT0>150000||ctl.active<=0&&ctl.workers<=0)return res();
     setT(chk,200)})()}).then(function(){
       if(ctl.stop)return;var rest=[];for(var i=1;i<workerTarget();i++)rest.push(spawn(st));return Promise.all(rest)}));
+  }
   startTick();
   Promise.all(ws).then(function(){waitWorkers().then(function(){
     ctl.running=false;unlockScreen();stopTick();
@@ -1609,7 +1619,10 @@ function tickRun(){
   // watchdog: nothing happened for STALL_MS while work is in flight -> abort the hung requests, they retry by themselves
   if(!ctl.stop&&ctl.active>0&&now-ctl.lastAct>STALL_MS){ctl.stalled=true;abortAll();ctl.lastAct=now;renderStatus()}
   // self-heal: if workers died while there is still work, start new ones
-  if(!ctl.stop&&ctl.st&&!ctl.st.quota&&!ctl.st.offline&&!ctl.st.fatal&&!ctl.st.plimit&&ctl.queue.length){var want=Math.min(workerTarget(),ctl.queue.length+ctl.active);while(ctl.workers<want)spawn(ctl.st)}
+  if(!ctl.stop&&ctl.st&&!ctl.st.quota&&!ctl.st.offline&&!ctl.st.fatal&&!ctl.st.plimit&&ctl.queue.length){
+    var want=BATCH_ON?Math.min(2,Math.max(1,workerTarget())):Math.min(workerTarget(),ctl.queue.length+ctl.active);
+    while(ctl.workers<want){if(BATCH_ON)spawnBatch(ctl.st);else spawn(ctl.st)}
+  }
   if(ctl.tickN%10===0)saveRun();
   renderTime();
 }
@@ -1695,6 +1708,127 @@ function processOne(q){
     return pr;
   }).catch(function(e){release();throw e});
 }
+
+/* ================= batch mode =================
+   Up to BATCH_MAX photos travel in ONE request and come back as one JSON array, one entry per
+   photo in the same order. Each entry is validated on its own; an entry that fails is retried as a
+   normal single-photo request for that photo only. A batch that fails twice is not tried again. */
+function batchPrompt(n){
+  return "You are a senior stock-photo metadata editor for "+PLATFORM.name+". "+n+" images are attached, in the order given.\n"+
+  "Return JSON only: an ARRAY of exactly "+n+" objects, in the same order as the images. Each object has three fields:\n"+
+  "- description: ONE stock caption of 100 to 200 characters. Start with the shot type (close-up portrait, half body shot, full body shot, medium shot, detail shot, wide shot), then \"of\" and the subject, then what the person wears or holds, then the setting. One sentence only. Never start with She, He, They, It, Her or His and never write \"She has\" or \"He has\"; no mood, emotion or personality words; no second sentence; nothing that is not visible; no brand names; no file names.\n"+
+  "- keywords: EXACTLY "+BATCH_KW+" different search keywords, the most important first, one to three words each, no repeats, no brand names, no placeholder words such as unknown or none.\n"+
+  "- category: one of "+SS_CATS.join(", ")+".\n"+
+  "Every image gets its own entry even when two images look alike. Describe only what is in that image. Return nothing but the JSON array.";
+}
+var BATCH_SCHEMA={type:"ARRAY",items:{type:"OBJECT",properties:{
+  description:{type:"STRING"},
+  keywords:{type:"ARRAY",items:{type:"STRING"}},
+  category:{type:"STRING"}},required:["description","keywords","category"]}};
+function batchKw(list){
+  var seen={},out=[];
+  (Array.isArray(list)?list:[]).forEach(function(k0){
+    var w=String(k0&&k0.text!=null?k0.text:(k0||"")).toLowerCase().replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
+    if(!w||seen[w]||w.split(" ").filter(Boolean).length>3)return;
+    if(looksLikeFileName(w)||BRANDS.test(w)||GENERIC.test(w))return;
+    seen[w]=1;out.push(w);
+  });
+  return out;
+}
+function batchCat(c){
+  return SS_CATS.filter(function(x){return x.toLowerCase()===String(c||"").toLowerCase()})[0]||"";
+}
+function batchEntryOk(e){
+  if(!e||typeof e!=="object")return false;
+  var d=cleanText(e.description||"");
+  if(d.length<100||d.length>200)return false;
+  if(looksLikeFileName(d)||DESC_PRONOUN.test(d)||!DESC_OPENERS.test(d))return false;
+  if(/[.!?]\s+[A-Z]/.test(d))return false;
+  var rest=d.replace(DESC_OPENERS,"");
+  if(DESC_MOOD.test(rest)||DESC_BODY.test(rest))return false;
+  if(batchKw(e.keywords).length<BATCH_KW)return false;
+  if(!batchCat(e.category))return false;
+  return true;
+}
+function writeBatchItem(x,e){
+  var d=trimDesc(cleanText(e.description),prefs.descMax);
+  var kw=batchKw(e.keywords).slice(0,BATCH_KW);
+  var short=d.length>70?d.slice(0,70).replace(/\s+\S*$/,""):d;
+  var it={hash:x.hash,name:x.q.file.name,names:[x.q.file.name],size:x.q.file.size,status:"done",
+    title:d,titleShort:short,titleBuilt:short,description:d,keywords:kw,
+    category:batchCat(e.category)||"Miscellaneous",imageType:"photo",error:"",flags:[],ts:Date.now()};
+  var stub=items.get("p:"+x.q.file.name+"|"+x.q.file.size);if(stub)delItems([stub.hash]);
+  var old=items.get(nameIdx.get(x.q.file.name+"|"+x.q.file.size));if(old&&old.hash!==x.hash)delItems([old.hash]);
+  return putItem(it);
+}
+function singleRun(q,st){
+  return processOne(q).then(function(){ctl.done++;noteDone();progress()},function(e){
+    var m=e&&e.message;
+    if(m==="QUOTA_ALL"){st.quota=true;ctl.queue.unshift(q);return}
+    if(m==="PLATFORM_LIMIT"){st.plimit=true;ctl.queue.unshift(q);return}
+    if(m==="stopped"){ctl.queue.unshift(q);return}
+    if(m==="OFFLINE"){st.offline=true;ctl.stop=true;ctl.queue.unshift(q);return}
+    if(m==="model_404"){st.fatal=true;ctl.stop=true;ctl.queue.unshift(q);banner(t("err_model_404"),"m404",true);return}
+    if((m==="empty"||m==="incomplete"||m==="parse")&&!q.auto2){q.auto2=true;ctl.queue.push(q);return}
+    if(m==="empty"||m==="incomplete"||m==="parse"){return keepWaiting(q,m).then(function(){progress()})}
+    return failItem(q,m||"error",e).then(function(){ctl.failed++;ctl.done++;noteDone();progress()});
+  });
+}
+function processBatch(qs,st){
+  return Promise.all(qs.map(function(q){
+    var rel=false,rl=function(){if(!rel){rel=true;prepRelease()}};
+    return prepAcquire().then(function(){return q.file.arrayBuffer()}).then(function(buf){
+      return hashBuf(buf).then(function(hs){
+        var ex=items.get(hs);
+        if(ex&&ex.status==="done"){rl();return alias(ex,q.file).then(function(){return null})}
+        return prepare(q.file,buf,{}).then(function(b64){rl();return {q:q,b64:b64,hash:hs}});
+      });
+    }).catch(function(){rl();return null});
+  })).then(function(list){
+    var todo=list.filter(Boolean);
+    if(!todo.length)return Promise.resolve();
+    return callModel(todo.map(function(x){return x.b64}),batchPrompt(todo.length),BATCH_SCHEMA,ctl.batchLed,"batch of "+todo.length+" photos").then(function(j){
+      var arr=null;try{arr=modelText(j)}catch(e){arr=null}
+      if(!Array.isArray(arr))return singleAll(todo,st);
+      var good=[],bad=[];
+      todo.forEach(function(x,i){if(batchEntryOk(arr[i]))good.push({x:x,e:arr[i]});else bad.push(x)});
+      return good.reduce(function(p,g){return p.then(function(){
+        return writeBatchItem(g.x,g.e).then(function(){ctl.done++;noteDone();progress()})
+      })},Promise.resolve()).then(function(){
+        if(!bad.length)return;
+        ctl.batchFall=(ctl.batchFall||0)+bad.length;
+        return singleAll(bad,st);
+      });
+    },function(e){
+      var m=e&&e.message;
+      if(m==="QUOTA_ALL"||m==="PLATFORM_LIMIT"||m==="stopped"||m==="OFFLINE"||m==="model_404"){ctl.queue=qs.concat(ctl.queue);throw e}
+      var again=[],solo=[];
+      qs.forEach(function(q){q.bt=(q.bt||0)+1;if(q.bt<2)again.push(q);else solo.push(q)});
+      if(again.length)ctl.queue=again.concat(ctl.queue);
+      if(!solo.length)return;
+      ctl.batchFall=(ctl.batchFall||0)+solo.length;
+      return singleAll(solo.map(function(q){return {q:q}}),st);
+    });
+  });
+}
+function singleAll(list,st){
+  return list.reduce(function(p,x){return p.then(function(){return singleRun(x.q,st)})},Promise.resolve());
+}
+function batchWorker(st){
+  function loop(){
+    if(ctl.stop||st.quota||st.offline||st.fatal||st.plimit||!ctl.queue.length)return Promise.resolve();
+    var qs=ctl.queue.splice(0,Math.min(BATCH_MAX,ctl.queue.length));
+    ctl.active+=qs.length;
+    return processBatch(qs,st).then(function(){ctl.active-=qs.length;return loop()},function(e){
+      ctl.active-=qs.length;
+      if(ctl.stop||st.quota||st.offline||st.fatal||st.plimit)return;
+      if(e&&e.message==="model_404")return;
+      return loop();
+    });
+  }
+  return loop();
+}
+function spawnBatch(st){ctl.workers++;return batchWorker(st).then(function(){ctl.workers--},function(){ctl.workers--})}
 function alias(ex,file){
   if(ex.names.indexOf(file.name)<0){
     ex.names.push(file.name);nameIdx.set(file.name+"|"+file.size,ex.hash);
@@ -2273,6 +2407,7 @@ function init(){
       if(r[3]&&r[3].elapsed>0){var pn=0;items.forEach(function(it){if(it.status==="pending")pn++});if(pn){ctl.elapsed=r[3].elapsed;restoredRun=true}}
       if(r[0]&&typeof r[0]==="object"){
         ["theme","parallel","model","modelPicked","reviewAI","descMax"].forEach(function(k){if(r[0][k]!=null)prefs[k]=r[0][k]});
+         if(prefs.descMax===150)prefs.descMax=200;   /* Shutterstock allows 200 characters; 150 was the old default */
         if(Array.isArray(r[0].models))prefs.models=r[0].models.map(String).slice(0,60);
         if(r[0].lang&&LOCALES[r[0].lang])prefs.lang=r[0].lang;
       }
