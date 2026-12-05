@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-jkz6mAPAf9QsHYtp/B4I66SpA21UnlzLaSt/mqKabzA='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-hwhg+CLvGboFZ5ICTht48oXifWtMUPbnWPD+lAlTsfY='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -648,6 +648,18 @@ function callModel(b64,promptText,schema,led,reason,opts){
           k.fail=Math.min((k.fail||0)+1,6);k.ok=0;k.gap=Math.min(PACE_MAX,Math.round((k.gap||PACE_MS)*1.6));ctl.n429++;ctl.last429=Date.now();
           k.until=Date.now()+Math.max(d?parseFloat(d[1])*1000:0,Math.min(60000,BACKOFF_MS*Math.pow(2,k.fail-1)))+300;
           why="429 rate limit, waited and retried";renderKeys();return attempt();
+        }
+        /* The model itself is overloaded ("high demand", UNAVAILABLE, 5xx): do not hammer it again,
+           move straight to the next model in the auto-pick list, and only wait when every model is busy. */
+        if(x.s===503||x.s===502||x.s===500||x.s===529||/high demand|overloaded|UNAVAILABLE|try again later/i.test(m)){
+          if(!badModels[usedModel]){
+            badModels[usedModel]=1;ctl.nbusy=(ctl.nbusy||0)+1;
+            why="model overloaded (HTTP "+x.s+"), switched to the next free model";
+            return loadModels().then(function(){tries=0;return attempt()},function(){k.fail=Math.min((k.fail||0)+1,6);k.until=Date.now()+Math.min(60000,BACKOFF_MS*Math.pow(2,k.fail-1));why="all models busy, waited";return attempt()})
+          }
+          k.fail=Math.min((k.fail||0)+1,6);k.ok=0;ctl.n429++;ctl.last429=Date.now();
+          k.until=Date.now()+Math.min(60000,BACKOFF_MS*Math.pow(2,k.fail-1))+300;
+          why="all models busy (HTTP "+x.s+"), waited and retried";renderKeys();return attempt();
         }
         if(x.s===403&&/model|free tier|not available|not supported/i.test(m)&&!/API[_ ]?KEY|key/i.test(m)){if(prefs.model===usedModel)badModels[usedModel]=1;else return attempt();why="model not available for this key (HTTP 403), switched model";return loadModels().then(function(){tries=0;return attempt()},function(){throw new Error("model_404")})}
         if(x.s===401||x.s===403||(x.s===400&&/API[_ ]?KEY/i.test(m))){why="key rejected ("+x.s+"), tried next key";k.status="invalid";saveKeys();renderKeys();return attempt()}
