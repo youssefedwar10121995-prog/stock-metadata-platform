@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-GCk0K7s24m5C+iRAMD3ZEncKTSXBUoVDWnVAf8FbEpw='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-oJMqpEb/B1DCjbZt3Os49p5oVdaUG1qD9KllmH1uIuo='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -264,7 +264,7 @@ var COUNTER_URL="";   // Cloudflare Worker counter URL, empty = not connected (a
 var DAILY_LIMIT=2000;   // free photos per day per visitor (platform fair-use limit, not a Google quota)
 var LANGS=[["ar","العربية","rtl"],["en","English","ltr"],["fr","Français","ltr"],["es","Español","ltr"],["de","Deutsch","ltr"],["it","Italiano","ltr"],["pt","Português","ltr"],["ru","Русский","ltr"],["tr","Türkçe","ltr"],["zh","简体中文","ltr"],["ja","日本語","ltr"],["ko","한국어","ltr"]];
 var API="https://generativelanguage.googleapis.com/v1beta/";
-var PACE_MS=2500,PACE_MIN=900,PACE_MAX=20000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=120000,STALL_MS=150000,MAX_WORKERS=16,PREP_SLOTS=3,REL_ON=true;var REL_ROUNDS=2,REL_MIN=40;   // tuning (tests may shrink the times)
+var PACE_MS=1500,PACE_MIN=900,PACE_MAX=20000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=120000,STALL_MS=150000,MAX_WORKERS=16,PREP_SLOTS=3,REL_ON=false;var REL_ROUNDS=0,REL_MIN=40;   // tuning (tests may shrink the times)
 var $=function(i){return document.getElementById(i)};
 
 /* ================= Platforms (add new stock sites here) ================= */
@@ -1364,7 +1364,7 @@ function buildDesc(F,title){
   for(var i=0;i<c.length;i++){
     var t=descFit(cap1(c[i]));
     var w=t.split(" ").filter(Boolean).length;
-    if(w<9&&tail&&t.indexOf(tail)<0){t=descFit(t+" "+tail);w=t.split(" ").filter(Boolean).length}
+    if(w<9&&tail&&t.indexOf(tail)<0){t=descFit(t+" in "+tail);w=t.split(" ").filter(Boolean).length}
     if(w<9||w>22)continue;
     if(!descRepeated(t))return t;
     if(!best)best=t;
@@ -1693,13 +1693,7 @@ function analyse(file,buf,hash,release){
       var r1=a.bad?"retry 1: unreadable reply":"retry 1: empty reply";
       return sleep(800).then(function(){return ask(r1,{noThink:true})}).then(function(b){
         if(b.raw&&replyComplete(b.raw))return b.raw;
-        return sleep(1800).then(function(){return ask("retry 2: plain JSON, no schema",{noThink:true,noSchema:true})}).then(function(c){
-          if(c.raw&&replyComplete(c.raw))return c.raw;
-          return sleep(3000).then(function(){return ask("retry 3: back to the normal request")}).then(function(d){
-            if(d.raw&&replyComplete(d.raw))return d.raw;
-            throw new Error((d.raw||c.raw||b.raw)?"incomplete":(a.bad?"parse":"empty"));
-          });
-        });
+        throw new Error((b.raw||a.raw)?"incomplete":(a.bad?"parse":"empty"));
       });
     });
   }).then(function(raw){
