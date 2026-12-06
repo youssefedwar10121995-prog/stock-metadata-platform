@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-aG/GOSdtS/dOeLgghi/odzY9KwLjCj+9ZW8G6os5FAU='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-UuudW0qnSm8/peWCcDyuu5Gj1Ji1fJ2+okkj8QKf5Ac='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -185,6 +185,19 @@ body:not(.pg) #foot{padding-bottom:84px}
 
 <section id="v-release" hidden>
   <div class="card">
+    <h2 id="tRelUp"></h2>
+    <p class="muted" id="relUpNote"></p>
+    <div class="row reltools"><button class="pri grow" id="bRelPick"></button></div>
+    <input type="file" id="relFileIn" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" multiple hidden>
+    <p class="muted" id="relUpInfo"></p>
+  </div>
+  <div class="card">
+    <h2 id="tRelFiles"></h2>
+    <div id="relFileList"></div>
+  </div>
+  <div class="card">
+    <button class="grow" id="bRelFormToggle"></button>
+    <div id="relFormWrap" hidden>
     <h2 id="tRel"></h2>
     <p class="muted" id="relNote"></p>
     <label id="lRBy" for="rBy"></label><input id="rBy" type="text" autocomplete="name">
@@ -205,6 +218,7 @@ body:not(.pg) #foot{padding-bottom:84px}
       <button class="grow" id="bRelApply"></button>
     </div>
     <p class="muted" id="relInfo"></p>
+    </div>
   </div>
   <div class="card" id="relSavedCard">
     <h2 id="tRelSaved"></h2>
@@ -426,7 +440,12 @@ rel_saved_title:"Saved releases",rel_need:"Needs a release",rel_has:"Release",re
 rel_saved:"Release saved. Print it and have it signed.",rel_fill:"Add the model's full name and the shoot date first.",
 rel_applied:"Release applied to {k} photos.",rel_apply_none:"Nothing to apply it to: no photos showing people without a release.",
 rel_del:"Delete",rel_print:"Print / Save as PDF",rel_files:"Photos covered ({n})",rel_empty:"No saved releases yet.",
-rel_doc_note:"The release itself is written in English, because the stock sites accept English releases.",rel_adobe:"Adobe CSV: the release file name goes in the Releases column.",rel_shut:"Shutterstock CSV has no release column in its official format, so the release file names are saved in a separate releases.csv next to it.",rel_shut_short:"Release file names are in the releases CSV next to the metadata file."},
+rel_doc_note:"The release itself is written in English, because the stock sites accept English releases.",rel_adobe:"Adobe CSV: the release file name goes in the Releases column.",rel_shut:"Shutterstock CSV has no release column in its official format, so the release file names are saved in a separate releases.csv next to it.",rel_shut_short:"Release file names are in the releases CSV next to the metadata file.",
+rel_up_title:"Release file",rel_up_note:"If you already have a signed release, upload it here once (PDF, JPG or PNG). The app keeps the file name, lets you attach it to the photos it covers, and writes that name into the CSV for each of those photos. The file stays on this device; nothing is uploaded anywhere.",
+bRelPick:"Choose release file",tRelFiles:"Uploaded releases",bRelFormToggle:"Or create a new release form here",
+rel_up_saved:"Release file saved: {n}",rel_up_bad:"That file type is not accepted. Use PDF, JPG or PNG.",rel_up_big:"That file is too large (over 20 MB).",
+rel_files_empty:"No release files uploaded yet.",rel_apply_file:"Apply to photos",rel_save_file:"Save file",rel_up_applied:"{n} applied to {k} photos.",rel_up_del:"Delete release file",
+rel_up_need:"Upload a release file first."},
 ar:{tab_release:"نموذج",rel_title:"نموذج إصدار للموديل",rel_note:"املا البيانات واحفظ النموذج، بعدين اطبعه وخلّي الموديل يوقّعه بقلم. احفظ الصفحة الموقّعة PDF بنفس الاسم اللي التطبيق بيقترحه تحت، وارفعه على موقع الستوك مع الصور. ده نموذج عام مش استشارة قانونية، وانت المسؤول عن مناسبته لحالتك.",
 rel_by:"اسم المصوّر",rel_model:"اسم الموديل بالكامل",rel_dob:"تاريخ ميلاد الموديل",rel_addr:"عنوان أو إيميل الموديل",rel_email:"إيميل أو عنوان المصوّر",
 rel_date:"تاريخ التصوير",rel_city:"مدينة ومحافظة التصوير",rel_notes:"وصف التصوير (اختياري)",rel_minor:"الموديل أقل من 18 سنة",
@@ -435,7 +454,12 @@ rel_saved_title:"النماذج المحفوظة",rel_need:"محتاج نموذ�
 rel_saved:"تم حفظ النموذج. اطبعه وخلّيه يتوقّع.",rel_fill:"اكتب اسم الموديل وتاريخ التصوير الأول.",
 rel_applied:"تم تطبيق النموذج على {k} صورة.",rel_apply_none:"مفيش صور فيها أشخاص ومحتاجة نموذج.",
 rel_del:"حذف",rel_print:"طباعة / حفظ PDF",rel_files:"الصور المشمولة ({n})",rel_empty:"مفيش نماذج محفوظة لسه.",
-rel_doc_note:"النموذج نفسه مكتوب بالإنجليزي، لأن مواقع الستوك بتقبل النماذج الإنجليزية.",rel_adobe:"في ملف Adobe اسم النموذج بيتحط في عمود Releases.",rel_shut:"ملف Shutterstock الرسمي مفيهوش عمود للنماذج، فأسامي النماذج بتتحفظ في ملف releases.csv جنبه.",rel_shut_short:"أسامي النماذج في ملف releases.csv جنب ملف الميتاداتا."}};
+rel_doc_note:"النموذج نفسه مكتوب بالإنجليزي، لأن مواقع الستوك بتقبل النماذج الإنجليزية.",rel_adobe:"في ملف Adobe اسم النموذج بيتحط في عمود Releases.",rel_shut:"ملف Shutterstock الرسمي مفيهوش عمود للنماذج، فأسامي النماذج بتتحفظ في ملف releases.csv جنبه.",rel_shut_short:"أسامي النماذج في ملف releases.csv جنب ملف الميتاداتا.",
+rel_up_title:"ملف النموذج",rel_up_note:"لو عندك نموذج إصدار موقّع جاهز، ارفعه هنا مرة واحدة (PDF أو JPG أو PNG). التطبيق بيحفظ اسم الملف، وبتقدر تربطه بالصور اللي هو بيغطيها، واسم الملف بيتكتب في ملف CSV لكل صورة من دول. الملف بيفضل على جهازك، ومفيش حاجة بتترفع لأي مكان.",
+bRelPick:"اختار ملف النموذج",tRelFiles:"النماذج المرفوعة",bRelFormToggle:"أو اعمل نموذج جديد هنا",
+rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الملف ده مش مقبول. استخدم PDF أو JPG أو PNG.",rel_up_big:"الملف كبير أوي (أكتر من 20 ميجا).",
+rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
+rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
 var lang="en",prefs={lang:"",theme:"auto",parallel:3,model:"",models:[],reviewAI:false,gapReview:false,descMax:200};
 function t(k,v){
@@ -446,7 +470,7 @@ function t(k,v){
   return s;
 }
 var STATIC_TEXT={appTitle:"app_name",bPick:"btn_pick",bStart:"btn_start",bPause:"btn_pause",bRetry:"btn_retry_failed",tPriv:"privacy_title",privShort:"privacy_short",
-nRelease:"tab_release",tRel:"rel_title",relNote:"rel_note",lRBy:"rel_by",lRModel:"rel_model",lRDob:"rel_dob",lRAddr:"rel_addr",lREmail:"rel_email",lRDate:"rel_date",lRCity:"rel_city",lRNotes:"rel_notes",rMinorTxt:"rel_minor",lRGuard:"rel_guardian",lRRel:"rel_relation",bRelMake:"rel_make",bRelApply:"rel_apply",tRelSaved:"rel_saved_title",
+nRelease:"tab_release",tRelUp:"rel_up_title",relUpNote:"rel_up_note",bRelPick:"bRelPick",tRelFiles:"tRelFiles",bRelFormToggle:"bRelFormToggle",tRel:"rel_title",relNote:"rel_note",lRBy:"rel_by",lRModel:"rel_model",lRDob:"rel_dob",lRAddr:"rel_addr",lREmail:"rel_email",lRDate:"rel_date",lRCity:"rel_city",lRNotes:"rel_notes",rMinorTxt:"rel_minor",lRGuard:"rel_guardian",lRRel:"rel_relation",bRelMake:"rel_make",bRelApply:"rel_apply",tRelSaved:"rel_saved_title",
 bSelAll:"btn_select_all",bSelNone:"btn_clear_sel",bCopyAll:"btn_copy_all",bDelSel:"btn_delete_sel",tExport:"export_title_pro",lExpAll:"export_all",lExpSel:"export_selected",bExport:"btn_export",bMore:"btn_more",
 tGeneral:"set_general",lLang:"set_language",lTheme:"set_theme",lPar:"set_parallel",lDescMax:"set_desc_max",lModel:"set_model",bAutoModel:"btn_auto_model",lReview:"set_review_ai",hReview:"set_review_ai_hint",
 tKeys:"keys_title",keysNote:"keys_note",bAddKeys:"btn_add_keys",bTestKeys:"btn_test_keys",tBackup:"backup_title",backNote:"backup_note",bBackup:"btn_backup",bDiag:"btn_diag",bRestore:"btn_restore",
@@ -2217,7 +2241,71 @@ function renderAll(){renderStats();renderStatus();renderKeys();if(view==="result
 /* ================= model releases =================
    A release belongs to a model, not to a photo: one document covers a shoot, and every photo it covers
    carries its name so the CSV and the row say which paperwork goes with that file. */
-var rels=[];
+var rels=[],relUp=[];
+/* ---------- uploaded release files: the main path ----------
+   He already has a signed release. The app stores the file on the device, keeps its name, and writes
+   that name into the CSV for every photo it covers. Nothing leaves the browser. */
+function relUpLoad(){return kvGet("relfiles").then(function(v){relUp=Array.isArray(v)?v:[];relUpRender()},function(){relUp=[];relUpRender()})}
+function relUpStore(){return kvPut("relfiles",relUp)}
+function relTargets(){
+  var out=[];
+  if(sel.size){sel.forEach(function(hs){var it=items.get(hs);if(it&&it.status==="done")out.push(it)})}
+  else{items.forEach(function(it){if(it.status==="done")out.push(it)})}
+  return out;
+}
+function relUpAdd(files){
+  var ok=0,bad=0,big=0,last="";
+  Array.prototype.forEach.call(files||[],function(f){
+    var nm=f.name||"release.pdf",t=(f.type||"").toLowerCase();
+    var isOk=/^application\/pdf$/.test(t)||/^image\/(jpeg|png)$/.test(t)||/\.(pdf|jpe?g|png)$/i.test(nm);
+    if(!isOk){bad++;return}
+    if(f.size>20*1024*1024){big++;return}
+    if(relUp.some(function(r){return r.name===nm&&r.size===f.size})){last=nm;ok++;return}
+    relUp.push({name:nm,size:f.size,type:t||(/\.pdf$/i.test(nm)?"application/pdf":"image/jpeg"),blob:f,added:Date.now()});
+    last=nm;ok++;
+  });
+  if(!ok){banner(bad?t("rel_up_bad"):t("rel_up_big"),"relup",true);return}
+  relUpStore().then(relUpRender);
+  banner(t("rel_up_saved",{n:ok===1?last:ok+" files"}),"relup",false);
+  relUpRender();
+}
+function relUpApply(r){
+  var tg=relTargets();
+  if(!tg.length){banner(t("rel_apply_none"),"rel",true);return}
+  tg.forEach(function(it){it.release={id:r.name,name:r.name};putItem(it)});
+  banner(t("rel_up_applied",{n:r.name,k:tg.length}),"rel",false);
+  relUpRender();renderList();
+}
+function relUpDel(r){
+  relUp=relUp.filter(function(x){return !(x.name===r.name&&x.size===r.size)});
+  relUpStore();
+  var n=0;items.forEach(function(it){if(it.release&&it.release.id===r.name){delete it.release;putItem(it);n++}});
+  relUpRender();if(n)renderList();
+}
+function relUpSave(r){
+  var u=URL.createObjectURL(r.blob),a=h("a",{href:u,download:r.name});
+  document.body.append(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},5000);
+}
+function relUpRender(){
+  var box=$("relFileList");if(!box)return;
+  box.textContent="";
+  if(!relUp.length){box.append(h("p",{class:"muted",text:t("rel_files_empty")}));return}
+  relUp.slice().reverse().forEach(function(r){
+    var n=0;items.forEach(function(it){if(it.release&&it.release.id===r.name)n++});
+    var img=/^image\//.test(r.type||"")||/\.(jpe?g|png)$/i.test(r.name);
+    var prev;
+    if(img){if(!r._u)r._u=URL.createObjectURL(r.blob);prev=h("img",{class:"thumb",src:r._u,alt:r.name,width:84,height:84})}
+    else prev=h("div",{class:"thumb ph","aria-hidden":"true",text:"PDF",style:"font-size:13px"});
+    box.append(h("div",{class:"item"},
+      h("div",{class:"cbody"},prev,h("div",{class:"txt"},
+        h("div",{class:"fn en",text:r.name}),
+        h("div",{class:"muted",text:Math.round(r.size/1024)+" KB"+(n?" · "+t("rel_files",{n:n}):"")}))),
+      h("div",{class:"row"},
+        h("button",{class:"sm",text:t("rel_apply_file"),onclick:function(){relUpApply(r)}}),
+        h("button",{class:"sm",text:t("rel_save_file"),onclick:function(){relUpSave(r)}}),
+        h("button",{class:"sm danger",text:t("rel_up_del"),onclick:function(){relUpDel(r)}}))));
+  });
+}
 function relLoad(){return kvGet("releases").then(function(v){rels=Array.isArray(v)?v:[];relRender()},function(){rels=[]})}
 function relStore(){return kvPut("releases",rels)}
 function relSlug(x){return String(x||"model").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,28)||"model"}
@@ -2313,9 +2401,7 @@ function relDrop(r){
 function relApply(r0){
   var r=r0||rels[rels.length-1];
   if(!r){r=relMake();if(!r)return}
-  var targets=[];
-  if(sel.size){sel.forEach(function(hs){var it=items.get(hs);if(it&&it.status==="done")targets.push(it)})}
-  else{items.forEach(function(it){if(it.status==="done"&&!it.release&&(it.categories||[it.category]).indexOf("People")>=0)targets.push(it)})}
+  var targets=relTargets();
   if(!targets.length){banner(t("rel_apply_none"),"rel",true);return}
   var names={};(r.files||[]).forEach(function(n){names[n]=1});
   targets.forEach(function(it){(it.names||[it.name]).forEach(function(n){names[n]=1});it.release={id:r.id,name:r.model};putItem(it)});
@@ -2539,11 +2625,14 @@ function migrateLegacy(){
 function wire(){
   window.SM_TXT=function(k){return t(k)};if($("bLang"))$("bLang").onclick=function(){chooseLang(lang)};
   $("nHome").onclick=function(){show("home")};$("nResults").onclick=function(){show("results")};$("nRelease").onclick=function(){show("release")};$("nSettings").onclick=function(){show("settings")};
+  $("bRelPick").onclick=function(){$("relFileIn").value="";$("relFileIn").click()};
+  $("relFileIn").onchange=function(){relUpAdd(this.files);this.value=""};
+  $("bRelFormToggle").onclick=function(){var w=$("relFormWrap");w.hidden=!w.hidden};
   $("bRelMake").onclick=function(){relMake()};
   $("bRelApply").onclick=function(){relApply(null)};
   $("rDob").addEventListener("change",relMinorSync);$("rMinor").addEventListener("change",relMinorSync);
   if(!$("rDate").value)$("rDate").value=agDate();
-  relLoad().then(function(){if(rels.length)relFillForm(rels[rels.length-1])});
+
   $("bPick").onclick=function(){$("files").value="";$("files").click()};
   $("files").onchange=function(){onPick(this.files);this.value=""};
   $("bStart").onclick=startRun;$("bPause").onclick=pause;
@@ -2685,7 +2774,10 @@ function init(){
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   openDB().then(function(ok){
     if(!ok){banner(t("storage_fail"),"storeErr",true);return}
-    return Promise.all([kvGet("prefs"),kvGet("keys"),loadItems(),kvGet("runstat")]).then(function(r){
+    return Promise.all([kvGet("prefs"),kvGet("keys"),loadItems(),kvGet("runstat"),kvGet("relfiles"),kvGet("releases")]).then(function(r){
+      /* release files and saved release forms live in the same store as everything else, loaded once the DB is open */
+      relUp=Array.isArray(r[4])?r[4]:[];rels=Array.isArray(r[5])?r[5]:[];
+      try{relUpRender();relRender();if(rels.length)relFillForm(rels[rels.length-1])}catch(e){}
       if(r[3]&&r[3].elapsed>0){var pn=0;items.forEach(function(it){if(it.status==="pending")pn++});if(pn){ctl.elapsed=r[3].elapsed;restoredRun=true}}
       if(r[0]&&typeof r[0]==="object"){
         ["theme","parallel","model","modelPicked","reviewAI","descMax"].forEach(function(k){if(r[0][k]!=null)prefs[k]=r[0][k]});
