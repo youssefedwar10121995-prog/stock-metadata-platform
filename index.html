@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-IkdT+Wu/HHSk1fEbESw7x3vCWMxJ0wyLNkrMq5OCkfA='; style-src 'sha256-OkClTCxxqiafiWmulm4/ddUVUwn1Fekh2cDQRkQp9A8='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-aG/GOSdtS/dOeLgghi/odzY9KwLjCj+9ZW8G6os5FAU='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -81,6 +81,28 @@ nav button[aria-current=true]{color:var(--pri);font-weight:700;box-shadow:inset 
 .cbody .txt{flex:1;min-width:0}
 .thumb{width:84px;height:84px;flex:none;border-radius:10px;object-fit:cover;background:var(--bg);border:1px solid var(--line)}
 .thumb.ph{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:28px}
+.doc{background:#fff;color:#111;border-radius:12px;padding:18px 16px;line-height:1.5;font-size:13px;direction:ltr;text-align:left}
+.doc h1{font-size:18px;margin:0 0 2px;letter-spacing:.5px}
+.doc .sub{font-size:11px;color:#555;margin-bottom:12px}
+.doc p{margin:8px 0}
+.doc .fld{display:flex;gap:8px;margin:4px 0}
+.doc .fld b{min-width:130px;font-weight:600}
+.doc .line{flex:1;border-bottom:1px solid #999;min-height:15px}
+.doc .sig{margin-top:14px;display:flex;gap:14px;flex-wrap:wrap}
+.doc .sig div{flex:1;min-width:150px}
+.doc .sig .l{border-top:1px solid #111;margin-top:26px;padding-top:3px;font-size:11px}
+.doc .files{font-size:11px;color:#333;word-break:break-word}
+@media print{
+  body{background:#fff}
+  header,#banner,nav,footer,#foot,.card,#overlay,#modal,#v-home,#v-results,#v-settings{display:none!important}
+  @page{margin:14mm}
+  main{padding:0;margin:0;max-width:none}
+  #v-release,#relDocWrap,#relDocWrap>.card{display:block!important}
+  #relDocWrap>.card{border:0;box-shadow:none;padding:0;margin:0}
+  .reltools{display:none!important}
+  .doc{border:0;box-shadow:none;border-radius:0;padding:0;font-size:11.5pt}
+  .doc .sub{color:#333}
+}
 .chip.warn.short{background:transparent;border:1px solid var(--warn)}
 
 .bgnote{background:var(--chip);border-radius:10px;padding:8px 10px;font-size:13px}
@@ -161,6 +183,36 @@ body:not(.pg) #foot{padding-bottom:84px}
   <div class="adslot" data-slot="results" hidden></div>
 </section>
 
+<section id="v-release" hidden>
+  <div class="card">
+    <h2 id="tRel"></h2>
+    <p class="muted" id="relNote"></p>
+    <label id="lRBy" for="rBy"></label><input id="rBy" type="text" autocomplete="name">
+    <label id="lRModel" for="rModel"></label><input id="rModel" type="text" autocomplete="name">
+    <label id="lRDob" for="rDob"></label><input id="rDob" type="date">
+    <label id="lRAddr" for="rAddr"></label><input id="rAddr" type="text">
+    <label id="lREmail" for="rEmail"></label><input id="rEmail" type="email" inputmode="email">
+    <label id="lRDate" for="rDate"></label><input id="rDate" type="date">
+    <label id="lRCity" for="rCity"></label><input id="rCity" type="text">
+    <label id="lRNotes" for="rNotes"></label><input id="rNotes" type="text">
+    <label class="row" id="lRMinor"><input type="checkbox" id="rMinor"> <span id="rMinorTxt"></span></label>
+    <div id="rGuardWrap" hidden>
+      <label id="lRGuard" for="rGuard"></label><input id="rGuard" type="text">
+      <label id="lRRel" for="rRel"></label><input id="rRel" type="text">
+    </div>
+    <div class="row reltools">
+      <button class="pri grow" id="bRelMake"></button>
+      <button class="grow" id="bRelApply"></button>
+    </div>
+    <p class="muted" id="relInfo"></p>
+  </div>
+  <div class="card" id="relSavedCard">
+    <h2 id="tRelSaved"></h2>
+    <div id="relList"></div>
+  </div>
+  <div id="relDocWrap"></div>
+</section>
+
 <section id="v-settings" hidden>
   <div class="card">
     <h2 id="tGeneral"></h2>
@@ -199,7 +251,7 @@ body:not(.pg) #foot{padding-bottom:84px}
 <footer id="foot"><a data-pg="https://youssefedwar10121995-prog.github.io/about.html" id="fAbout" href="https://youssefedwar10121995-prog.github.io/about.html"></a> <a data-pg="https://youssefedwar10121995-prog.github.io/index.html" id="fHowto" href="https://youssefedwar10121995-prog.github.io/index.html"></a> <a data-pg="https://youssefedwar10121995-prog.github.io/contact.html" id="fHelp" href="https://youssefedwar10121995-prog.github.io/contact.html"></a> <a data-pg="https://youssefedwar10121995-prog.github.io/privacy.html" id="fPrivacy" href="https://youssefedwar10121995-prog.github.io/privacy.html"></a> <a data-pg="https://youssefedwar10121995-prog.github.io/terms.html" id="fTerms" href="https://youssefedwar10121995-prog.github.io/terms.html"></a> <a data-pg="https://youssefedwar10121995-prog.github.io/contact.html" id="fContact" href="https://youssefedwar10121995-prog.github.io/contact.html"></a> <a href="#" id="fAds" hidden></a></footer>
 </main>
 <nav>
-  <button id="nHome"></button><button id="nResults"></button><button id="nSettings"></button>
+  <button id="nHome"></button><button id="nResults"></button><button id="nRelease"></button><button id="nSettings"></button>
 </nav>
 
 <div id="overlay" hidden><div class="sheet"><h2 id="tLang"></h2><div class="langs" id="langBtns"></div></div></div>
@@ -278,12 +330,12 @@ var PLATFORMS={
     descMax:200,kwMin:7,kwMax:50,categories:SS_CATS,needsCategory:true,
     // Official CSV template (submit.shutterstock.com help 10617486): A Filename, B Description, C Keywords, D Categories. E-G optional and omitted here.
     csvHeader:["Filename","Description","Keywords","Categories"],
-    csvRow:function(it,name){return [name,it.description,it.keywords.join(", "),it.category]},
+    csvRow:function(it,name){return [name,it.description,it.keywords.join(", "),(it.categories&&it.categories.length?it.categories:[it.category]).slice(0,2).join(", ")]},
     fileName:"shutterstock-metadata"
   }
   // Pro-only agency formats (used only by the Pro edition export).
   ,adobe:{id:"adobe",name:"Adobe",delim:",",csvHeader:["Filename","Title","Keywords","Category","Releases"],titleMax:70,maxRows:5000,maxBytes:1000000,
-    csvRow:function(it,name,o){return [name,agTitle(it,70,true),agKw(it,50).join(","),"",""]}},
+    csvRow:function(it,name,o){return [name,agTitle(it,70,true),agKw(it,50).join(","),"",it.release?it.release.id:""]}},
   freepik:{id:"freepik",name:"Freepik",delim:";",csvHeader:["File name","Title","Keywords","Prompt","Model"],
     csvRow:function(it,name,o){return [name,agTitle(it,100),agKw(it,50,true).join(", "),"",""]}},
   vecteezy:{id:"vecteezy",name:"Vecteezy",delim:",",csvHeader:["Filename","Title","Description","Keywords","License"],
@@ -365,6 +417,26 @@ function msToPacificMidnight(){
 function stamp(){var d=new Date(),p=function(n){return String(n).padStart(2,"0")};return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())}
 
 /* ================= i18n ================= */
+var EXTRA_TXT={
+en:{tab_release:"Release",rel_title:"Model release",rel_note:"Fill this in, save it, then print it and have the model sign it in ink. Save the signed page as a PDF with the same name the app gives below, and upload it to the stock site with the photos. This is a general release form, not legal advice; you are responsible for whether it fits your situation.",
+rel_by:"Contributor name",rel_model:"Model full name",rel_dob:"Model date of birth",rel_addr:"Model address or email",rel_email:"Contributor email or address",
+rel_date:"Shoot date",rel_city:"Shoot city and country",rel_notes:"Description of the shoot (optional)",rel_minor:"Model is under 18",
+rel_guardian:"Parent or guardian full name",rel_relation:"Relationship to the model",rel_make:"Save release",rel_apply:"Apply to photos",
+rel_saved_title:"Saved releases",rel_need:"Needs a release",rel_has:"Release",rel_none:"No release yet",
+rel_saved:"Release saved. Print it and have it signed.",rel_fill:"Add the model's full name and the shoot date first.",
+rel_applied:"Release applied to {k} photos.",rel_apply_none:"Nothing to apply it to: no photos showing people without a release.",
+rel_del:"Delete",rel_print:"Print / Save as PDF",rel_files:"Photos covered ({n})",rel_empty:"No saved releases yet.",
+rel_doc_note:"The release itself is written in English, because the stock sites accept English releases.",rel_adobe:"Adobe CSV: the release file name goes in the Releases column.",rel_shut:"Shutterstock CSV has no release column in its official format, so the release file names are saved in a separate releases.csv next to it.",rel_shut_short:"Release file names are in the releases CSV next to the metadata file."},
+ar:{tab_release:"نموذج",rel_title:"نموذج إصدار للموديل",rel_note:"املا البيانات واحفظ النموذج، بعدين اطبعه وخلّي الموديل يوقّعه بقلم. احفظ الصفحة الموقّعة PDF بنفس الاسم اللي التطبيق بيقترحه تحت، وارفعه على موقع الستوك مع الصور. ده نموذج عام مش استشارة قانونية، وانت المسؤول عن مناسبته لحالتك.",
+rel_by:"اسم المصوّر",rel_model:"اسم الموديل بالكامل",rel_dob:"تاريخ ميلاد الموديل",rel_addr:"عنوان أو إيميل الموديل",rel_email:"إيميل أو عنوان المصوّر",
+rel_date:"تاريخ التصوير",rel_city:"مدينة ومحافظة التصوير",rel_notes:"وصف التصوير (اختياري)",rel_minor:"الموديل أقل من 18 سنة",
+rel_guardian:"اسم ولي الأمر",rel_relation:"صفته للموديل",rel_make:"حفظ النموذج",rel_apply:"تطبيقه على الصور",
+rel_saved_title:"النماذج المحفوظة",rel_need:"محتاج نموذج",rel_has:"نموذج",rel_none:"مفيش نموذج",
+rel_saved:"تم حفظ النموذج. اطبعه وخلّيه يتوقّع.",rel_fill:"اكتب اسم الموديل وتاريخ التصوير الأول.",
+rel_applied:"تم تطبيق النموذج على {k} صورة.",rel_apply_none:"مفيش صور فيها أشخاص ومحتاجة نموذج.",
+rel_del:"حذف",rel_print:"طباعة / حفظ PDF",rel_files:"الصور المشمولة ({n})",rel_empty:"مفيش نماذج محفوظة لسه.",
+rel_doc_note:"النموذج نفسه مكتوب بالإنجليزي، لأن مواقع الستوك بتقبل النماذج الإنجليزية.",rel_adobe:"في ملف Adobe اسم النموذج بيتحط في عمود Releases.",rel_shut:"ملف Shutterstock الرسمي مفيهوش عمود للنماذج، فأسامي النماذج بتتحفظ في ملف releases.csv جنبه.",rel_shut_short:"أسامي النماذج في ملف releases.csv جنب ملف الميتاداتا."}};
+Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
 var lang="en",prefs={lang:"",theme:"auto",parallel:3,model:"",models:[],reviewAI:false,gapReview:false,descMax:200};
 function t(k,v){
   var s=(LOCALES[lang]&&LOCALES[lang][k]);
@@ -374,6 +446,7 @@ function t(k,v){
   return s;
 }
 var STATIC_TEXT={appTitle:"app_name",bPick:"btn_pick",bStart:"btn_start",bPause:"btn_pause",bRetry:"btn_retry_failed",tPriv:"privacy_title",privShort:"privacy_short",
+nRelease:"tab_release",tRel:"rel_title",relNote:"rel_note",lRBy:"rel_by",lRModel:"rel_model",lRDob:"rel_dob",lRAddr:"rel_addr",lREmail:"rel_email",lRDate:"rel_date",lRCity:"rel_city",lRNotes:"rel_notes",rMinorTxt:"rel_minor",lRGuard:"rel_guardian",lRRel:"rel_relation",bRelMake:"rel_make",bRelApply:"rel_apply",tRelSaved:"rel_saved_title",
 bSelAll:"btn_select_all",bSelNone:"btn_clear_sel",bCopyAll:"btn_copy_all",bDelSel:"btn_delete_sel",tExport:"export_title_pro",lExpAll:"export_all",lExpSel:"export_selected",bExport:"btn_export",bMore:"btn_more",
 tGeneral:"set_general",lLang:"set_language",lTheme:"set_theme",lPar:"set_parallel",lDescMax:"set_desc_max",lModel:"set_model",bAutoModel:"btn_auto_model",lReview:"set_review_ai",hReview:"set_review_ai_hint",
 tKeys:"keys_title",keysNote:"keys_note",bAddKeys:"btn_add_keys",bTestKeys:"btn_test_keys",tBackup:"backup_title",backNote:"backup_note",bBackup:"btn_backup",bDiag:"btn_diag",bRestore:"btn_restore",
@@ -560,6 +633,7 @@ function pickModels(names){
 var FACTS_SCHEMA={type:"OBJECT",properties:{
   image_type:{type:"STRING",enum:TYPES},
   category:{type:"STRING",enum:SS_CATS},
+  category2:{type:"STRING",enum:SS_CATS},
   people:{type:"ARRAY",items:{type:"OBJECT",properties:{
     who:{type:"STRING",enum:["woman","man","girl","boy","person"]},
     age_group:{type:"STRING",enum:["baby","toddler","child","teenager","young adult","adult","senior"]},
@@ -602,7 +676,7 @@ function promptFacts(){
   "title: a natural, complete, informative English title in plain words: who or what is shown, key garments with their colours, notable objects and the setting. At most 120 characters, no commas, no colons, no brand names, never cut mid-phrase, no filler. Start with the main subject.\n"+
   "title_short: the same idea as a complete phrase of at most 70 characters (for platforms with a 70 character title limit); also never cut mid-phrase.\n"+
   "description: ONE English sentence of 10 to 20 words in the standard stock-caption shape: start with the shot type (close-up portrait, half body shot, full body shot, medium shot, detail shot, wide shot), then \"of\" and the subject, then what the person wears or holds, then the setting or background. Example shape: \"Close-up portrait of a woman in a white halter top against a white background.\" Rules: never start with She, He, They, It, Her or His and never write \"She has\" or \"He has\"; one sentence only, no second sentence; no mood, emotion or personality words (happy, confident, elegant, serene, neutral expression); no hair, face or body parts; no hype, no brand names, nothing that is not visible; never restate the title word for word. Keep the same voice and shape for every photo in the set, while the subject, garment and setting stay specific to each photo.\n"+
-  "category: the single best "+PLATFORM.name+" category.\n"+
+  "category: the main "+PLATFORM.name+" category, and category2: a second, different category that also fits. A photo with a person takes People as category and Beauty/Fashion as category2; any other subject takes the two categories that best describe what is actually in the photo.\n"+
   "Adapt to the image type. Guidance per type: "+TYPE_HINTS;
 }
 function promptReviewTD(draft){
@@ -957,6 +1031,7 @@ function normFacts(raw){
   raw=raw&&typeof raw==="object"?raw:{};
   var F={people:[],objects:[],setting:null,light:null,camera:null,concepts:[],clearLog:[],unsureLog:[],type:TYPES.indexOf(raw.image_type)>=0?raw.image_type:"other",
     category:SS_CATS.filter(function(c){return c.toLowerCase()===String(raw.category||"").toLowerCase()})[0]||"Miscellaneous",
+    category2:SS_CATS.filter(function(c){return c.toLowerCase()===String(raw.category2||"").toLowerCase()})[0]||"",
     rawTitle:cleanText(raw.title||""),rawDesc:cleanText(raw.description||"")};
   F.modelKw=(Array.isArray(raw.keywords)?raw.keywords:[]).slice(0,90).map(function(k0){if(k0&&typeof k0==="object")return {w:fClean(k0.text),obj:true,vis:k0.basis==="visible"};return {w:fClean(k0),obj:false,vis:false}}).filter(function(x){return x.w});F.related=(Array.isArray(raw.related)?raw.related:[]).slice(0,90).map(function(k0){return k0&&typeof k0==="object"?{w:fClean(k0.text),a:fClean(k0.anchor||""),v:k0.visible===true,k:String(k0.kind||"").toLowerCase()}:null}).filter(function(r){return r&&r.w&&r.a});F.repairs=[];F.rawTitleShort=cleanText(raw.title_short||"");
   (Array.isArray(raw.people)?raw.people:[]).slice(0,8).forEach(function(p0){
@@ -1431,7 +1506,7 @@ function buildFromFacts(raw){
   dg.cleanup={};dg.dropped.forEach(function(x){(dg.cleanup[x.reason]=dg.cleanup[x.reason]||[]).push(x.w)});
   dg.gender={words:kw.filter(function(k){return /\b(woman|women|man|men|girl|boy)\b/.test(k)}),personWords:kw.filter(function(k){return /\b(person|people)\b/.test(k)}),titleHasGender:/\b(woman|women|man|men|girl|boy)\b/i.test(title),titleHasPerson:/\b(person|people)\b/i.test(title),descHasGender:/\b(woman|women|man|men|girl|boy)\b/i.test(desc),descHasPerson:/\b(person|people)\b/i.test(desc),fixedByCode:F.repairs.length,repairs:F.repairs.slice(),title:title,desc:desc};
   dg.unsupSample=F.unsureLog.slice(0,25);dg.unsup=F.unsureLog.length;
-  return {title:title,titleShort:titleShort,titleBuilt:titleBuilt,description:desc,keywords:kw,category:F.category,imageType:F.type,flags:flags,factsObj:F,clearLog:F.clearLog,unsureLog:F.unsureLog,diag:dg,audit:audit};
+  return {title:title,titleShort:titleShort,titleBuilt:titleBuilt,description:desc,keywords:kw,category:F.category,categories:normCats([F.category,F.category2]),imageType:F.type,flags:flags,factsObj:F,clearLog:F.clearLog,unsureLog:F.unsureLog,diag:dg,audit:audit};
 }
 
 /* ================= image handling ================= */
@@ -1720,13 +1795,13 @@ function batchPrompt(n){
   "Return JSON only: an ARRAY of exactly "+n+" objects, in the same order as the images. Each object has three fields:\n"+
   "- description: ONE stock caption of 100 to 200 characters. Start with the shot type (close-up portrait, half body shot, full body shot, medium shot, detail shot, wide shot), then \"of\" and the subject, then what the person wears or holds, then the setting. One sentence only. Never start with She, He, They, It, Her or His and never write \"She has\" or \"He has\"; no mood, emotion or personality words; no second sentence; nothing that is not visible; no brand names; no file names.\n"+
   "- keywords: "+(BATCH_KW+15)+" to "+(BATCH_KW+25)+" different candidate search keywords for that image, the most important first, one to three words each, no repeats, no brand names, no placeholder words such as unknown or none. The app keeps the best "+BATCH_KW+", so give more than that, all different and all about that image.\n"+
-  "- category: one of "+SS_CATS.join(", ")+".\n"+
+  "- categories: an ARRAY of exactly two categories for that image, chosen only from this list: "+SS_CATS.join(", ")+". The first is the main one. A photo with a person or people takes People first, then Beauty/Fashion. Any other subject takes the two categories that fit what the photo actually shows.\n"+
   "Every image gets its own entry even when two images look alike. Describe only what is in that image. Return nothing but the JSON array.";
 }
 var BATCH_SCHEMA={type:"ARRAY",items:{type:"OBJECT",properties:{
   description:{type:"STRING"},
   keywords:{type:"ARRAY",items:{type:"STRING"}},
-  category:{type:"STRING"}},required:["description","keywords","category"]}};
+  categories:{type:"ARRAY",items:{type:"STRING"}}},required:["description","keywords","categories"]}};
 function batchKw(list){
   var seen={},out=[];
   (Array.isArray(list)?list:[]).forEach(function(k0){
@@ -1752,6 +1827,22 @@ function topUpKw(kw,desc){
 function batchCat(c){
   return SS_CATS.filter(function(x){return x.toLowerCase()===String(c||"").toLowerCase()})[0]||"";
 }
+/* Two categories per photo: the model names them, this keeps them valid and distinct.
+   The pair table only fills the second slot when the model returns one, so a row never comes out with one. */
+var CAT_PAIR={"People":"Beauty/Fashion","Beauty/Fashion":"People","Nature":"Parks/Outdoor","Parks/Outdoor":"Nature",
+"Animals/Wildlife":"Nature","Abstract":"Backgrounds/Textures","Backgrounds/Textures":"Abstract","Arts":"Objects",
+"Objects":"Backgrounds/Textures","Buildings/Landmarks":"Parks/Outdoor","Interiors":"Buildings/Landmarks",
+"Business/Finance":"People","Technology":"Business/Finance","Education":"People","Healthcare/Medical":"People",
+"Holidays":"Backgrounds/Textures","Industrial":"Transportation","Transportation":"Industrial",
+"Sports/Recreation":"People","Science":"Technology","Signs/Symbols":"Abstract","Religion":"Arts",
+"Vintage":"Abstract","Celebrities":"People","Food and Drink":"Objects","Miscellaneous":"Abstract"};
+function normCats(list){
+  var out=[];
+  (Array.isArray(list)?list:[list]).forEach(function(c){var v=batchCat(c);if(v&&out.indexOf(v)<0&&out.length<2)out.push(v)});
+  if(!out.length)out.push("Miscellaneous");
+  if(out.length===1){var p=CAT_PAIR[out[0]];if(p&&p!==out[0])out.push(p);else out.push(out[0]==="Abstract"?"Backgrounds/Textures":"Abstract")}
+  return out.slice(0,2);
+}
 /* An entry is repaired where it can be (length, duplicates, extra keywords) and rejected only when
    it really breaks a rule. Rejecting too eagerly is what made a batch cost more requests than it saved. */
 function normBatchEntry(e){
@@ -1771,7 +1862,8 @@ function normBatchEntry(e){
   if(!ok)return null;
   kw=topUpKw(kw,d);                            /* top up from this photo's own description, never a new request */
   if(kw.length<BATCH_KW)return null;           /* still short: worth one smaller batch, then a single request */
-  return {description:d,keywords:kw,category:batchCat(e.category)||"Miscellaneous",rebuilt:fixed};
+  var cats=normCats(e.categories||e.category);
+  return {description:d,keywords:kw,category:cats[0],categories:cats,rebuilt:fixed};
 }
 function batchEntryOk(e){return !!normBatchEntry(e)}
 function writeBatchItem(x,e0){
@@ -1781,7 +1873,7 @@ function writeBatchItem(x,e0){
   var short=d.length>70?d.slice(0,70).replace(/\s+\S*$/,""):d;
   var it={hash:x.hash,name:x.q.file.name,names:[x.q.file.name],size:x.q.file.size,status:"done",
     title:d,titleShort:short,titleBuilt:short,description:d,keywords:kw,
-    category:e.category||"Miscellaneous",imageType:"photo",error:"",flags:(e.rebuilt?["desc_fixed"]:[]),ts:Date.now()};
+    category:(e.categories&&e.categories[0])||e.category||"Miscellaneous",categories:normCats(e.categories||e.category),imageType:"photo",error:"",flags:(e.rebuilt?["desc_fixed"]:[]),ts:Date.now()};
   if(x.thumb instanceof Blob)it.thumb=x.thumb;                 /* the preview built from the same photo, carried into the row */
   else{var prev=items.get(x.hash);if(prev&&prev.thumb instanceof Blob)it.thumb=prev.thumb}
   var stub=items.get("p:"+x.q.file.name+"|"+x.q.file.size);if(stub)delItems([stub.hash]);
@@ -1970,7 +2062,7 @@ function analyse(file,buf,hash,release){
     var names=[file.name];
     if(stub){delItems([stub.hash])}
     if(old&&old.hash!==hash&&old.names){names=old.names.slice();if(names.indexOf(file.name)<0)names.push(file.name);if(old.status==="failed"||old.hash.indexOf("legacy:")===0||old.hash[0]==="p")delItems([old.hash])}
-    var it={hash:hash,name:file.name,names:names,size:file.size,status:"done",title:r.title,titleShort:r.titleShort,titleBuilt:r.titleBuilt,description:r.description,keywords:topUpKw(r.keywords,r.description),category:r.category,imageType:r.imageType,error:"",flags:r.flags.filter(function(f){return f!=="kw"&&f!=="desc"}),
+    var it={hash:hash,name:file.name,names:names,size:file.size,status:"done",title:r.title,titleShort:r.titleShort,titleBuilt:r.titleBuilt,description:r.description,keywords:topUpKw(r.keywords,r.description),category:r.category,categories:r.categories||normCats(r.category),imageType:r.imageType,error:"",flags:r.flags.filter(function(f){return f!=="kw"&&f!=="desc"}),
       diag:{n:file.name,kw:r.keywords.slice(),model:prefs.model||DEFAULT_MODEL,calls:r.calls||[],http:http.slice(),
         raw:{title:r.factsObj.rawTitle,description:r.factsObj.rawDesc,type:r.imageType},
         facts:{clear:r.clearLog,unsure:r.unsureLog},
@@ -2073,10 +2165,11 @@ function card(it){
     it.status==="done"?h("div",{class:"cbody"},th,h("div",{class:"txt"},
       it.title?h("div",{class:"muted en",text:it.title}):null,
       h("div",{class:"ds en",text:it.description}),
-      h("div",{class:"kw en",text:(it.category||"-")+" | "+nkw+" "+t("lbl_keywords_short")+" | "+it.description.length+" "+t("lbl_chars")}),
+      h("div",{class:"kw en",text:((it.categories&&it.categories.length?it.categories:[it.category||"-"]).join(" · "))+" | "+nkw+" "+t("lbl_keywords_short")+" | "+it.description.length+" "+t("lbl_chars")}),
       short?h("div",{class:"chip warn short",text:t("kw_short",{n:nkw})}):null,
       (short&&dgs)?h("div",{class:"muted small",text:t("kw_reason",{r:dgs.in,u:dgs.unsup,s:dgs.sens+dgs.brand,g:dgs.generic+dgs.len,d:dgs.dup})}):null,
       h("div",{class:"kw en",text:(it.keywords||[]).join(", ")}),
+      relBadge(it),
       (function(){var parts=probs.map(function(f){return t("prob_"+f)});(it.flags||[]).forEach(function(f){var v=t("flag_"+f);if(v&&v!=="flag_"+f&&parts.indexOf(v)<0)parts.push(v)});return parts.length?h("div",{class:"chip warn",text:parts.join(" · ")}):null})()
     )):(it.status==="failed"?h("div",{class:"muted bad",text:t("err_"+(it.error||"generic"))==="err_"+(it.error||"generic")?t("err_generic"):t("err_"+it.error)}):h("div",{class:"muted",text:t("pending_hint")})),
     h("div",{class:"row"},
@@ -2086,7 +2179,7 @@ function card(it){
     ));
   return d;
 }
-function fmtItem(it){return (it.names||[it.name])[0]+"\nDescription: "+it.description+"\nKeywords: "+it.keywords.join(", ")+"\nCategory: "+it.category}
+function fmtItem(it){return (it.names||[it.name])[0]+"\nDescription: "+it.description+"\nKeywords: "+it.keywords.join(", ")+"\nCategories: "+((it.categories&&it.categories.length?it.categories:[it.category]).join(", "))+(it.release?"\nRelease: "+it.release.id:"")}
 function renderKeys(){
   var el=$("keyList");el.textContent="";
   if(!keys.length)el.append(h("p",{class:"muted",text:t("keys_none")}));
@@ -2120,8 +2213,134 @@ function renderExportInfo(){
   proExportNote(rows);
 }
 function renderAll(){renderStats();renderStatus();renderKeys();if(view==="results")renderList();if(view==="settings")renderSettings()}
+
+/* ================= model releases =================
+   A release belongs to a model, not to a photo: one document covers a shoot, and every photo it covers
+   carries its name so the CSV and the row say which paperwork goes with that file. */
+var rels=[];
+function relLoad(){return kvGet("releases").then(function(v){rels=Array.isArray(v)?v:[];relRender()},function(){rels=[]})}
+function relStore(){return kvPut("releases",rels)}
+function relSlug(x){return String(x||"model").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,28)||"model"}
+var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function relDate(d){
+  var p=String(d||"").split("-");if(p.length!==3)return String(d||"");
+  var m=+p[1];if(!(m>=1&&m<=12))return String(d||"");
+  return (+p[2])+" "+MONTHS[m-1]+" "+p[0];
+}
+function relAge(dob){if(!dob)return null;var d=new Date(dob);if(isNaN(d.getTime()))return null;var n=new Date(),a=n.getFullYear()-d.getFullYear(),m=n.getMonth()-d.getMonth();if(m<0||(m===0&&n.getDate()<d.getDate()))a--;return a}
+function relNameOf(r){return "release-"+relSlug(r.model)+"-"+String(r.date||agDate()).replace(/-/g,"")+".pdf"}
+function relForm(){
+  return {by:$("rBy").value.trim(),model:$("rModel").value.trim(),dob:$("rDob").value,city:$("rCity").value.trim(),date:$("rDate").value,
+    addr:$("rAddr").value.trim(),email:$("rEmail").value.trim(),notes:$("rNotes").value.trim(),
+    minor:$("rMinor").checked,guard:$("rGuard").value.trim(),rel:$("rRel").value.trim()};
+}
+function relFillForm(r){
+  $("rBy").value=r.by||"";$("rModel").value=r.model||"";$("rDob").value=r.dob||"";$("rCity").value=r.city||"";
+  $("rDate").value=r.date||agDate();$("rAddr").value=r.addr||"";$("rEmail").value=r.email||"";$("rNotes").value=r.notes||"";
+  $("rMinor").checked=!!r.minor;$("rGuard").value=r.guard||"";$("rRel").value=r.rel||"";
+  relMinorSync();
+}
+function relMinorSync(){var a=relAge($("rDob").value);var minor=a!=null?a<18:$("rMinor").checked;if(a!=null)$("rMinor").checked=minor;$("rGuardWrap").hidden=!minor}
+function relField(label,val){return h("div",{class:"fld"},h("b",{text:label}),h("div",{class:"line",text:val||""}))}
+function relDocNode(r){
+  var name=relNameOf(r),files=(r.files||[]).slice(0,60);
+  return h("div",{class:"doc",id:"relDoc"},
+    h("h1",{text:"MODEL RELEASE"}),
+    h("div",{class:"sub",text:"Photographs and video taken on "+relDate(r.date)+(r.city?" in "+r.city:"")}),
+    h("p",{text:"For good and valuable consideration, the receipt and sufficiency of which the model acknowledges, the model named below grants the contributor named below, and the contributor's licensees, successors and assigns, the irrevocable, worldwide, royalty-free right to use, reproduce, edit, adapt, publish, distribute and license the images listed at the end of this document, with or without the model's name, in any medium now known or created later, for commercial, editorial and promotional purposes."}),
+    h("p",{text:"The model waives any right to inspect or approve the finished images, and agrees that the contributor owns the copyright in them. The model releases the contributor and everyone the contributor licenses the images to from any claim arising from their use, including claims of libel, invasion of privacy or infringement of the rights of publicity, to the extent the law allows."}),
+    h("p",{text:"The model confirms that this release does not conflict with any other agreement, that no further consent is needed for these uses, and that this release is binding on the model, the model's heirs and legal representatives. It is the entire agreement about these images and is governed by the law of the place of the shoot."}),
+    (r.minor?h("p",{text:"The model is under 18. The parent or legal guardian named below signs this release and confirms the authority to give it on the model's behalf."}):null),
+    h("p",{class:"fld"},h("b",{text:"Contributor"})),
+    relField("Name",r.by),relField("Address or email",r.email),
+    h("p",{class:"fld"},h("b",{text:"Model"})),
+    relField("Name",r.model),relField("Date of birth",relDate(r.dob)),relField("Address or email",r.addr),
+    (r.minor?h("p",{class:"fld"},h("b",{text:"Parent or guardian"})):null),
+    (r.minor?relField("Name",r.guard):null),(r.minor?relField("Relationship",r.rel):null),
+    (r.notes?h("p",{text:"Shoot: "+r.notes}):null),
+    h("div",{class:"sig"},
+      h("div",{},h("div",{class:"l",text:"Contributor signature and date"}),(r.minor?h("div",{},h("div",{class:"l",text:"Parent or guardian signature and date"})):null)),
+      h("div",{},h("div",{class:"l",text:"Model signature and date"}))),
+    h("p",{class:"files",text:(files.length?t("rel_files",{n:files.length})+": "+files.join(", "):"Images: all photographs taken on this shoot.")}),
+    h("p",{class:"files",text:"File name: "+name})
+  );
+}
+function relShowDoc(r){
+  var w=$("relDocWrap");w.textContent="";
+  if(!r)return;
+  w.append(h("div",{class:"card"},h("div",{class:"row reltools"},
+    h("button",{class:"pri grow",text:t("rel_print"),onclick:function(){window.print()}}),
+    h("button",{class:"grow",text:t("rel_apply"),onclick:function(){relApply(r)}})),
+    h("p",{class:"muted reltools",text:t("rel_doc_note")+" "+t("rel_shut")}),
+    relDocNode(r)));
+}
+function relRender(){
+  var box=$("relList");if(!box)return;
+  box.textContent="";
+  if(!rels.length){box.append(h("p",{class:"muted",text:t("rel_empty")}));return}
+  rels.slice().reverse().forEach(function(r){
+    var n=(r.files||[]).length;
+    box.append(h("div",{class:"item"},
+      h("div",{class:"row"},h("span",{class:"fn grow",text:r.model+" · "+relDate(r.date)}),h("span",{class:"muted",text:t("rel_files",{n:n})})),
+      h("div",{class:"row"},
+        h("button",{class:"sm",text:t("rel_print"),onclick:function(){relFillForm(r);relShowDoc(r);window.scrollTo(0,0);setTimeout(function(){window.print()},200)}}),
+        h("button",{class:"sm",text:t("btn_edit"),onclick:function(){relFillForm(r);relShowDoc(r);window.scrollTo(0,0)}}),
+        h("button",{class:"sm danger",text:t("rel_del"),onclick:function(){relDrop(r)}}))));
+  });
+}
+function relMake(){
+  var r=relForm();
+  if(!r.model||!r.date){banner(t("rel_fill"),"rel",true);return null}
+  r.minor=r.minor||((relAge(r.dob)!=null)&&relAge(r.dob)<18);
+  r.id=relNameOf(r);r.updated=Date.now();
+  var old=rels.filter(function(x){return x.id===r.id})[0];
+  if(old)r.files=(old.files||[]).slice();
+  r.files=r.files||[];
+  rels=rels.filter(function(x){return x.id!==r.id}).concat([r]);
+  relStore();
+  banner(t("rel_saved"),"rel",false);
+  relRender();relShowDoc(r);try{renderList()}catch(e){}
+  return r;
+}
+function relDrop(r){
+  rels=rels.filter(function(x){return x.id!==r.id});
+  relStore();relRender();
+  var n=0;
+  items.forEach(function(it){if(it.release&&it.release.id===r.id){delete it.release;putItem(it);n++}});
+  if(n)renderList();
+  $("relDocWrap").textContent="";
+}
+function relApply(r0){
+  var r=r0||rels[rels.length-1];
+  if(!r){r=relMake();if(!r)return}
+  var targets=[];
+  if(sel.size){sel.forEach(function(hs){var it=items.get(hs);if(it&&it.status==="done")targets.push(it)})}
+  else{items.forEach(function(it){if(it.status==="done"&&!it.release&&(it.categories||[it.category]).indexOf("People")>=0)targets.push(it)})}
+  if(!targets.length){banner(t("rel_apply_none"),"rel",true);return}
+  var names={};(r.files||[]).forEach(function(n){names[n]=1});
+  targets.forEach(function(it){(it.names||[it.name]).forEach(function(n){names[n]=1});it.release={id:r.id,name:r.model};putItem(it)});
+  r.files=Object.keys(names).sort();relStore();relRender();
+  banner(t("rel_applied",{k:targets.length}),"rel",false);
+  renderList();relShowDoc(r);
+}
+function relHasPeople(it){return (it.categories&&it.categories.length?it.categories:[it.category]).indexOf("People")>=0}
+function relBadge(it){
+  if(it.release)return h("div",{class:"kw en",text:t("rel_has")+": "+it.release.id});
+  return relHasPeople(it)?h("div",{class:"chip warn",text:t("rel_need")}):null;
+}
+/* Release file names for the CSV export: Adobe has a Releases column; Shutterstock does not, so the
+   mapping goes into a separate releases.csv that travels next to the metadata file. */
+function exportReleases(rows){
+  var lines=[],seen={};
+  rows.forEach(function(it){if(!it.release)return;(it.names||[it.name]).forEach(function(n){var k=n+"|"+it.release.id;if(seen[k])return;seen[k]=1;lines.push(agCell(n,",")+","+agCell(it.release.id,","))})});
+  if(!lines.length)return 0;
+  var txt="Filename,Release\r\n"+lines.join("\r\n")+"\r\n";
+  setTimeout(function(){download("releases_"+agDate()+".csv",txt,"text/csv;charset=utf-8")},600);
+  return lines.length;
+}
+
 function show(v){
-  view=v;["home","results","settings"].forEach(function(x){$("v-"+x).hidden=x!==v;$("n"+x[0].toUpperCase()+x.slice(1)).setAttribute("aria-current",String(x===v))});
+  view=v;["home","results","release","settings"].forEach(function(x){$("v-"+x).hidden=x!==v;$("n"+x[0].toUpperCase()+x.slice(1)).setAttribute("aria-current",String(x===v))});
   if(v==="results"){fState.shown=40;renderList()}if(v==="settings")renderSettings();window.scrollTo(0,0);
 }
 
@@ -2213,7 +2432,8 @@ function doExport(){
   })});
   // No BOM: the official header must start exactly with "Filename".
   download(PLATFORM.fileName+"-"+stamp()+".csv",rows.join("\r\n")+"\r\n","text/csv;charset=utf-8");
-  banner(t("export_done",{n:n})+(dupNames?" "+t("export_dupnames",{n:dupNames}):"")+(fx.fixed?" "+t("export_fixed",{f:fx.fixed,n:fx.total}):""),"exp",false);
+  var relN=exportReleases(r.ok);
+  banner(t("export_done",{n:n})+(dupNames?" "+t("export_dupnames",{n:dupNames}):"")+(fx.fixed?" "+t("export_fixed",{f:fx.fixed,n:fx.total}):"")+(relN?" "+t("rel_shut_short"):""),"exp",false);
 }
 function diagSummary(arr){
   var done=arr.filter(function(a){return a.status==="done"&&a.diag});
@@ -2272,7 +2492,9 @@ function sanitizeItem(o){
   var hash=typeof o.hash==="string"&&/^[sj]?[0-9a-f]{8,70}$|^legacy:.{1,300}$/.test(o.hash)?o.hash:null;
   if(!hash)return null;
   return {hash:hash,name:name,names:names,size:Math.max(0,+o.size||0),status:status,title:cleanText(o.title).slice(0,120),titleShort:cleanText(o.titleShort||"").slice(0,120),titleBuilt:cleanText(o.titleBuilt||"").slice(0,120),description:cleanText(o.description).slice(0,400),keywords:kws,
-    category:SS_CATS.indexOf(o.category)>=0?o.category:(status==="done"?"Miscellaneous":""),error:typeof o.error==="string"?o.error.replace(/[^\w ]/g,"").slice(0,40):"",
+    category:SS_CATS.indexOf(o.category)>=0?o.category:(status==="done"?"Miscellaneous":""),
+    categories:(Array.isArray(o.categories)?o.categories:[]).map(function(c){return SS_CATS.indexOf(c)>=0?c:""}).filter(Boolean).slice(0,2),
+    release:(o.release&&o.release.id)?{id:String(o.release.id).slice(0,120),name:String(o.release.name||"").slice(0,120)}:undefined,error:typeof o.error==="string"?o.error.replace(/[^\w ]/g,"").slice(0,40):"",
     flags:Array.isArray(o.flags)?o.flags.filter(function(f){return f==="brand"}).slice(0,2):[],ts:+o.ts||Date.now(),edited:!!o.edited,imageType:TYPES.indexOf(o.imageType)>=0?o.imageType:"other"};
 }
 function restore(file){
@@ -2316,7 +2538,12 @@ function migrateLegacy(){
 }
 function wire(){
   window.SM_TXT=function(k){return t(k)};if($("bLang"))$("bLang").onclick=function(){chooseLang(lang)};
-  $("nHome").onclick=function(){show("home")};$("nResults").onclick=function(){show("results")};$("nSettings").onclick=function(){show("settings")};
+  $("nHome").onclick=function(){show("home")};$("nResults").onclick=function(){show("results")};$("nRelease").onclick=function(){show("release")};$("nSettings").onclick=function(){show("settings")};
+  $("bRelMake").onclick=function(){relMake()};
+  $("bRelApply").onclick=function(){relApply(null)};
+  $("rDob").addEventListener("change",relMinorSync);$("rMinor").addEventListener("change",relMinorSync);
+  if(!$("rDate").value)$("rDate").value=agDate();
+  relLoad().then(function(){if(rels.length)relFillForm(rels[rels.length-1])});
   $("bPick").onclick=function(){$("files").value="";$("files").click()};
   $("files").onchange=function(){onPick(this.files);this.value=""};
   $("bStart").onclick=startRun;$("bPause").onclick=pause;
@@ -2397,7 +2624,8 @@ function doExportAgency(){
   var files=buildAgencyFiles(ag,r.ok,agOpts()),n=0;
   files.forEach(function(f,i){n+=f.rows;setTimeout(function(){download(f.name,f.text,"text/csv;charset=utf-8")},i*700)});
   var longN=0;if(ag==="adobe")r.ok.forEach(function(it){(it.names||[it.name]).forEach(function(nm){if(nm.length>30)longN++})});
-  banner(t("export_done_files",{f:files.length,n:n})+(longN?" "+t("ag_long_names",{n:longN}):"")+(fx.fixed?" "+t("export_fixed",{f:fx.fixed,n:fx.total}):""),"exp",false);
+  var relN=exportReleases(r.ok);
+  banner(t("export_done_files",{f:files.length,n:n})+(longN?" "+t("ag_long_names",{n:longN}):"")+(fx.fixed?" "+t("export_fixed",{f:fx.fixed,n:fx.total}):"")+(relN?" "+t("rel_shut_short"):""),"exp",false);
 }
 
 /* ================= platform daily counter =================
