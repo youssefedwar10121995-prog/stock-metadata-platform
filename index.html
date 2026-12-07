@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-haSjMZwJeoj7fvcg+v3shBkn/zJRoqQH6VWfZC0nQDM='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-/+0EvQT4Bw6Ct/HBPnPZcQT6V8jv+/+WFA8jWZ22BVA='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -337,7 +337,7 @@ var BATCH_ON=true,BATCH_MAX=10,BATCH_KW=50;   // tuning (tests may shrink the ti
 /* v19: an overloaded model (503 / "high demand") is retried with the SAME request and the SAME
    number of photos, waiting a little longer each time. The photo count only comes down when every
    attempt on every light model failed, and it climbs back up as soon as requests succeed again. */
-var BUSY_TRIES=4,BUSY_BASE_MS=1200,BUSY_MAX_MS=12000,BUSY_JITTER=0.5,BUSY_MODEL_TRIES=2,BUSY_COOL_MS=6000;
+var BUSY_TRIES=2,BUSY_BASE_MS=1200,BUSY_MAX_MS=12000,BUSY_JITTER=0.5,BUSY_MODEL_TRIES=1,BUSY_COOL_MS=6000;
 var $=function(i){return document.getElementById(i)};
 
 /* ================= Platforms (add new stock sites here) ================= */
