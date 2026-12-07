@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-/+0EvQT4Bw6Ct/HBPnPZcQT6V8jv+/+WFA8jWZ22BVA='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-OsQO/6V1ZFqM7Q+p1f5bH8tSdBvhT58ie5UwUKwaOCQ='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -505,7 +505,7 @@ function applyTheme(){
 }
 
 /* ================= storage (IndexedDB) ================= */
-var db=null,dbFail=false,items=new Map(),nameIdx=new Map(),fileMap=new Map();
+var db=null,dbFail=false,items=new Map(),nameIdx=new Map(),nameSolo=new Map(),nameCount=new Map(),fileMap=new Map();
 function openDB(){
   return new Promise(function(res){
     try{
@@ -560,8 +560,19 @@ function delItems(hashes){
 }
 function kvGet(k){return tx("kv","readonly",function(s){return s.get(k)})}
 function kvPut(k,v){return tx("kv","readwrite",function(s){return s.put(v,k)})}
-function indexName(it){(it.names||[it.name]).forEach(function(n){nameIdx.set(n+"|"+it.size,it.hash)})}
-function unindex(it){(it.names||[it.name]).forEach(function(n){if(nameIdx.get(n+"|"+it.size)===it.hash)nameIdx.delete(n+"|"+it.size)})}
+/* v20: a photo is matched by its FILE NAME first, so a result stays tied to its photo even when the
+   bytes change (a re-saved or resized copy). Size stays as the fallback: when two different photos
+   share one name the name is ambiguous, and only the exact name+size match is used for it. */
+function indexName(it){(it.names||[it.name]).forEach(function(n){nameIdx.set(n+"|"+it.size,it.hash);var c=(nameCount.get(n)||0)+1;nameCount.set(n,c);if(c===1)nameSolo.set(n,it.hash);else nameSolo.delete(n)})}
+function unindex(it){(it.names||[it.name]).forEach(function(n){
+  if(nameIdx.get(n+"|"+it.size)===it.hash)nameIdx.delete(n+"|"+it.size);
+  var c=Math.max(0,(nameCount.get(n)||0)-1);
+  if(c)nameCount.set(n,c);else nameCount.delete(n);
+  if(c===1){var h="";items.forEach(function(x){if(!h&&x.hash!==it.hash&&(x.names||[x.name]).indexOf(n)>=0)h=x.hash});if(h)nameSolo.set(n,h);else nameSolo.delete(n)}
+  else nameSolo.delete(n);
+})}
+/* the one lookup the app uses: exact name+size first, then the name on its own */
+function idxGet(n,s){var h=nameIdx.get(n+"|"+s);if(h&&items.has(h))return h;return nameSolo.get(n)}
 function loadItems(){
   return new Promise(function(res){
     if(!db)return res();
@@ -1640,7 +1651,7 @@ function onPick(list){
   var files=Array.from(list),bad=0,known=0,add=[],stubs=[],thumbJobs=[],qk=new Set(ctl.queue.map(function(q){return q.key}));
   files.forEach(function(f){
     if(!(OKEXT.test(f.name)||/^image\/(jpeg|png|webp|heic|heif)$/.test(f.type))){bad++;return}
-    var key=f.name+"|"+f.size,hs=nameIdx.get(key),ex=hs&&items.get(hs);
+    var key=f.name+"|"+f.size,hs=idxGet(f.name,f.size),ex=hs&&items.get(hs);
     if(ex&&ex.status==="done"){known++;if(!ex.thumb)thumbJobs.push({file:f,it:ex});return}
     fileMap.set(key,f);
     if(!qk.has(key)){qk.add(key);add.push({file:f,key:key})}
@@ -1728,7 +1739,10 @@ function startRun(){
 function workerTarget(){var live=keys.filter(keyAlive).length;return Math.max(1,Math.min(MAX_WORKERS,Math.max(prefs.parallel|0||3,live*KEY_INFLIGHT)))}
 /* how many batch requests run in parallel: 2 normally, 3 when there are enough keys and Google is
    not pushing back. A rate limit drops it back to 2 for a minute, so the app never fights Google. */
-function batchWorkerCount(){var live=keys.filter(keyAlive).length,n=live>=3?3:2;if(ctl.rateHit&&Date.now()-ctl.rateHit<60000)n=2;return Math.min(n,Math.max(1,workerTarget()))}
+/* v20: one batch request in flight per live key (up to BATCH_WORKER_CAP), because Google's per-minute
+   limit is per key. A rate limit halves it for a minute; it climbs back by itself. */
+var BATCH_WORKER_CAP=9;
+function batchWorkerCount(){var live=keys.filter(keyAlive).length,n=Math.max(2,Math.min(live,BATCH_WORKER_CAP));if(ctl.rateHit&&Date.now()-ctl.rateHit<60000)n=Math.max(2,Math.floor(n/2));return Math.min(n,Math.max(1,workerTarget()))}
 function spawn(st){ctl.workers++;return worker(st).then(function(){ctl.workers--},function(){ctl.workers--})}
 function waitWorkers(){return new Promise(function(res){(function chk(){if(ctl.workers<=0&&ctl.active<=0)res();else setT(chk,100)})()})}
 function abortAll(){ctl.aborts.forEach(function(ac){try{ac.__t=2;ac.abort()}catch(e){}})}
@@ -1939,7 +1953,7 @@ function writeBatchItem(x,e0){
   if(x.thumb instanceof Blob)it.thumb=x.thumb;                 /* the preview built from the same photo, carried into the row */
   else{var prev=items.get(x.hash);if(prev&&prev.thumb instanceof Blob)it.thumb=prev.thumb}
   var stub=items.get("p:"+x.q.file.name+"|"+x.q.file.size);if(stub)delItems([stub.hash]);
-  var old=items.get(nameIdx.get(x.q.file.name+"|"+x.q.file.size));if(old&&old.hash!==x.hash)delItems([old.hash]);
+  var old=items.get(idxGet(x.q.file.name,x.q.file.size));if(old&&old.hash!==x.hash)delItems([old.hash]);
   return putItem(it);
 }
 function singleRun(q,st){
@@ -2120,7 +2134,7 @@ function analyse(file,buf,hash,release){
   }).then(function(r){
     b64=null;
     if(r.flags.indexOf("desc")>=0)throw new Error("few_keywords");
-    var stub=items.get("p:"+file.name+"|"+file.size),old=items.get(nameIdx.get(file.name+"|"+file.size));
+    var stub=items.get("p:"+file.name+"|"+file.size),old=items.get(idxGet(file.name,file.size));
     var names=[file.name];
     if(stub){delItems([stub.hash])}
     if(old&&old.hash!==hash&&old.names){names=old.names.slice();if(names.indexOf(file.name)<0)names.push(file.name);if(old.status==="failed"||old.hash.indexOf("legacy:")===0||old.hash[0]==="p")delItems([old.hash])}
@@ -2632,7 +2646,7 @@ function restore(file){
       var it=sanitizeItem(o);
       if(!it&&o&&o.id&&o.name)it=fromLegacy(o);   // backups from the first releases
       if(!it){skipped++;return}
-      if(items.has(it.hash)||nameIdx.get(it.name+"|"+it.size)&&items.get(nameIdx.get(it.name+"|"+it.size)).status==="done"){return}
+      if(items.has(it.hash))return;var _h0=idxGet(it.name,it.size);if(_h0&&items.get(_h0)&&items.get(_h0).status==="done"){return}
       fresh.push(it);
     });
     return putMany(fresh).then(function(){banner(t("restore_done",{n:fresh.length,skip:skipped})+(d&&d.keys?" "+t("restore_keys_ignored"):""),"rs",false);renderAll()});
@@ -2651,7 +2665,7 @@ function migrateLegacy(){
       var raw=localStorage.getItem("smd_results");
       if(raw){
         var arr=JSON.parse(raw),fresh=[];
-        arr.forEach(function(o){var it=fromLegacy(o);if(it&&!items.has(it.hash)&&!nameIdx.has(it.name+"|"+it.size))fresh.push(it)});
+        arr.forEach(function(o){var it=fromLegacy(o);if(it&&!items.has(it.hash)&&!idxGet(it.name,it.size))fresh.push(it)});
         if(fresh.length)p.push(putMany(fresh));
       }
       var ps=localStorage.getItem("smd_settings");
