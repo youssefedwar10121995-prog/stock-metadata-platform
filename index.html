@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-9G5OA/p0GP/CrNa3bWqNb9FpP/aa0PkDkR54Pvy95LM='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-haSjMZwJeoj7fvcg+v3shBkn/zJRoqQH6VWfZC0nQDM='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -334,6 +334,10 @@ var API="https://generativelanguage.googleapis.com/v1beta/";
 var PACE_MS=1500,PACE_MIN=900,PACE_MAX=6000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=120000,STALL_MS=150000,MAX_WORKERS=16,PREP_SLOTS=3,REL_ON=false;var REL_ROUNDS=0,REL_MIN=40;
 /* batch mode: up to 10 photos travel in ONE request, which is what makes a free key cover hundreds of images */
 var BATCH_ON=true,BATCH_MAX=10,BATCH_KW=50;   // tuning (tests may shrink the times)
+/* v19: an overloaded model (503 / "high demand") is retried with the SAME request and the SAME
+   number of photos, waiting a little longer each time. The photo count only comes down when every
+   attempt on every light model failed, and it climbs back up as soon as requests succeed again. */
+var BUSY_TRIES=4,BUSY_BASE_MS=1200,BUSY_MAX_MS=12000,BUSY_JITTER=0.5,BUSY_MODEL_TRIES=2,BUSY_COOL_MS=6000;
 var $=function(i){return document.getElementById(i)};
 
 /* ================= Platforms (add new stock sites here) ================= */
@@ -636,9 +640,11 @@ var badModels={},modelsOk=false;
 var modelCool={},modelFails={},MODEL_COOL_MS=45000,MODEL_COOL_MAX=300000;
 var LIGHT_MODELS=["gemini-3.5-flash-lite","gemini-3.1-flash-lite"];
 function modelCooling(m){var t=modelCool[m]||0;if(t&&t<=Date.now()){delete modelCool[m];delete badModels[m];delete modelFails[m];return false}return t>Date.now()}
-function coolModel(m){var f=(modelFails[m]||0)+1;modelFails[m]=f;var ms=Math.min(MODEL_COOL_MAX,MODEL_COOL_MS*Math.pow(2,f-1));modelCool[m]=Date.now()+ms;badModels[m]=1;return ms}
+function coolModel(m,baseMs){var f=(modelFails[m]||0)+1;modelFails[m]=f;var ms=Math.min(MODEL_COOL_MAX,(baseMs||MODEL_COOL_MS)*Math.pow(2,f-1));modelCool[m]=Date.now()+ms;badModels[m]=1;return ms}
 function warmModel(m){if(m){delete modelCool[m];delete badModels[m];delete modelFails[m]}}
 function nextCoolEnd(list){var now=Date.now(),best=0;(list||LIGHT_MODELS).forEach(function(m){var t=modelCool[m]||0;if(t>now&&(!best||t<best))best=t});return best}
+/* the other light model, when it is not cooling: lets a refused request try again at once */
+function lightAlt(cur){var l=(prefs.models&&prefs.models.length?prefs.models:LIGHT_MODELS).filter(function(m){return LIGHT_MODELS.indexOf(m)>=0&&m!==cur&&!modelCooling(m)});return l[0]||""}
 function loadModels(){
   var k=keys.filter(keyAlive)[0];
   if(!k)return Promise.reject(new Error("no_keys"));
@@ -722,7 +728,7 @@ function callModel(b64,promptText,schema,led,reason,opts){
   var imgs=Array.isArray(b64)?b64:[b64];
   var parts=[{text:promptText}];
   imgs.forEach(function(im){parts.push({inline_data:{mime_type:"image/jpeg",data:im}})});
-  var tries=0,resumes=0,srvTries=0,why=reason||"first request";
+  var tries=0,resumes=0,srvTries=0,busyTries=0,why=reason||"first request";
   function body(){
     var noS=noSchema||!!(opts&&opts.noSchema),noT=noThink||!!(opts&&opts.noThink);
     var g={responseMimeType:"application/json",temperature:0.3,maxOutputTokens:16384};
@@ -739,7 +745,7 @@ function callModel(b64,promptText,schema,led,reason,opts){
     var k=n.k;refreshKeyDay(k);k.gap=k.gap||PACE_MS;k.until=Date.now()+k.gap;k.inf=(k.inf||0)+1;ctl.calls++;var _e=null,_t0=Date.now();if(led){_e={n:led.length+1,reason:why};led.push(_e)}var _rel=false,relInf=function(){if(!_rel){_rel=true;k.inf=Math.max(0,(k.inf||1)-1)}};
     cleanModels();var usedModel=prefs.model||DEFAULT_MODEL;return gfetch(API+"models/"+encodeURIComponent(usedModel)+":generateContent",k,{method:"POST",body:body()}).then(function(r){relInf();
       netErrStreak=0;
-      if(r.status===200)return r.json().then(function(j){if(_e){var _c=j&&j.candidates&&j.candidates[0],_u=j&&j.usageMetadata||{};_e.ms=Date.now()-_t0;_e.finish=_c&&_c.finishReason||"";_e.outTok=_u.candidatesTokenCount||0}k.used++;k.fail=0;k.status="ok";k.ok=(k.ok||0)+1;warmModel(usedModel);ctl.overload=null;ctl.batchOK=(ctl.batchOK||0)+1;if(ctl.batchOK>=3&&(ctl.batchSize||BATCH_MAX)<BATCH_MAX){ctl.batchSize=Math.min(BATCH_MAX,(ctl.batchSize||BATCH_MAX)+1);ctl.batchOK=0;renderStatus()};if(k.ok%6===0)k.gap=Math.max(PACE_MIN,Math.round(k.gap*0.9));ctl.lastAct=Date.now();return j});
+      if(r.status===200)return r.json().then(function(j){if(_e){var _c=j&&j.candidates&&j.candidates[0],_u=j&&j.usageMetadata||{};_e.ms=Date.now()-_t0;_e.finish=_c&&_c.finishReason||"";_e.outTok=_u.candidatesTokenCount||0}k.used++;k.fail=0;k.status="ok";k.ok=(k.ok||0)+1;warmModel(usedModel);ctl.overload=null;busyTries=0;ctl.batchOK=(ctl.batchOK||0)+1;if(ctl.batchOK>=2&&(ctl.batchSize||BATCH_MAX)<BATCH_MAX){ctl.batchSize=Math.min(BATCH_MAX,(ctl.batchSize||BATCH_MAX)+2);ctl.batchOK=0;renderStatus()};if(k.ok%6===0)k.gap=Math.max(PACE_MIN,Math.round(k.gap*0.9));ctl.lastAct=Date.now();return j});
       return readErr(r).then(function(x){
         var m=x.msg;if(_e){_e.status=x.s;_e.ms=Date.now()-_t0}
         var gm=String((x.j&&x.j.error&&x.j.error.message)||x.msg||"").replace(/\s+/g," ").slice(0,300);if(!(x.s===429||x.s===500||x.s===502||x.s===503||x.s===529))ctl.errText="HTTP "+x.s+" "+usedModel+": "+gm;   /* overload and rate-limit answers are retried silently, they are not errors to show */(ctl.errLog=ctl.errLog||[]).push({at:new Date().toISOString(),model:usedModel,status:x.s,text:gm,picked:!!prefs.modelPicked});if(ctl.errLog.length>12)ctl.errLog.shift();
@@ -763,7 +769,7 @@ function callModel(b64,promptText,schema,led,reason,opts){
              usable again in a second or two instead of parking all of them for up to a minute. */
           var d=m.match(/retry(?:Delay)?\D{0,12}(\d+(?:\.\d+)?)s/i);
           var waitMs=Math.min(30000,Math.max(d?parseFloat(d[1])*1000:0,4000));
-          ctl.n429++;ctl.last429=Date.now();
+          ctl.n429++;ctl.last429=Date.now();ctl.rateHit=Date.now();
           k.ok=0;k.fail=Math.min((k.fail||0)+1,2);k.until=Date.now()+1500;
           serverCool=Math.max(serverCool,Date.now()+waitMs);
           why="rate limit from Google, paused "+(waitMs/1000).toFixed(0)+"s then retried";renderKeys();return attempt();
@@ -771,19 +777,32 @@ function callModel(b64,promptText,schema,led,reason,opts){
         /* The model itself is overloaded ("high demand", UNAVAILABLE, 5xx): do not hammer it again,
            move straight to the next model in the auto-pick list, and only wait when every model is busy. */
         if(x.s===503||x.s===502||x.s===500||x.s===529||/high demand|overloaded|UNAVAILABLE|try again later/i.test(m)){
-          /* transient overload: bench THIS model for a while (it comes back by itself), never for the session */
+          /* A 503 is transient. Retry the SAME request with the SAME photos, waiting a little longer
+             each time, instead of parking the worker or sending fewer photos. */
           ctl.nbusy=(ctl.nbusy||0)+1;ctl.n5xx=(ctl.n5xx||0)+1;
-          var coolMs=coolModel(usedModel);
-          ctl.overload={model:usedModel,status:x.s,until:Date.now()+coolMs,at:Date.now()};
+          ctl.overload={model:usedModel,status:x.s,at:Date.now(),n:imgs.length};
+          busyTries++;
+          if(busyTries<=BUSY_TRIES){
+            var bwt=Math.round(Math.min(BUSY_MAX_MS,BUSY_BASE_MS*Math.pow(2,busyTries-1))*(1+Math.random()*BUSY_JITTER));
+            why="overloaded (HTTP "+x.s+"), retry "+busyTries+"/"+BUSY_TRIES+" with the same "+imgs.length+" photos in "+(bwt/1000).toFixed(1)+"s";
+            renderStatus();renderKeys();
+            return sleep(bwt).then(attempt);
+          }
+          /* every retry on this model failed: bench it for a few seconds only and try the other light
+             model with the same photos - the photo count does not change yet */
+          coolModel(usedModel,BUSY_COOL_MS);
+          var altModel=lightAlt(usedModel);
+          if(altModel&&busyTries<=BUSY_TRIES+BUSY_MODEL_TRIES){
+            why="overloaded on "+usedModel+", trying "+altModel+" with the same "+imgs.length+" photos";
+            prefs.model=altModel;renderModels();renderStatus();renderKeys();
+            return sleep(BUSY_BASE_MS*2).then(attempt);
+          }
+          /* real overload on every model: only now send fewer photos per request */
           if((ctl.batchSize||BATCH_MAX)>2){ctl.batchSize=Math.max(2,Math.floor((ctl.batchSize||BATCH_MAX)/2));ctl.batchOK=0}
-          why="model overloaded (HTTP "+x.s+"), benched "+Math.round(coolMs/1000)+"s";
+          busyTries=0;
+          why="overloaded on every model, sending "+(ctl.batchSize||BATCH_MAX)+" photos per request";
           renderStatus();renderKeys();
-          return loadModels().then(function(){tries=0;return attempt()},function(e){
-            var end=(e&&e.cool)||nextCoolEnd()||Date.now()+4000;
-            var wait=Math.max(1500,Math.min(60000,end-Date.now()+300));
-            why="every free model is overloaded, waiting "+Math.round(wait/1000)+"s";
-            return sleep(wait).then(function(){tries=0;return loadModels().then(null,function(){}).then(function(){return attempt()})});
-          });
+          return sleep(1500+Math.round(Math.random()*2500)).then(attempt);
         }
         if(x.s===403&&/model|free tier|not available|not supported/i.test(m)&&!/API[_ ]?KEY|key/i.test(m)){coolModel(usedModel);if(prefs.model!==usedModel)return attempt();why="model not available for this key (HTTP 403), switched model";return loadModels().then(function(){tries=0;return attempt()},function(){throw new Error("model_404")})}
         if(x.s===401||x.s===403||(x.s===400&&/API[_ ]?KEY/i.test(m))){why="key rejected ("+x.s+"), tried next key";k.status="invalid";saveKeys();renderKeys();return attempt()}
@@ -1674,8 +1693,8 @@ function startRun(){
   /* v18.1 warm-up: ONE worker takes the first photo alone. Only when it finishes (or fails) the rest of the workers start. A refused, slow or rate-limited model then costs 1 request, not one per worker. */
   var warmT0=Date.now(),wasStopped=false;
   if(BATCH_ON){
-    /* two batch workers at most: each request already carries ten photos */
-    var nB=Math.min(2,Math.max(1,workerTarget()));
+    /* two or three batch workers, each request already carries up to ten photos */
+    var nB=batchWorkerCount();
     for(var bi=0;bi<nB;bi++)ws.push(spawnBatch(st));
   }else{
   ws.push(spawn(st));
@@ -1707,6 +1726,9 @@ function startRun(){
 }
 /* workers: N is auto (about 2 per live key), the per-key pacing in callModel keeps each key under its rate limit */
 function workerTarget(){var live=keys.filter(keyAlive).length;return Math.max(1,Math.min(MAX_WORKERS,Math.max(prefs.parallel|0||3,live*KEY_INFLIGHT)))}
+/* how many batch requests run in parallel: 2 normally, 3 when there are enough keys and Google is
+   not pushing back. A rate limit drops it back to 2 for a minute, so the app never fights Google. */
+function batchWorkerCount(){var live=keys.filter(keyAlive).length,n=live>=3?3:2;if(ctl.rateHit&&Date.now()-ctl.rateHit<60000)n=2;return Math.min(n,Math.max(1,workerTarget()))}
 function spawn(st){ctl.workers++;return worker(st).then(function(){ctl.workers--},function(){ctl.workers--})}
 function waitWorkers(){return new Promise(function(res){(function chk(){if(ctl.workers<=0&&ctl.active<=0)res();else setT(chk,100)})()})}
 function abortAll(){ctl.aborts.forEach(function(ac){try{ac.__t=2;ac.abort()}catch(e){}})}
@@ -1736,7 +1758,7 @@ function tickRun(){
   if(!ctl.stop&&ctl.active>0&&now-ctl.lastAct>STALL_MS){ctl.stalled=true;abortAll();ctl.lastAct=now;renderStatus()}
   // self-heal: if workers died while there is still work, start new ones
   if(!ctl.stop&&ctl.st&&!ctl.st.quota&&!ctl.st.offline&&!ctl.st.fatal&&!ctl.st.plimit&&ctl.queue.length){
-    var want=BATCH_ON?Math.min(2,Math.max(1,workerTarget())):Math.min(workerTarget(),ctl.queue.length+ctl.active);
+    var want=BATCH_ON?batchWorkerCount():Math.min(workerTarget(),ctl.queue.length+ctl.active);
     while(ctl.workers<want){if(BATCH_ON)spawnBatch(ctl.st);else spawn(ctl.st)}
   }
   if(ctl.tickN%10===0)saveRun();
@@ -1767,7 +1789,7 @@ function quotaText(){
   var live=keys.filter(keyAlive),g=live.length?Math.round(live.reduce(function(s,k){return s+(k.gap||PACE_MS)},0)/live.length/100)/10:0,done=Math.max(1,ctl.done-ctl.failed);
   var s=t("q_line",{c:ctl.calls,p:(ctl.calls/done).toFixed(1),r:ctl.n429,g:g});
   if(ctl.running&&ctl.last429&&Date.now()-ctl.last429<20000)s+=" · "+t("q_wait");
-  if(ctl.running&&ctl.overload&&Date.now()-ctl.overload.at<180000)s+=" · "+t("q_busy",{m:ctl.overload.model,s:ctl.overload.status,n:ctl.batchSize||BATCH_MAX});
+  if(ctl.running&&ctl.overload&&(ctl.batchSize||BATCH_MAX)<BATCH_MAX&&Date.now()-ctl.overload.at<60000)s+=" · "+t("q_busy",{m:ctl.overload.model,s:ctl.overload.status,n:ctl.batchSize||BATCH_MAX});
   return s;
 }
 function renderTime(){var qe=$("qLine");if(qe){var qt=quotaText();qe.textContent=qt;qe.hidden=!qt}var bt=bgText(),be=$("bgNote");if(be){be.textContent=bt;be.hidden=!bt}var s=timeText();["timeLine","rTime"].forEach(function(id){var el=$(id);if(el){el.textContent=s;el.hidden=!s}})}

@@ -1,1 +1,0 @@
-{"label":"old clean","p503":0,"N":60,"wall_s":95,"per_min":12.6,"finished":false,"reason":"running","done":20,"failed":0,"queued":20,"calls":4,"n429":0,"nbusy":0,"n5xx":0,"batchSize":10,"imgs":40,"reqs":4,"e503":0,"e429":0,"blocked503":0,"perReq":10,"q":"Google requests: 4 (about 0.2 per photo) · rate-limit hits: 0 · gap per key: 1.5 s"}
