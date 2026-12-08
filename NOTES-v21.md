@@ -176,3 +176,14 @@
 - kwCatTerms(): category terms (jewelry, fashion, accessory, luxury, close up, product photo, no people, copy space, shiny, handmade) appended after validation, each gated by its own evidence in the caption and skipped when a body part is visible. Measured 19 on a short caption, 24 on a 4-sentence caption, 4 on a leaf photo with zero jewellery terms leaking.
 - Retry threshold is 20 keywords now.
 - Ops: GitHub Pages can take 4-5 minutes to swap the file after a push; verify with curl + a random query string until the md5 matches. BUILD_STAMP in the page and version.txt must be bumped together on every publish.
+
+## v56 (8 Dec, 3:40 PM) — one request per photo
+- The batch path now IS the product: model returns title + description + keywords (20-30) + category in one JSON call.
+- normBatchEntry rewritten: punctuation, repeats, BRANDS only. No kwValidate, no top-up, no derive.
+- repairRowKw: same light clean (was re-running the whole validator on stored rows).
+- repairRow no longer rewrites the caption with batchDesc (that was the "short caption" cause).
+- Legacy multi-call path (facts/gap/rounds) never runs: processBatch salvages instead of singleAll (6-9 calls/photo gone).
+- PACE_MS/PACE_MIN = 0, KEY_INFLIGHT 6, workers = live keys (cap 9). Measured: 1.00 request/photo.
+- CSP connect-src was missing 'self': version.txt fetch was blocked, so cache-busting never worked. Fixed.
+- Footer shows BUILD_STAMP; red bar + Refresh when version.txt differs after one auto-reload.
+- Rows carry bv + req; old rows get "re-pick the photo" chip.
