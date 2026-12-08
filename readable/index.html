@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-S0d9CD7mb8wRVs4S0eQD1OGAwI9OETU0saMHICApIoQ='; style-src 'sha256-C0nb41VtotThnUYMcJTy+ML/tP+hjjh2ZzGU5eJlHL4='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-+7xxbqCl6BJw8dM6baGRL7t6fE0V4mOGcmD4iHvmpWY='; style-src 'sha256-ScJBYAGnul/V9ua9EDMsEvU90Xy+KAXkgQbQT9yo2Zs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
-<link rel="manifest" href="manifest.webmanifest?v=v57">
+<link rel="manifest" href="manifest.webmanifest?v=v58">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
@@ -122,7 +122,35 @@ nav button[aria-current=true]{color:var(--pri);font-weight:700;box-shadow:inset 
 body:not(.pg) #foot{padding-bottom:84px}
 #vOld{position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b3261e;color:#fff;padding:10px 14px;font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 -2px 10px rgba(0,0,0,.25)}
 #vOld button{background:#fff;color:#b3261e;border:0;border-radius:8px;padding:8px 14px;font-weight:700;font-size:14px}
-#fVer{display:block;opacity:.65;font-size:11px;text-align:center;padding:6px 0 2px}
+#fVer{display:block;flex-basis:100%;opacity:.65;font-size:11px;text-align:center;padding:6px 0 2px}
+
+/* ---- v58: phone-first layout (Redmi 15C and any small screen) ---- */
+main{padding:10px 10px 28px}
+.card{padding:12px;border-radius:14px;margin-bottom:10px}
+#stats.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{padding:10px 4px;border-radius:12px;gap:3px}
+.stat b{font-size:20px;line-height:1.05}
+.stat span{font-size:11px;line-height:1.3}
+.progrow{display:flex;align-items:center;gap:10px;margin-top:12px}
+.progrow #bar{flex:1;height:8px;border-radius:99px;overflow:hidden;background:var(--chip);margin:0}
+.progrow #bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--pri)}
+.elapsed{font-size:12px;color:var(--muted);white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+.statusline{margin:10px 0 0;font-size:14px;line-height:1.55;font-weight:600}
+p.muted.small,#pickInfo,#batchLine,#qLine,#dailyLine{font-size:12.5px;line-height:1.65;margin:6px 0 0}
+.btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btns button{min-height:46px;border-radius:12px;font-size:15px;padding:8px 14px}
+.btns .wide{flex:1 1 100%}
+.btns .grow{flex:1 1 0;min-width:0}
+header h1{font-size:16px;line-height:1.2}
+nav button{min-height:46px;font-size:14px}
+.item{padding:10px;border-radius:12px}
+.item .txt button{width:100%;margin-top:6px;min-height:40px;font-size:13px}
+.ds{font-size:13px;line-height:1.6}
+.kw{font-size:12px;line-height:1.65;overflow-wrap:anywhere}
+.thumb{width:72px;height:72px}
+.cbody{gap:8px}
+#foot{font-size:12px;gap:4px 10px}
+@media(min-width:680px){main{max-width:760px;margin:0 auto}.stat b{font-size:24px}}
 </style>
 </head>
 <body>
@@ -131,24 +159,20 @@ body:not(.pg) #foot{padding-bottom:84px}
 <div id="banner"></div>
 
 <section id="v-home">
-  <div class="card">
+  <div class="card homecard">
     <div class="grid" id="stats"></div>
-    <div id="bar"><i></i></div>
-    <p id="status" class="muted"></p>
-    <p id="timeLine" class="muted" hidden></p>
-    <p id="qLine" class="muted" hidden></p>
-    <p id="dailyLine" class="muted" hidden></p>
+    <div class="progrow"><div id="bar"><i></i></div><span id="timeLine" class="elapsed" hidden></span></div>
+    <p id="status" class="statusline"></p>
+    <p id="batchLine" class="muted small"></p>
+    <p id="pickInfo" class="muted small"></p>
+    <p id="qLine" class="muted small" hidden></p>
+    <p id="dailyLine" class="muted small" hidden></p>
     <p id="bgNote" class="bgnote" hidden></p>
-    <p id="pickInfo" class="muted"></p>
-    <p id="batchLine" class="muted"></p>
-    <div class="row">
-      <button class="pri grow" id="bPick"></button>
-      <button class="pri" id="bStart"></button>
-      <button class="sm" id="bCopyLast"></button>
-      <button id="bPause"></button>
-    </div>
-    <div class="row">
-      <button id="bRetry"></button>
+    <div class="btns"><button class="pri wide" id="bPick"></button></div>
+    <div class="btns">
+      <button class="pri grow" id="bStart"></button>
+      <button class="grow" id="bPause"></button>
+      <button class="grow" id="bRetry"></button>
     </div>
     <input type="file" id="files" multiple hidden accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif">
   </div>
@@ -173,6 +197,7 @@ body:not(.pg) #foot{padding-bottom:84px}
       <button class="sm" id="bTrash"></button>
       <button class="sm" id="bRestore" hidden></button>
       <button class="sm" id="bAudit"></button>
+      <button class="sm" id="bCopyLast"></button>
       <button class="sm" id="bRepair"></button>
       <button class="sm" id="bDedupeFiles"></button>
       <button class="sm" id="bRegen"></button>
@@ -489,10 +514,10 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
-var BUILD_STAMP="v57";
+var BUILD_STAMP="v58";
 function showOldVersion(t){
   try{
-    var ar=String(navigator.language||"").slice(0,2)==="ar";
+    var ar=(typeof lang!=="undefined"&&lang==="ar")||String(navigator.language||"").slice(0,2)==="ar";
     var d=document.getElementById("vOld");
     if(!d){d=document.createElement("div");d.id="vOld";(document.body||document.documentElement).appendChild(d)}
     d.textContent="";
@@ -2740,18 +2765,19 @@ function kwCatTerms(desc){
 }
 var KW_TARGET=20;
 var KWDIAG={in:0,unsup:0,sens:0,brand:0,generic:0,len:0,dup:0};
+function isoNum(n){return "\u2066"+n+"\u2069"}
 function kwReasonLine(dg,nkw){
   dg=dg||{};
   var ar=lang==="ar";
   var inN=dg.in|0, un=dg.unsup|0, gen=(dg.generic|0)+(dg.len|0), dup=dg.dup|0, ss=(dg.sens|0)+(dg.brand|0);
-  var head=ar?("الموديل رجّع "+inN+" كلمة · اترفضت "+Math.max(0,inN-(dg.kept|0))+" · الناتج النهائي "+nkw)
+  var head=ar?("الموديل رجّع "+isoNum(inN)+" كلمة · اترفضت "+isoNum(Math.max(0,inN-(dg.kept|0)))+" · الناتج النهائي "+isoNum(nkw))
              :("Model returned "+inN+" · rejected "+Math.max(0,inN-(dg.kept|0))+" · final "+nkw);
   var why=[];
-  if(un)why.push(ar?(un+" مش مدعومة في الوصف"):(un+" not in the caption"));
-  if(gen)why.push(ar?(gen+" عامة أو كلمة لوحدها"):(gen+" generic or a bare word"));
-  if(ss)why.push(ar?(ss+" علامة تجارية أو حساسة"):(ss+" brand or sensitive"));
-  if(dup)why.push(ar?(dup+" مكررة"):(dup+" duplicates"));
-  if(dg.topup)why.push(ar?("كمّلت "+dg.topup+" من وصف الصورة"):("topped up "+dg.topup+" from the caption"));
+  if(un)why.push(ar?(isoNum(un)+" مش مدعومة في الوصف"):(un+" not in the caption"));
+  if(gen)why.push(ar?(isoNum(gen)+" عامة أو كلمة لوحدها"):(gen+" generic or a bare word"));
+  if(ss)why.push(ar?(isoNum(ss)+" علامة تجارية أو حساسة"):(ss+" brand or sensitive"));
+  if(dup)why.push(ar?(isoNum(dup)+" مكررة"):(dup+" duplicates"));
+  if(dg.topup)why.push(ar?("كمّلت "+isoNum(dg.topup)+" من وصف الصورة"):("topped up "+dg.topup+" from the caption"));
   return head+(why.length?" — "+why.join(" · "):"");
 }
 function kwValidate(desc,proposed,vis){
@@ -3585,7 +3611,7 @@ function card(it){
       short?h("div",{class:"chip warn short",text:t("kw_short",{n:nkw})}):null,
       (dgs)?h("div",{class:"muted small",text:kwReasonLine(dgs,nkw)}):null,
       (it.status==="done"&&it.bv!==BUILD_STAMP)?h("div",{class:"chip warn",text:L2("من نسخة أقدم — أعد اختيار الصورة عشان تتولد من جديد","From an older build — re-pick the photo to regenerate")}):null,
-      (it.status==="done"&&it.req)?h("div",{class:"muted small",text:L2("طلبات جوجل للصورة دي: "+it.req,"Google requests for this photo: "+it.req)}):null,
+      (it.status==="done"&&it.req)?h("div",{class:"muted small",text:L2("طلبات جوجل للصورة دي: "+isoNum(it.req),"Google requests for this photo: "+it.req)}):null,
       h("div",{class:"kw en",text:(it.keywords||[]).join(", ")}),
       relBadge(it),
       (function(){var parts=probs.map(function(f){return t("prob_"+f)});(it.flags||[]).forEach(function(f){var v=(EXTRA_FLAGS[f]?EXTRA_FLAGS[f][lang==="ar"?"ar":"en"]:t("flag_"+f));if(v&&v!=="flag_"+f&&parts.indexOf(v)<0)parts.push(v)});return parts.length?h("div",{class:"chip warn",text:parts.join(" · ")}):null})()
