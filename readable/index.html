@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-CWqHVkqED4wvDSR8ZyFdOVzCpR7nr8QJWEXZn+ubX0Y='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-wqx7AzgR4BqWaIctcxEOtrDstqO0z97MOEyVxZqZXko='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -2576,10 +2576,9 @@ function kwPolish(kw,vis,desc){
     return true;
   });
 }
-var KW_BARE=/^(black|white|grey|gray|gold|golden|silver|bronze|copper|brass|steel|beige|brown|red|blue|green|pink|purple|orange|yellow|ivory|cream|navy|long|short|sleeved|stacked|thin|thick|wide|small|large|round|oval|shiny|polished|soft|dark|light|close|up|set|pair|multiple|five|four|three|two)$/;
+var KW_BARE=/^(black|white|grey|gray|gold|golden|silver|bronze|copper|brass|steel|beige|brown|red|blue|green|pink|purple|orange|yellow|ivory|cream|navy|long|short|sleeved|stacked|thin|thick|wide|small|large|round|oval|shiny|polished|soft|dark|light|close|up|set|pair|multiple|five|four|three|two|background|shot|detail)$/;
 var KW_STOP={of:1,with:1,on:1,a:1,an:1,the:1,and:1,in:1,at:1,for:1,to:1,against:1,from:1,by:1,its:1,is:1,as:1,or:1,
- near:1,over:1,into:1,up:1,while:1,that:1,this:1,her:1,his:1,their:1,some:1,two:1,three:1,four:1,five:1,
- long:1,sleeved:1,close:1,shot:1,detail:1,set:1,background:1};
+ near:1,over:1,into:1,up:1,while:1,that:1,this:1,her:1,his:1,their:1,some:1,two:1,three:1,four:1,five:1};
 var KW_END_ADJ=/^(long|short|sleeved|stacked|thin|thick|wide|small|large|round|oval|plain|soft|flat|close|shiny|polished|black|white|grey|gray|gold|golden|silver|beige|brown|red|blue|green|pink|vertical|horizontal)$/;
 var KW_JEWEL=/\b(ring|rings|chain|chains|charm|charms|pearl|pearls|crystal|crystals|pendant|pendants|bracelet|bracelets|bangle|bangles|necklace|necklaces|earring|earrings|jewelry|jewellery|band|bands|diamond|diamonds|gem|gems|brooch|anklet|cufflink|cufflinks)\b/;
 var KW_METAL=[["gold",/\bgold(en)?\b/],["silver",/\bsilver\b/],["rose gold",/\brose gold\b/],["bronze",/\bbronze\b/],
@@ -2642,6 +2641,32 @@ function finishSentence(s){
   s=words.join(" ").replace(/[,;:\-]+$/,"");
   return s.charAt(0).toUpperCase()+s.slice(1)+".";
 }
+function kwValidate(desc,proposed){
+  var D=kwWords(desc);
+  var hasJewel=KW_JEWEL.test(D);
+  var metal=kwMetalOf(D);
+  var toks=D.split(" ").map(function(w){return w.replace(/s$/,"")});
+  var out=[];
+  (proposed||[]).forEach(function(k0){
+    var raw=String(k0==null?"":k0);
+    var t=raw.toLowerCase().replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();
+    if(!t||t.length<3||kwBanned(t))return;
+    if(!hasJewel&&KW_JEWEL.test(t))return;                    /* no piece named in the caption */
+    var m=kwMetalOf(t);
+    if(m&&metal&&m!==metal)return;                            /* one metal only */
+    if(m&&!metal)return;
+    var W=t.split(" ");
+    if(W.length===1){
+      if(KW_BARE.test(W[0]))return;                           /* a colour or a modifier on its own */
+      if(/ed$/.test(W[0])&&toks.indexOf(W[0])<0)return;
+      if(/ing$/.test(W[0])&&toks.indexOf(W[0])<0)return;
+    }
+    var ok=W.every(function(w){return KW_STOP[w]||KW_SOFT[w]||toks.indexOf(w.replace(/s$/,""))>=0});
+    if(!ok)return;                                            /* a word the caption never used */
+    if(out.indexOf(t)<0)out.push(t);
+  });
+  return kwPolish(out,[],desc);
+}
 function kwTopUp(kw,vis,desc){return kw}
 function kwOverlapCap(kw,vis){
   var V=(vis||[]).map(function(v){return String(v||"").toLowerCase().replace(/\s+/g," ").trim()});
@@ -2700,7 +2725,8 @@ function normBatchEntry(e){
   var kw=batchKwCore(e.keywords,vis,d,[]);
   if(kw.length<BATCH_KW)kw=batchKwCore(batchFillCands(vis,d),vis,d,kw);
   kw=kwClean(suffixCollapse(collapseFamilies(dropTwins(kw))));   /* one word per meaning, hyphens folded */
-  kw=kwDerive(d,vis);                                         /* from this row's caption and this row's visible list */
+  kw=kwValidate(d,e.keywords);                                /* the model proposes, the caption decides */
+  if(kw.length<5)kw=kwDerive(d,vis);                          /* nothing usable proposed: the caption alone */
   kw=kwPolish(kw,vis,d).slice(0,PLATFORM.kwMax);
   if(!kw.length)return null;                                  /* only an answer with no words at all goes to salvage */
   if(descSuspect(d))return null;                               /* a caption we cannot stand behind: retry the photo */
@@ -3011,7 +3037,8 @@ var fState={status:"all",sort:"new",q:"",shown:40},sel=new Set(),view="home",tra
    and topped up to exactly fifty, and a caption another photo already uses is described from another angle. */
 var REPAIR_TAIL=[];
 function repairRowKw(it){
-  return kwDerive(it.description||"",it.visible||[]);           /* never the stored words: no leak from another row */
+  var kw=kwValidate(it.description||"",it.keywords||[]);      /* the stored words must still trace to the caption */
+  return kw.length?kw:kwDerive(it.description||"",it.visible||[]);
 }
 function repairRow(it){
   if(!it||it.status!=="done")return false;

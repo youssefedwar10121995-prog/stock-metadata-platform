@@ -78,8 +78,7 @@ function kwPolish(kw,vis,desc){
   });
 }
 var KW_STOP={of:1,with:1,on:1,a:1,an:1,the:1,and:1,in:1,at:1,for:1,to:1,against:1,from:1,by:1,its:1,is:1,as:1,or:1,
- near:1,over:1,into:1,up:1,while:1,that:1,this:1,her:1,his:1,their:1,some:1,two:1,three:1,four:1,five:1,
- long:1,sleeved:1,close:1,shot:1,detail:1,set:1,background:1};
+ near:1,over:1,into:1,up:1,while:1,that:1,this:1,her:1,his:1,their:1,some:1,two:1,three:1,four:1,five:1};
 var KW_END_ADJ=/^(long|short|sleeved|stacked|thin|thick|wide|small|large|round|oval|plain|soft|flat|close|shiny|polished|black|white|grey|gray|gold|golden|silver|beige|brown|red|blue|green|pink|vertical|horizontal)$/;
 var KW_JEWEL=/\b(ring|rings|chain|chains|charm|charms|pearl|pearls|crystal|crystals|pendant|pendants|bracelet|bracelets|bangle|bangles|necklace|necklaces|earring|earrings|jewelry|jewellery|band|bands|diamond|diamonds|gem|gems|brooch|anklet|cufflink|cufflinks)\b/;
 var KW_METAL=[["gold",/\bgold(en)?\b/],["silver",/\bsilver\b/],["rose gold",/\brose gold\b/],["bronze",/\bbronze\b/],
@@ -241,7 +240,7 @@ app = app.replace('var BATCH_ON=true,BATCH_MAX=1,BATCH_KW=50,KW_MIN_OK=15', 'var
 
 # ---- 9) no bare colour or bare modifier: a colour travels with its thing
 s_marker = 'var KW_STOP={of:1'
-s_bare = """var KW_BARE=/^(black|white|grey|gray|gold|golden|silver|bronze|copper|brass|steel|beige|brown|red|blue|green|pink|purple|orange|yellow|ivory|cream|navy|long|short|sleeved|stacked|thin|thick|wide|small|large|round|oval|shiny|polished|soft|dark|light|close|up|set|pair|multiple|five|four|three|two)$/;
+s_bare = """var KW_BARE=/^(black|white|grey|gray|gold|golden|silver|bronze|copper|brass|steel|beige|brown|red|blue|green|pink|purple|orange|yellow|ivory|cream|navy|long|short|sleeved|stacked|thin|thick|wide|small|large|round|oval|shiny|polished|soft|dark|light|close|up|set|pair|multiple|five|four|three|two|background|shot|detail)$/;
 """
 app = app.replace(s_marker, s_bare + s_marker, 1)
 old_single = "  W.forEach(function(w){if(w.length>2&&!KW_STOP[w])add(w)});"
@@ -254,6 +253,44 @@ _i = app.index('"description: ONE stock caption')
 _j = app.index('\n  "', _i)
 _new_desc = '"description: ONE stock caption of 25 to 40 words, one sentence that ends with a full stop. Build it in this shape: the framing, then \\" of \\", then the visible subject (the body part or the object), then \\" with \\" and the jewellery or object, then \\" on \\" and the clothing when the subject is a body part, then \\" against a \\" and the background. Inside that one sentence name every one of these that is actually visible: the body part or the object; the clothing with its type, colour, sleeve and texture; the metal or material with its colour and kind; the background colour and kind; the light and the direction (soft light, studio lighting, vertical, flat lay) and the composition (close up, macro); the details of the piece that show (how many, the shape, the ornament); the nails or the skin when they show. Say only what is in that photo: if it is not visible it is not written. Never write person, people or model when the photo shows a body part. Never put sleeve, cuff, hem or collar after wearing. Never start with She, He, They, It, Her or His. No mood words, no second sentence, no brand names, no file names, no words like professional, beauty model or professional makeup."'
 app = app[:_i] + _new_desc + app[_j:]
+
+# ---- 11) the model proposes the keywords, the code validates them against its own caption
+VALID = r"""function kwValidate(desc,proposed){
+  var D=kwWords(desc);
+  var hasJewel=KW_JEWEL.test(D);
+  var metal=kwMetalOf(D);
+  var toks=D.split(" ").map(function(w){return w.replace(/s$/,"")});
+  var out=[];
+  (proposed||[]).forEach(function(k0){
+    var raw=String(k0==null?"":k0);
+    var t=raw.toLowerCase().replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();
+    if(!t||t.length<3||kwBanned(t))return;
+    if(!hasJewel&&KW_JEWEL.test(t))return;                    /* no piece named in the caption */
+    var m=kwMetalOf(t);
+    if(m&&metal&&m!==metal)return;                            /* one metal only */
+    if(m&&!metal)return;
+    var W=t.split(" ");
+    if(W.length===1){
+      if(KW_BARE.test(W[0]))return;                           /* a colour or a modifier on its own */
+      if(/ed$/.test(W[0])&&toks.indexOf(W[0])<0)return;
+      if(/ing$/.test(W[0])&&toks.indexOf(W[0])<0)return;
+    }
+    var ok=W.every(function(w){return KW_STOP[w]||KW_SOFT[w]||toks.indexOf(w.replace(/s$/,""))>=0});
+    if(!ok)return;                                            /* a word the caption never used */
+    if(out.indexOf(t)<0)out.push(t);
+  });
+  return kwPolish(out,[],desc);
+}
+"""
+app = app.replace('function kwTopUp(', VALID + 'function kwTopUp(', 1)
+_old1 = '  kw=kwDerive(d,vis);                                         /* from this row\'s caption and this row\'s visible list */'
+_new1 = '''  kw=kwValidate(d,e.keywords);                                /* the model proposes, the caption decides */
+  if(kw.length<5)kw=kwDerive(d,vis);                          /* nothing usable proposed: the caption alone */'''
+app = app.replace(_old1, _new1, 1)
+_old2 = '  return kwDerive(it.description||"",it.visible||[]);           /* never the stored words: no leak from another row */'
+_new2 = '''  var kw=kwValidate(it.description||"",it.keywords||[]);      /* the stored words must still trace to the caption */
+  return kw.length?kw:kwDerive(it.description||"",it.visible||[]);'''
+app = app.replace(_old2, _new2, 1)
 # ---- 6) CSP hashes after the last edit
 SCRIPT_RE = re.compile(r'<script\b([^>]*)>([\s\S]*?)</script>')
 _scripts = [m.group(2) for m in SCRIPT_RE.finditer(app)]
