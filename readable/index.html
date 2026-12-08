@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-JtmkZpKCH6jx5nlwP/IhTYdW30AcVjXFHkrp/DCEwLc='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-boOCmAv58n/veJD91rWUmvjJ+aa6Yk2g/Cttu2MemQs='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -2528,15 +2528,86 @@ function normBatchEntry(e){
   return {description:d,keywords:kw,category:cats[0],categories:cats,visible:vis,rebuilt:rebuilt};
 }
 function batchEntryOk(e){return !!normBatchEntry(e)}
+/* ---------- two photos, two captions ----------
+   Shutterstock treats identical descriptions across a batch as duplicates, and a duplicate caption in the
+   file hurts the account. A caption already used by another photo in the batch is described from a
+   different angle instead: another shot type, another way of saying where the subject sits. */
+var SHOT_VARS={
+  "Close-up portrait":["Portrait","Head and shoulders shot","Studio portrait","Close-up shot"],
+  "Head and shoulders shot":["Portrait","Close-up portrait","Studio portrait","Close-up shot"],
+  "Studio portrait":["Portrait","Close-up portrait","Head and shoulders shot","Close-up shot"],
+  "Close-up shot":["Close-up","Detail shot","Studio close-up","Close-up portrait"],
+  "Close-up":["Detail shot","Close-up shot","Studio close-up","Macro shot"],
+  "Studio close-up":["Close-up","Detail shot","Close-up shot","Close-up portrait"],
+  "Portrait":["Close-up portrait","Head and shoulders shot","Studio portrait","Close-up shot"],
+  "Half body shot":["Medium shot","Waist-up shot","Half length portrait","Portrait"],
+  "Medium shot":["Half body shot","Waist-up shot","Medium close-up","Portrait"],
+  "Full body shot":["Full length shot","Full length portrait","Wide shot","Full body portrait"],
+  "Wide shot":["Full body shot","Full length shot","Wide angle shot","Full length portrait"],
+  "Detail shot":["Close-up","Macro shot","Close-up detail","Studio close-up"]
+};
+var BG_PREP=["on","set against","in front of"];
+function descKey(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").replace(/^\s+|\s+$/g,"")}
+function descVariants(d){
+  d=String(d||"");var out=[],shot="",alts=[];
+  Object.keys(SHOT_VARS).forEach(function(k){
+    if(d.toLowerCase().indexOf(k.toLowerCase()+" of ")!==0)return;
+    if(k.length>shot.length){shot=k;alts=SHOT_VARS[k]}
+  });
+  var bgm=d.match(/\b(against|in front of|on|set against|with)\s+(a|an|the)\s+([^,]+)$/i);
+  var head=bgm?d.slice(0,bgm.index):d,tail=bgm?(bgm[2]+" "+bgm[3]):"";
+  /* only a variant the repair pass leaves alone: a phrasing it would cut ("in front of a" repeats "of a")
+     is no variation at all. The shot type changes first, the background phrasing second. */
+  function push(s){s=String(s||"").replace(/\s+/g," ").trim();
+    if(!s||descKey(s)===descKey(d))return;
+    if(descKey(fixCaptionSafe(s))!==descKey(s))return;
+    out.push(s)}
+  alts.forEach(function(a){
+    var h2=shot?head.replace(new RegExp("^"+shot,"i"),a):head;
+    push(h2+(bgm?" "+bgm[1]+" "+tail:""));
+    if(bgm)BG_PREP.forEach(function(p){if(p.toLowerCase()!==bgm[1].toLowerCase())push(h2+" "+p+" "+tail)});
+  });
+  if(bgm)BG_PREP.forEach(function(p){push(head+p+" "+tail)});
+  return out;
+}
+function descUsed(exceptHash){
+  var u={};
+  items.forEach(function(it){
+    if(it.status!=="done"||it.trash)return;
+    if(exceptHash&&it.hash===exceptHash)return;
+    var k=descKey(fixCaptionSafe(it.description||""));
+    if(k)u[k]=1;
+  });
+  return u;
+}
+function uniqDesc(o,used){
+  used=used||{};
+  var d=fixCaptionSafe(o.description||""),k=descKey(d);
+  if(!k)return {description:d,changed:false,dup:false};
+  if(!used[k]){used[k]=1;return {description:d,changed:false,dup:false}}
+  var vis=(o.visible||[]),cands=descVariants(d);
+  for(var i=0;i<cands.length;i++){
+    var c=fixCaptionSafe(cands[i]),ck=descKey(c);
+    if(!ck||used[ck]||descSuspect(c))continue;
+    if(vis.length&&!descBatchOk(c,vis))continue;
+    used[ck]=1;
+    return {description:c,changed:c!==String(o.description||""),dup:false};
+  }
+  used[k]=1;
+  return {description:d,changed:d!==String(o.description||""),dup:true};
+}
 function writeBatchItem(x,e0){
   var e=normBatchEntry(e0);
   if(!e)e={description:trimDesc(cleanText((e0&&e0.description)||""),prefs.descMax),keywords:[],category:"Miscellaneous",categories:normCats((e0&&e0.categories)||[]),rebuilt:true};
   var d=e.description;
+  var uq=uniqDesc({description:d,visible:e.visible||[]},descUsed(x.hash));   /* never the same caption twice */
+  if(uq.changed)d=uq.description;
   /* batch rows carry no separate title: the card was printing the description twice (once as the title
      line, once as the description). The CSV export never used the title either. */
   var it={hash:x.hash,name:x.q.file.name,names:[x.q.file.name],size:x.q.file.size,status:"done",noTitle:true,
     title:"",titleShort:"",titleBuilt:"",description:d,keywords:e.keywords,visible:(e.visible||[]).slice(0,40),
     category:(e.categories&&e.categories[0])||e.category||"Miscellaneous",categories:normCats(e.categories||e.category),imageType:"photo",error:"",flags:(e.rebuilt?["desc_fixed"]:[]).concat(descSuspect(d)?["desc_review"]:[]),ts:Date.now()};
+  if(uq.dup){it.flags=(it.flags||[]).filter(function(f){return f!=="dup_title"});it.flags.push("dup_title")}
   if(x.thumb instanceof Blob)it.thumb=x.thumb;                 /* the preview built from the same photo, carried into the row */
   else{var prev=items.get(x.hash);if(prev&&prev.thumb instanceof Blob)it.thumb=prev.thumb}
   var stub=items.get("p:"+x.q.file.name+"|"+x.q.file.size);if(stub)delItems([stub.hash]);
@@ -2735,6 +2806,9 @@ function analyse(file,buf,hash,release){
         facts:{clear:r.clearLog,unsure:r.unsureLog},
         title:r.title,titleShort:r.titleShort,description:r.description,category:r.category,
         audit:r.audit,stages:[r.diag],final:r.keywords.length},ts:Date.now(),edited:false};
+    var uq=uniqDesc({description:r.description,visible:[]},descUsed(hash));
+    if(uq.changed)r.description=uq.description;
+    if(uq.dup){it.flags=(it.flags||[]).filter(function(f){return f!=="dup_title"});it.flags.push("dup_title")}
     var thb=th.thumb||(old&&old.thumb)||(items.get(hash)&&items.get(hash).thumb);if(thb)it.thumb=thb;
     return putItem(it);
   }).catch(function(e){if(e&&typeof e==="object"){e.calls=calls;e.http=http}throw e});
@@ -2953,7 +3027,7 @@ function batchTitleOf(it){
   return tw.join(" ").replace(/[\s,;:\-]+$/,"");
 }
 function exportAllRows(){
-  var rows=[["Filename","Title","Description","Keywords","needs_review"]],n=0,rev=0,minkw=1e9;
+  var rows=[["Filename","Title","Description","Keywords","needs_review"]],n=0,rev=0,minkw=1e9,seenD={};
   var arr=[];
   items.forEach(function(it){if(it.status==="done"&&!it.trash)arr.push(it)});
   arr.sort(function(a,b){return (a.names||[a.name])[0]<(b.names||[b.name])[0]?-1:1});
@@ -2961,6 +3035,8 @@ function exportAllRows(){
     var nm=(it.names||[it.name])[0];
     var d=fixCaptionSafe(it.description||"");
     var bad=!!descSuspect(d)||validate(it).length>0;
+    if(seenD[descKey(d)])bad=true;                      /* same caption as an earlier row: needs a look */
+    seenD[descKey(d)]=1;
     var kw=(it.keywords||[]).map(function(k){return String(k).toLowerCase().trim()}).filter(Boolean);
     minkw=Math.min(minkw,kw.length);
     rows.push([nm,batchTitleOf(it),d,kw.join(", "),bad?"yes":"no"]);
@@ -2972,13 +3048,16 @@ function exportAllRows(){
    C Keywords, D Categories (one or two, comma separated, from their list), E Illustration, F Mature Content,
    G Editorial. Only rows that pass every check go in, so the file can be uploaded as it is. */
 function exportShutterCsv(){
-  var rows=[["Filename","Description","Keywords","Categories","Illustration","Mature Content","Editorial"]],n=0,skipped=0;
+  var rows=[["Filename","Description","Keywords","Categories","Illustration","Mature Content","Editorial"]],n=0,skipped=0,seenD={};
   var arr=[];
   items.forEach(function(it){if(it.status==="done"&&!it.trash)arr.push(it)});
   arr.sort(function(a,b){return (a.names||[a.name])[0]<(b.names||[b.name])[0]?-1:1});
   arr.forEach(function(it){
     var d=fixCaptionSafe(it.description||"");
     if(descSuspect(d)||validate(it).length||(it.keywords||[]).length<BATCH_KW){skipped++;return}
+    d=d.replace(/[.\s]+$/,"");                          /* a stock description carries no full stop */
+    if(seenD[descKey(d)]){skipped++;return}             /* the same caption twice in one upload reads as duplicate */
+    seenD[descKey(d)]=1;
     var cats=(it.categories&&it.categories.length?it.categories:[it.category]).slice(0,2).join(", ");
     rows.push([(it.names||[it.name])[0],d,(it.keywords||[]).join(", "),cats,"No","No","No"]);
     n++;
@@ -3537,9 +3616,20 @@ function wire(){
       if(s){it.flags.push("desc_review");n++}
       bad.push(it);
     });
+    /* no two photos in the batch may end up with the same caption */
+    var seenD={},dups=0;
+    bad.sort(function(a,b){return (a.names||[a.name])[0]<(b.names||[b.name])[0]?-1:1});
+    bad.forEach(function(it){
+      var u=uniqDesc({description:it.description,visible:it.visible||[]},seenD);
+      if(u.changed){it.description=u.description;it.flags=(it.flags||[]).filter(function(f){return f!=="desc_fixed"});it.flags.push("desc_fixed")}
+      it.flags=(it.flags||[]).filter(function(f){return f!=="dup_title"});
+      if(u.dup){it.flags.push("dup_title");dups++;n++}
+    });
     putMany(bad).then(function(){renderAll();renderList();
-      banner(n?L2("اتفحصت العناوين: "+n+" عنوان محتاج مراجعة، ظاهرين في تبويب النتائج","Checked the captions: "+n+" need a look, they are in the results tab")
-               :L2("اتفحصت العناوين: مفيش ولا عنوان فيه تكرار أو فاعل غلط","Checked the captions: none repeats a word or wears the wrong subject"),"audit",!!n)});
+      var msg=n?L2("اتفحصت العناوين: "+n+" عنوان محتاج مراجعة، ظاهرين في تبويب النتائج","Checked the captions: "+n+" need a look, they are in the results tab")
+               :L2("اتفحصت العناوين: مفيش ولا عنوان فيه تكرار أو فاعل غلط","Checked the captions: none repeats a word or wears the wrong subject");
+      if(dups)msg=msg+" · "+L2(dups+" عنوان كان مكرر واتعاد بصيغة تانية",dups+" duplicate caption(s) rephrased");
+      banner(msg,"audit",!!n)});
   };
   $("bTrash").onclick=function(){trashView=!trashView;sel.clear();renderList()};
   Array.prototype.forEach.call(document.querySelectorAll("input[name=expMode]"),function(r){r.onchange=renderExportInfo});
