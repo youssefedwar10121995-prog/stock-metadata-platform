@@ -161,3 +161,10 @@
 - writeWithRetry(): when a row lands under 15 validated keywords, ONE extra single-photo request asks for a 35-40 word caption (batchPromptRich) and the better of the two answers is kept. Guarded by q.descRetry so a photo is never retried twice. Still one photo per request.
 - Cache busting: var BUILD_STAMP="v51" + version.txt at the repo root. On load the page fetches version.txt with no-store; a mismatch reloads once with ?v=<stamp>, guarded by sessionStorage so it cannot loop. EVERY publish must bump both BUILD_STAMP and version.txt, or the reload will not fire.
 - Test harness rows stay thin because the mock returns the old captions; the retry is exercised but returns the same text.
+
+## v52 (published, commit 27bbac2, live md5 fb2160402f3462916eb9733f1615517e, version.txt = v52, BUILD_STAMP = v52)
+- Caption spec: two or three sentences, 35-60 words, covering subject / garment / metal / background / light + direction + composition / details, and naming the trade word when the photo shows it (manicure, nail polish, nail art, cosmetics, beauty).
+- Those five trade words are OUT of KW_BAN again; the validator (word must appear in the caption) is what keeps them honest.
+- KW_SOFT is now just {close:1,up:1}: every other keyword word must literally be in the caption, so "flat lay" / "still life" no longer slip onto photos that are neither.
+- BUILD_STAMP must equal version.txt on every publish, otherwise the cache check reloads the page once on every visit. Bump both in the same commit.
+- Measured: a 40-word nail caption without the trade words -> 14 kept; junk dropped (flat lay, macro, luxury, trade words absent from the caption).
