@@ -1,0 +1,247 @@
+import sys, re, base64, hashlib
+src, dst = sys.argv[1], sys.argv[2]
+app = open(src, encoding='utf-8').read()
+def rep(old, new, label):
+    global app
+    assert app.count(old) == 1, (label, app.count(old))
+    app = app.replace(old, new)
+
+# ---- 1) the ban list: filler that must never be generated, on any path
+i = app.index('["picture","pictures"')
+j = app.index('.forEach(function(w){KW_BAN[w]=1});', i) + len('.forEach(function(w){KW_BAN[w]=1});')
+app = app[:i] + '''["picture","pictures","image","images","high resolution","resolution","color image","colour image","editorial",
+ "advertising","commercial","composition","full frame","frame","detail shot","macro detail","digital photography",
+ "commercial photography","design object","craft","material","simple","clean","modern","design","item","items",
+ "object","objects","background","photo shoot","photo studio","photography","artificial light","unknown","none","n a",
+ "beauty","beauty industry","beauty care","beauty routine","beauty product","beauty treatment","beauty concept",
+ "natural beauty","skincare","skin care","body care","cosmetic industry","cosmetics","wellness","wellbeing",
+ "well-being","human body part","body","body part","people","human","adult","portrait","lifestyle","fashion",
+ "manicure","pedicure","makeup","skin","skin texture","fabric texture","clothing detail","texture","close up shot",
+ "photography of","stock photo","stock image","high quality","professional","concept","closeup"].forEach(function(w){KW_BAN[w]=1});''' + app[j:]
+
+# ---- 2) no global stock list at all: every row is built from its own caption
+i = app.index('var KW_OK={};')
+j = app.index('.forEach(function(w){KW_OK[w]=1});', i) + len('.forEach(function(w){KW_OK[w]=1});')
+app = app[:i] + 'var KW_OK={};' + app[j:]
+
+# ---- 3) keywords derived from this row's caption and this row's visible list, nothing else
+DERIVE = r'''/* ---------- keywords come from the row itself ----------
+   A keyword is a word or a short phrase the caption or the visible list of THIS photo already contains.
+   No shared list, no tail: a row whose caption names no jewellery cannot carry a jewellery word, and a row
+   that says silver never carries gold. */
+var KW_PAIR=[["hands","hand"],["wrists","wrist"],["fingers","finger"],["bracelets","bracelet"],["bangles","bangle"],
+ ["rings","ring"],["chains","chain"],["pendants","pendant"],["charms","charm"],["crystals","crystal"],["pearls","pearl"],
+ ["earrings","earring"],["necklaces","necklace"]];
+var KW_GROUP=[
+ ["front view","top view","side view","back view","overhead view","flat lay"],
+ ["horizontal","vertical"],
+ ["round","oval","square"],
+ ["open","hinged","closed"]
+];
+var KW_BASE=[["jewelry",3],["jewellery",3],["bangle",3],["bracelet",3],["ring",3],["chain",3],["close",1],["background",1],["top",1]];
+var KW_SOFT={close:1,up:1,soft:1,light:1,dark:1,still:1,life:1,detail:1,sharp:1,focus:1,reflection:1,indoor:1,
+ horizontal:1,vertical:1,view:1,front:1,top:1,side:1,back:1,overhead:1,flat:1,lay:1,jewelry:1,jewellery:1,
+ accessory:1,hand:1,wrist:1,finger:1,nail:1,fingernail:1,fingernails:1,gold:1,golden:1,silver:1,black:1,grey:1,
+ gray:1,beige:1,long:1,sleeved:1,stacked:1,stack:1,display:1,stand:1,coin:1};
+function kwPolish(kw,vis,desc){
+  var t=(String(desc||"")+" "+(vis||[]).join(" ")).toLowerCase().replace(/\s+/g," ");
+  var pool=(kw||[]).map(function(k){return String(k==null?"":k).toLowerCase().replace(/\s+/g," ").trim()}).filter(Boolean);
+  var seen={},out=[];
+  pool.forEach(function(k){
+    if(kwBanned(k))return;
+    KW_PAIR.forEach(function(p){
+      if(new RegExp("\\b"+p[0]+"\\b").test(t))return;
+      k=k.replace(new RegExp("\\b"+p[0]+"\\b","g"),p[1]);
+    });
+    if(!k||seen[k])return;
+    if(!k.split(" ").every(function(w){return KW_SOFT[w]||new RegExp("\\b"+w+"\\b").test(t)}))return;
+    seen[k]=1;out.push(k);
+  });
+  var used={};
+  out=out.filter(function(k){
+    for(var i=0;i<KW_GROUP.length;i++){
+      if(KW_GROUP[i].indexOf(k)<0)continue;
+      if(used["g"+i])return false;
+      used["g"+i]=1;
+    }
+    return true;
+  });
+  var cnt={};
+  return out.filter(function(k){
+    var w=k.split(" ").map(function(x){return x.replace(/s$/,"")});
+    for(var i=0;i<KW_BASE.length;i++){
+      if(w.indexOf(KW_BASE[i][0])<0)continue;
+      cnt[KW_BASE[i][0]]=(cnt[KW_BASE[i][0]]||0)+1;
+      if(cnt[KW_BASE[i][0]]>KW_BASE[i][1])return false;
+    }
+    return true;
+  });
+}
+var KW_STOP={of:1,with:1,on:1,a:1,an:1,the:1,and:1,in:1,at:1,for:1,to:1,against:1,from:1,by:1,its:1,is:1,as:1,or:1,
+ near:1,over:1,into:1,up:1,while:1,that:1,this:1,her:1,his:1,their:1,some:1,two:1,three:1,four:1,five:1,
+ long:1,sleeved:1,close:1,shot:1,detail:1,set:1,background:1};
+var KW_END_ADJ=/^(long|short|black|white|grey|gray|gold|golden|silver|soft|dark|light|close|sleeved|stacked|thin|thick|wide|small|large|round|flat|shiny|polished|beige|brown|red|blue|green|pink)$/;
+var KW_JEWEL=/\b(ring|rings|chain|chains|charm|charms|pearl|pearls|crystal|crystals|pendant|pendants|bracelet|bracelets|bangle|bangles|necklace|necklaces|earring|earrings|jewelry|jewellery|band|bands|diamond|diamonds|gem|gems|brooch|anklet|cufflink|cufflinks)\b/;
+var KW_METAL=[["gold",/\bgold(en)?\b/],["silver",/\bsilver\b/],["rose gold",/\brose gold\b/],["bronze",/\bbronze\b/],
+ ["copper",/\bcopper\b/],["steel",/\bsteel\b/],["platinum",/\bplatinum\b/],["brass",/\bbrass\b/]];
+function kwWords(s){
+  return String(s||"").toLowerCase().replace(/[^a-z0-9\s-]/g," ").replace(/-/g," ").replace(/\s+/g," ").trim();
+}
+function kwMetalOf(k){
+  for(var i=0;i<KW_METAL.length;i++)if(KW_METAL[i][1].test(k))return KW_METAL[i][0];
+  return "";
+}
+function kwDerive(desc,vis){
+  var D=kwWords(desc);
+  var V=(vis||[]).map(kwWords).filter(Boolean);
+  var hasJewel=KW_JEWEL.test(D);                       /* the caption names a piece, or it does not */
+  var metal=kwMetalOf(D);                              /* one metal, the one the caption states */
+  var out=[];
+  function ok(k){
+    k=String(k||"").replace(/\s+/g," ").trim();
+    if(!k||k.length<3)return false;
+    if(kwBanned(k))return false;
+    if(!hasJewel&&KW_JEWEL.test(k))return false;
+    var m=kwMetalOf(k);
+    if(m&&metal&&m!==metal)return false;
+    if(m&&!metal)return false;                         /* a metal the caption never mentions */
+    return true;
+  }
+  function add(k){if(!ok(k))return;if(out.indexOf(k)<0)out.push(k)}
+  /* the caption is the only source: anything else is another photo's idea of this one */
+  var W=D.split(" ").filter(Boolean);
+  W.forEach(function(w){if(w.length>2&&!KW_STOP[w])add(w)});
+  for(var i=0;i+1<W.length;i++){
+    var pair=W[i]+" "+W[i+1];
+    if(pair==="close up"){add(pair);continue}                 /* the one phrase worth keeping across a stop word */
+    if(KW_STOP[W[i]]||KW_STOP[W[i+1]])continue;
+    if(KW_END_ADJ.test(W[i+1]))continue;
+    add(pair);
+  }
+  for(var j=0;j+2<W.length;j++){
+    if(KW_STOP[W[j]]||KW_STOP[W[j+1]]||KW_STOP[W[j+2]])continue;
+    if(KW_END_ADJ.test(W[j+2]))continue;
+    add(W[j]+" "+W[j+1]+" "+W[j+2]);
+  }
+  return kwPolish(out,V,desc);
+}
+/* a caption ends as a sentence, never on a dangling modifier */
+function finishSentence(s){
+  s=String(s||"").replace(/\s+/g," ").trim();
+  if(!s)return s;
+  var words=s.replace(/[.!?]+$/,"").split(" ");
+  while(words.length>4){
+    var last=words[words.length-1].toLowerCase().replace(/[^a-z-]/g,"");
+    if(KW_STOP[last]||KW_END_ADJ.test(last)||/ed$/.test(last)||/ing$/.test(last))words.pop();
+    else break;
+  }
+  s=words.join(" ").replace(/[,;:\-]+$/,"");
+  return s.charAt(0).toUpperCase()+s.slice(1)+".";
+}
+'''
+rep('function kwTopUp(kw,vis,desc){', DERIVE + 'function kwTopUp(kw,vis,desc){', 'kwDerive')
+
+# ---- 4) the batch row and the repair pass both build from the caption alone
+rep('''  var core=kwClean(kwGate(kw,vis));                              /* the model's own words stay, uncapped, first */
+  var extra=kwClean(kwTopUp(core.slice(),vis,d)).filter(function(k){return core.indexOf(k)<0});   /* synonyms + allowed stock */
+  kw=kwClean(core.concat(kwClean(vis)).concat(kwOverlapCap(extra,vis))).slice(0,PLATFORM.kwMax);''',
+'''  kw=kwDerive(d,vis);                                         /* from this row's caption and this row's visible list */
+  kw=kwPolish(kw,vis,d).slice(0,PLATFORM.kwMax);''', 'normBatchEntry derive')
+
+a = app.index('function repairRowKw(it){'); b = app.index('{', a); depth = 0; k = b
+while True:
+    if app[k] == '{': depth += 1
+    elif app[k] == '}':
+        depth -= 1
+        if depth == 0: break
+    k += 1
+app = app[:a] + '''function repairRowKw(it){
+  return kwDerive(it.description||"",it.visible||[]);           /* never the stored words: no leak from another row */
+}''' + app[k+1:]
+
+# ---- 5) a full sentence, on the way in and on the repair pass
+rep('  var d=trimDesc(cleanText(e.description||""),prefs.descMax);',
+    '  var d=finishSentence(trimDesc(cleanText(e.description||""),prefs.descMax));', 'desc sentence in')
+rep('  return cap1(keep.join(" ").replace(/\\s+/g," ").trim());',
+    '  return finishSentence(cap1(keep.join(" ").replace(/\\s+/g," ").trim()));', 'desc sentence repair')
+
+
+# ---- 7) a cap the user sets: the run stops after N photos, no mixing to save quota
+rep('descMax:200,kwMin:7,kwMax:50','descMax:200,dailyCap:50,kwMin:7,kwMax:50','cap default')
+rep('descMax:200,proxy:false','descMax:200,dailyCap:50,proxy:false','cap pref')
+rep('<label id="lDescMax" for="sDescMax"></label><input type="number" id="sDescMax" min="100" max="200" inputmode="numeric">',
+    '<label id="lDescMax" for="sDescMax"></label><input type="number" id="sDescMax" min="100" max="200" inputmode="numeric">\n    <label id="lCap" for="sCap"></label><input type="number" id="sCap" min="1" max="2000" inputmode="numeric">','cap field')
+rep('$("sPar").value=prefs.parallel;$("sDescMax").value=prefs.descMax;',
+    '$("sPar").value=prefs.parallel;$("sDescMax").value=prefs.descMax;$("sCap").value=prefs.dailyCap;$("lCap").textContent=(lang==="ar"?"\u0635\u0648\u0631 \u0641\u064a \u0627\u0644\u062f\u0641\u0639\u0629":"Photos per run");','cap wire')
+rep('$("sPar").onchange=function(){prefs.parallel=Math.max(1,Math.min(6,parseInt(this.value,10)||3));this.value=prefs.parallel;savePrefs()};',
+    '$("sPar").onchange=function(){prefs.parallel=Math.max(1,Math.min(6,parseInt(this.value,10)||3));this.value=prefs.parallel;savePrefs()};\n  $("sCap").onchange=function(){prefs.dailyCap=Math.max(1,Math.min(2000,parseInt(this.value,10)||50));this.value=prefs.dailyCap;savePrefs()};','cap change')
+rep('    if(ctl.stop||st.quota||st.offline||st.fatal||st.plimit||!ctl.queue.length)return Promise.resolve();',
+    '    if(ctl.stop||st.quota||st.offline||st.fatal||st.plimit||!ctl.queue.length)return Promise.resolve();\n    if((ctl.runDone||0)>=(prefs.dailyCap||50)){ctl.stop=true;setReason("daily cap");renderStatus();return Promise.resolve()}','cap stop')
+rep('    var qs=ctl.queue.splice(0,Math.min(ctl.batchSize||BATCH_MAX,ctl.queue.length));',
+    '    var qs=ctl.queue.splice(0,Math.min(ctl.batchSize||BATCH_MAX,ctl.queue.length));\n    ctl.runDone=(ctl.runDone||0)+qs.length;','cap count')
+rep('ctl.running=true;ctl.stop=false;','ctl.running=true;ctl.stop=false;ctl.runDone=0;','cap reset')
+
+
+# ---- 8) the tail dies at the source: the synonym map, the photo expander, the top-up, the repair tail.
+#          They stay as empty stubs so nothing that still calls them can crash; they can no longer add a word.
+def _stub_func(txt, name, body):
+    a = txt.index('function %s(' % name)
+    b = txt.index('{', a); d = 0; k = b
+    while True:
+        if txt[k] == '{': d += 1
+        elif txt[k] == '}':
+            d -= 1
+            if d == 0: break
+        k += 1
+    params = txt[a+len('function '):txt.index(')', a)].split('(',1)[1]
+    return txt[:a] + 'function %s(%s){%s}' % (name, params, body) + txt[k+1:]
+
+def _empty_var(txt, decl, empty):
+    a = txt.index(decl)
+    b = txt.index('[', a); d = 0; k = b
+    while True:
+        if txt[k] == '[': d += 1
+        elif txt[k] == ']':
+            d -= 1
+            if d == 0: break
+        k += 1
+    k += 1
+    if k < len(txt) and txt[k] == ';': k += 1
+    return txt[:a] + empty + txt[k:]
+
+for _f, _body in [('kwFromPhoto', 'return []'), ('kwPieceWords', 'return []'), ('kwTopUp', 'return kw')]:
+    if ('function %s(' % _f) in app:
+        app = _stub_func(app, _f, _body)
+def _empty_obj(txt, decl, empty):
+    a = txt.index(decl)
+    b = txt.index('{', a); d = 0; k = b
+    while True:
+        if txt[k] == '{': d += 1
+        elif txt[k] == '}':
+            d -= 1
+            if d == 0: break
+        k += 1
+    k += 1
+    if k < len(txt) and txt[k] == ';': k += 1
+    return txt[:a] + empty + txt[k:]
+
+if 'var KW_SYN=' in app:
+    app = _empty_obj(app, 'var KW_SYN=', 'var KW_SYN={};')
+for _v, _e in [('var KW_PIECE=[', 'var KW_PIECE=[];'), ('var REPAIR_TAIL=', 'var REPAIR_TAIL=[];')]:
+    if _v in app:
+        app = _empty_var(app, _v, _e)
+app = app.replace('gold tone|gold plated|', '')
+app = app.replace('accessory:1,', '')
+app = app.replace('var BATCH_ON=true,BATCH_MAX=1,BATCH_KW=50,KW_MIN_OK=15', 'var BATCH_ON=true,BATCH_MAX=1,BATCH_KW=50,KW_MIN_OK=5')
+
+# ---- 6) CSP hashes after the last edit
+SCRIPT_RE = re.compile(r'<script\b([^>]*)>([\s\S]*?)</script>')
+_scripts = [m.group(2) for m in SCRIPT_RE.finditer(app)]
+assert len(_scripts) == 2, len(_scripts)
+_hashes = ["'sha256-" + base64.b64encode(hashlib.sha256(x.encode('utf-8')).digest()).decode() + "'" for x in _scripts]
+_csp = re.compile(r'(<meta http-equiv="Content-Security-Policy" content="[^"]*?script-src )([^;]*)(;)')
+_m = _csp.search(app)
+assert _m, 'csp meta not found'
+app = app[:_m.start(2)] + ' '.join(_hashes) + app[_m.end(2):]
+open(dst, 'w', encoding='utf-8').write(app)
+print('built', dst, len(app), 'bytes')
