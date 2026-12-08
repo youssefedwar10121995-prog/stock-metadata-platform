@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-+7xxbqCl6BJw8dM6baGRL7t6fE0V4mOGcmD4iHvmpWY='; style-src 'sha256-ScJBYAGnul/V9ua9EDMsEvU90Xy+KAXkgQbQT9yo2Zs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-XzqlvqW5n7GuDPOpWwxobPN9YI/+G9NNsGgpQe3e9tg='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
-<link rel="manifest" href="manifest.webmanifest?v=v58">
+<link rel="manifest" href="manifest.webmanifest?v=v59">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
@@ -151,6 +151,15 @@ nav button{min-height:46px;font-size:14px}
 .cbody{gap:8px}
 #foot{font-size:12px;gap:4px 10px}
 @media(min-width:680px){main{max-width:760px;margin:0 auto}.stat b{font-size:24px}}
+
+/* ---- v59: one tools panel instead of a wall of buttons ---- */
+details.tools{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+details.tools>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;
+  font-size:14px;color:var(--muted);padding:0 4px}
+details.tools>summary::-webkit-details-marker{display:none}
+details.tools>summary::after{content:"▾";margin-inline-start:auto;font-size:12px;opacity:.7}
+details.tools[open]>summary::after{content:"▴"}
+details.tools .row{margin-top:8px}
 </style>
 </head>
 <body>
@@ -190,18 +199,23 @@ nav button{min-height:46px;font-size:14px}
     </div>
     <div class="row">
       <button class="sm" id="bSelAll"></button>
-      <button class="sm" id="bSelNone"></button>
       <button class="sm" id="bCopyAll"></button>
-      <button class="sm" id="bRename"></button>
       <button class="sm danger" id="bDelSel"></button>
-      <button class="sm" id="bTrash"></button>
-      <button class="sm" id="bRestore" hidden></button>
-      <button class="sm" id="bAudit"></button>
-      <button class="sm" id="bCopyLast"></button>
-      <button class="sm" id="bRepair"></button>
-      <button class="sm" id="bDedupeFiles"></button>
-      <button class="sm" id="bRegen"></button>
     </div>
+    <details class="tools" id="toolsBox">
+      <summary><span id="bTools">أدوات</span></summary>
+      <div class="row">
+        <button class="sm" id="bSelNone"></button>
+        <button class="sm" id="bRename"></button>
+        <button class="sm" id="bTrash"></button>
+        <button class="sm" id="bRestore" hidden></button>
+        <button class="sm" id="bAudit"></button>
+        <button class="sm" id="bCopyLast"></button>
+        <button class="sm" id="bRepair"></button>
+        <button class="sm" id="bDedupeFiles"></button>
+        <button class="sm" id="bRegen"></button>
+      </div>
+    </details>
     <p class="muted" id="selInfo"></p>
   </div>
   <div class="card" id="exportCard">
@@ -514,7 +528,7 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
-var BUILD_STAMP="v58";
+var BUILD_STAMP="v59";
 function showOldVersion(t){
   try{
     var ar=(typeof lang!=="undefined"&&lang==="ar")||String(navigator.language||"").slice(0,2)==="ar";
@@ -536,7 +550,11 @@ function showOldVersion(t){
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
       t=String(t||"").trim();
       if(!t)return;
-      if(t===BUILD_STAMP){try{sessionStorage.removeItem("stamp_reload")}catch(e){}return}
+      /* only a real version stamp counts: "v58", "58", "V58". A 404 page, an empty body or any other
+         text is not a newer build, and an equal or older one is not either. */
+      if(!/^v?[0-9]+$/i.test(t))return;
+      var rv=parseInt(t.replace(/[^0-9]/g,""),10),cv=parseInt(String(BUILD_STAMP).replace(/[^0-9]/g,""),10);
+      if(!(rv>cv)){try{sessionStorage.removeItem("stamp_reload")}catch(e){}return}
       if(sessionStorage.getItem("stamp_reload")===t){showOldVersion(t);return}   /* reloaded once already: say it out loud */
       sessionStorage.setItem("stamp_reload",t);
       location.replace(location.pathname+"?v="+encodeURIComponent(t));
@@ -564,6 +582,7 @@ function applyLang(){
   document.documentElement.lang=lang;document.documentElement.dir=L[2];
   for(var id in STATIC_TEXT){var el=$(id);if(el)el.textContent=t(STATIC_TEXT[id])}
   $("q").placeholder=t("search_ph");$("keysIn").placeholder=t("keys_ph");
+  if($("bTools"))$("bTools").textContent=L2("أدوات","Tools");
   document.title=PAGE_TITLE;
   fillSelect($("fStatus"),[["all",t("filter_all")],["done",t("filter_done")],["failed",t("filter_failed")],["pending",t("filter_pending")],["review",t("filter_review")]],fState.status);
   fillSelect($("fSort"),[["new",t("sort_new")],["old",t("sort_old")],["name",t("sort_name")]],fState.sort);

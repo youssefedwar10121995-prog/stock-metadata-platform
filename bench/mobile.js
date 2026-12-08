@@ -7,6 +7,7 @@ const path = require('path'), fs = require('fs');
   const b = await C.start(html, 8421, 9921, [380, 1400]);
   const { ev, sleep, send } = b;
   await send('Page.addScriptToEvaluateOnNewDocument', { source: require('./mock.js') });
+  await send('Emulation.setDeviceMetricsOverride', { width: 380, height: 900, deviceScaleFactor: 2, mobile: true });
   await send('Page.navigate', { url: 'http://localhost:8421/' });
   await sleep(1600);
   await ev(`lang='ar';applyLang();
@@ -18,8 +19,9 @@ const path = require('path'), fs = require('fs');
   for (let i = 0; i < 40; i++) { const st = await ev(`ctl.running`); if (!st) break; await sleep(500); }
   await sleep(800);
   async function full(file) {
+    await ev(`window.scrollTo(0,0);1`); await sleep(250);
     const h = await ev(`Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)`);
-    const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: 380, height: Math.min(h, 2200), scale: 2 } });
+    const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: 380, height: Math.min(h, 2000), scale: 2 } });
     fs.writeFileSync(file, Buffer.from((r.result || r).data, 'base64'));
   }
   await ev(`$("nHome").click();1`); await sleep(500); await full('/downloads/' + tag + '-home.png');
