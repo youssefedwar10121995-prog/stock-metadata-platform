@@ -11,6 +11,9 @@
 var PROP = PropertiesService.getScriptProperties();
 var API = 'https://generativelanguage.googleapis.com/v1beta/';
 var MAX_SLOTS = 8;
+var TOKEN = 'sm_1913e38cab8f4831044c6a527b111b2c';   // shared with the site; a filter, not a real secret (a static page cannot keep one)
+var DAY_CAP = 3000;  // hard cap per day so a leaked token cannot burn the whole quota
+
 
 function doPost(e) {
   var req = {};
@@ -30,7 +33,12 @@ function doGet(e) {
 }
 
 function handle(req) {
+  if (String(req.token || '') !== TOKEN) return { ok: false, status: 403, error: 'forbidden' };
   var action = req.action || 'status';
+  if (action === 'gen' || action === 'models') {
+    var c = bump();
+    if (c > DAY_CAP) return { ok: false, status: 429, error: 'day_cap', used: c };
+  }
   if (action === 'setup') return setup(req);
   if (action === 'status') return status();
   if (action === 'models') return models(req);
@@ -38,13 +46,22 @@ function handle(req) {
   return { ok: false, status: 400, error: 'unknown action' };
 }
 
+function bump() {
+  var d = Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd');
+  var raw = PROP.getProperty('DAY') || '';
+  var n = 0;
+  if (raw.indexOf(d + ':') === 0) n = Number(raw.split(':')[1]) || 0;
+  n++;
+  PROP.setProperty('DAY', d + ':' + n);
+  return n;
+}
+
 function getKeys() {
   try { return JSON.parse(PROP.getProperty('KEYS') || '[]'); } catch (err) { return []; }
 }
 
 function setup(req) {
-  var tok = PROP.getProperty('SETUP_TOKEN') || '';
-  if (!tok || String(req.token || '') !== tok) return { ok: false, status: 403, error: 'bad token' };
+  if (getKeys().length) return { ok: false, status: 409, error: 'keys already set' };
   var list = (req.keys || []).map(function (k) { return String(k || '').trim(); })
     .filter(function (k) { return /^(AIza[0-9A-Za-z_\-]{20,60}|AQ\.[0-9A-Za-z_.\-]{20,200})$/.test(k); });
   var seen = {}, out = [];
@@ -59,7 +76,7 @@ function status() {
   return {
     ok: true, status: 200, slots: Math.min(keys.length, MAX_SLOTS),
     filled: keys.slice(0, MAX_SLOTS).map(function (k) { return k.slice(0, 4) + '…' + k.slice(-4); }),
-    setup: !!PROP.getProperty('SETUP_TOKEN')
+    setup: getKeys().length === 0
   };
 }
 

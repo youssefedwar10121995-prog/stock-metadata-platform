@@ -1,0 +1,16 @@
+const C=require('../source/tests/cdp.js');const MOCK=require('./mock.js');const path=require('path');
+(async()=>{const html=process.argv[2];const b=await C.start(path.resolve(html),8250,9750,[420,900]);const {ev,sleep,send,waitFor}=b;
+await send('Page.addScriptToEvaluateOnNewDocument',{source:MOCK});
+await send('Page.navigate',{url:'http://localhost:8250/'});await sleep(1500);
+await ev(`keys.length=0;['A','B','C'].forEach(function(c,i){keys.push({key:'AIzaSy'+c+'1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q'+i,status:'ok',exDay:'',until:0,used:0,usedDay:pacificDay(),fail:0})});prefs.model='gemini-3.5-flash-lite';prefs.models=['gemini-3.5-flash-lite'];prefs.parallel=3;modelsOk=true;__mock.base=200;__mock.perImg=200;1`);
+await ev(`(async()=>{window.__F=await __mkFiles(8,'dup');onPick(window.__F);startRun()})();1`);
+await waitFor(`ctl.reason==='finished'`,60000);
+const r1=await ev(`JSON.stringify({done:Array.from(items.values()).filter(function(i){return i.status==='done'}).length,total:items.size,calls:__mock.calls})`);
+await ev(`(async()=>{window.__c0=__mock.calls;onPick(window.__F);startRun()})();1`);
+await sleep(2500);
+const r2=await ev(`JSON.stringify({done:Array.from(items.values()).filter(function(i){return i.status==='done'}).length,total:items.size,newCalls:__mock.calls-window.__c0,info:document.getElementById('pickInfo').textContent,dups:ctl.dups})`);
+await send('Page.navigate',{url:'http://localhost:8250/'});await sleep(3000);
+const r3=await ev(`JSON.stringify({itemsAfterReload:items.size,doneAfterReload:Array.from(items.values()).filter(function(i){return i.status==='done'}).length})`);
+console.log('run1',r1);console.log('run2',r2);console.log('reload',r3);
+console.log('ERR',JSON.stringify(b.logs.filter(function(l){return /EXC|Refused|Uncaught/.test(l)}).slice(0,3)));
+b.close();process.exit(0)})().catch(e=>{console.error('FAIL',e&&e.message);process.exit(1)});

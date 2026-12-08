@@ -1,0 +1,16 @@
+const C=require('../source/tests/cdp.js');const MOCK=require('./mock.js');const path=require('path');
+(async()=>{const html=process.argv[2],port=8400,dbg=9900;
+const b=await C.start(path.resolve(html),port,dbg,[430,940]);const {ev,sleep,send,waitFor,shot}=b;
+await send('Page.addScriptToEvaluateOnNewDocument',{source:MOCK});
+await send('Page.navigate',{url:'http://localhost:'+port+'/'});await sleep(1500);
+await ev(`keys.length=0;keys.push({key:'AIzaSyA1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q',status:'ok',exDay:'',until:0,used:0,usedDay:pacificDay(),fail:0});prefs.model='gemini-3.5-flash-lite';prefs.models=['gemini-3.5-flash-lite'];prefs.parallel=2;modelsOk=true;__mock.base=40;__mock.perImg=8;1`);
+await ev(`(async()=>{const f=await __mkFiles(6,'woman');onPick(f);startRun()})();1`);
+await waitFor(`ctl.reason==='finished'`,60000);
+await ev(`$("nResults").click();sel.clear();filtered().forEach(function(it){sel.add(it.hash)});renderList();window.scrollTo(0,0);1`);
+await sleep(600);await ev('window.scrollTo(0,180);1');await sleep(200);await shot('/downloads/rename-1-toolbar.png');
+await ev(`renameDialog();1`);await sleep(400);await shot('/downloads/rename-2-dialog.png');
+await ev(`closeModal();$("bDelSel").click();1`);await sleep(400);await shot('/downloads/rename-3-delete.png');
+await ev(`(function(){var bs=Array.prototype.filter.call($("sheet").querySelectorAll("button"),function(x){return /سلة|trash/i.test(x.textContent)});bs[0].click();return 1})()`);
+await sleep(800);await ev(`$("bTrash").click();1`);await sleep(500);await shot('/downloads/rename-4-trash.png');
+console.log('shots ok', JSON.stringify(b.logs.filter(l=>/EXC|CSP/.test(l))));
+b.close();process.exit(0)})().catch(e=>{console.error('FAIL',e&&e.message);process.exit(1)});

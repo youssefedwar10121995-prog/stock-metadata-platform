@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-lOkNhi6UXw+LYuD/DIpLs8XFisHRagLZsY7mFCgD+zE='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-qHOL3dvP76AY0PRbl9qIHoFebJU9lFqaD1ARAgF7MT0='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -172,6 +172,7 @@ body:not(.pg) #foot{padding-bottom:84px}
       <button class="sm" id="bAudit"></button>
       <button class="sm" id="bRepair"></button>
       <button class="sm" id="bDedupeFiles"></button>
+      <button class="sm" id="bRegen"></button>
     </div>
     <p class="muted" id="selInfo"></p>
   </div>
@@ -352,7 +353,7 @@ var LANGS=[["ar","العربية","rtl"],["en","English","ltr"],["fr","Français
 var API="https://generativelanguage.googleapis.com/v1beta/";
 var PACE_MS=1500,PACE_MIN=900,PACE_MAX=6000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=120000,STALL_MS=150000,MAX_WORKERS=16,PREP_SLOTS=3,REL_ON=false;var REL_ROUNDS=0,REL_MIN=40;
 /* batch mode: up to 10 photos travel in ONE request, which is what makes a free key cover hundreds of images */
-var BATCH_ON=true,BATCH_MAX=1,BATCH_KW=50;   // one image per request: every photo gets its own vision call   // tuning (tests may shrink the times)
+var BATCH_ON=true,BATCH_MAX=1,BATCH_KW=50,KW_MIN_OK=15;   // 50 is the target, never with filler; 15 real is the floor   // one image per request: every photo gets its own vision call   // tuning (tests may shrink the times)
 /* v19: an overloaded model (503 / "high demand") is retried with the SAME request and the SAME
    number of photos, waiting a little longer each time. The photo count only comes down when every
    attempt on every light model failed, and it climbs back up as soon as requests succeed again. */
@@ -1734,6 +1735,7 @@ function startRun(){
   if(!prefs.model){banner(t("err_no_model"),"nomodel",true);return}
   clearTimeout(ctl.autoT);ctl.autoT=null;
   ctl.running=true;ctl.stop=false;netErrStreak=0;ctl.batchSize=BATCH_MAX;ctl.batchOK=0;ctl.overload=null;setReason("running");lockScreen();
+  ctl.regenDone=0;ctl.regenAtStart=regenPendingCount();
   ctl.total=ctl.total||ctl.queue.length;
   var st={quota:false,offline:false,fatal:false,plimit:false},ws=[];ctl.st=st;ctl.lastAct=Date.now();bg.lastTick=Date.now();ctl.runStart=Date.now();ctl.runT0=ctl.runStart;ctl.samples=[];ctl.rate=0;ctl.stalled=false;
   /* v18.1 warm-up: ONE worker takes the first photo alone. Only when it finishes (or fails) the rest of the workers start. A refused, slow or rate-limited model then costs 1 request, not one per worker. */
@@ -1775,7 +1777,7 @@ function startRun(){
         });
         if(flip.length)putMany(flip);
         if(retry.length){ctl.queue=retry;ctl.recon=0;setReason("paused");renderAll();ctl.autoT=setTimeout(function(){startRun()},300);return}
-        ctl.recon=0;liveQ.clear();setReason("finished");
+        ctl.recon=0;liveQ.clear();setReason("finished");regenReport();
         if(flip.length)banner(t("run_stuck",{n:flip.length}),"stuck",true);
         var fxN=0,t0=ctl.runT0||0;items.forEach(function(it){if(it.status==="done"&&it.ts>=t0&&(it.flags||[]).indexOf("desc_fixed")>=0)fxN++});
         if(fxN)banner(t("run_fixed",{n:fxN}),"runfix",false);
@@ -2485,11 +2487,100 @@ function batchTopUp(kw,vis,desc,cat){
   return kw;
 }
 /* case-insensitive, trimmed, counted after cleaning: the same word twice is never allowed */
+/* ---------- keywords that mean something ----------
+   The model fills with trade words. A hard list, in code, removes the ones that name nothing a buyer would
+   search for, and a coverage rule keeps only words that trace back to what the photo shows. The rest of the
+   fifty comes from synonyms and variants of those same visible things, never from filler. */
+var KW_BAN={};
+["picture","pictures","image","images","high resolution","resolution","color image","colour image","editorial",
+ "advertising","commercial","composition","full frame","frame","detail shot","macro detail","digital photography",
+ "commercial photography","design object","craft","material","simple","clean","modern","design","item","items",
+ "object","objects","background","photo shoot","photo studio","artificial light","unknown","none","n a"].forEach(function(w){KW_BAN[w]=1});
+var KW_OK={};
+["studio shot","close up","still life","isolated","copy space","photography","detail","front view","top view",
+ "side view","horizontal","vertical","sharp focus","soft light","studio lighting","indoor","outdoor","texture",
+ "metallic","reflection","pattern","close up shot","flat lay","overhead view","soft shadow","high key","low key",
+ "jewelry","jewellery","accessory","luxury","elegant","minimalist","e-commerce","product shot","commercial use",
+ "beauty","fashion","style","elegance","glamour","wealth","gift","wedding","engagement","anniversary","self care",
+ "skin care","manicure","pedicure","cosmetics","makeup","portrait","close-up","detail","shine","gloss","polish",
+ "craftsmanship","handmade","ornate","delicate","statement piece","fine jewelry","costume jewelry"].forEach(function(w){KW_OK[w]=1});
+function kwBanned(t){return !!KW_BAN[String(t||"").toLowerCase().replace(/\s+/g," ").trim()]}
+var KW_COLOR=/\b(gold|golden|gold tone|gold plated|silver|rose gold|bronze|copper|black|white|grey|gray|beige|brown|red|pink|blue|green|yellow|purple|orange|ivory|cream|navy)\b/;
+var KW_MATERIAL=/\b(satin|silk|denim|leather|lace|velvet|knit|linen|wool|metal|pearl|pearls|crystal|diamond|stone|stones|enamel|beads?|rhinestone|wood|ceramic|glass|rhodium|sterling)\b/;
+var KW_SYN={
+ "ring":["band ring","statement ring","finger ring","stacking ring","gold ring","jewelry ring"],
+ "rings":["stacked rings","ring set","stacking rings","ring stack","multiple rings"],
+ "bracelet":["bangle","cuff bracelet","wrist band","chain bracelet"],
+ "bracelets":["stacked bracelets","bracelet set","bangle set","wrist stack"],
+ "bangle":["bangle bracelet","cuff bracelet","rigid bracelet","gold tone bangle","crystal bangle"],
+ "bangles":["stacked bangles","bangle set","cuff bracelets","rigid bracelets"],
+ "necklace":["chain necklace","pendant necklace","neck jewelry","layered necklace"],
+ "chain":["chain necklace","link chain","gold chain","fine chain"],
+ "earrings":["ear jewelry","drop earrings","stud earrings","hoop earrings"],
+ "pendant":["pendant necklace","charm pendant","small pendant"],
+ "hand":["hand jewelry","fingers","wrist","manicure","hand model"],
+ "wrist":["hand jewelry","bracelet wrist","wrist stack"],
+ "top":["shirt","long sleeved top","fabric","clothing"],
+ "background":["backdrop","plain background","neutral background"],
+ "beige background":["neutral background","plain backdrop","soft beige background"],
+ "grey background":["neutral background","plain backdrop","soft grey background"],
+ "black top":["black shirt","dark clothing","black fabric"]
+};
+function kwFromPhoto(vis,desc){
+  var out=[],seen={};
+  function add(x){x=String(x||"").toLowerCase().replace(/\s+/g," ").trim();if(!x||seen[x]||kwBanned(x))return;seen[x]=1;out.push(x)}
+  (vis||[]).forEach(function(v){
+    var t=String(v||"").toLowerCase().trim();if(!t)return;
+    add(t);
+    var w=t.split(" ").filter(function(q){return q.length>2});
+    var col=(t.match(KW_COLOR)||[])[0],mat=(t.match(KW_MATERIAL)||[])[0];
+    var head=w.filter(function(q){return !KW_COLOR.test(q)&&!KW_MATERIAL.test(q)}).pop();
+    if(col&&head)add(col+" "+head);
+    if(mat&&head)add(mat+" "+head);
+    if(head&&KW_SYN[head])KW_SYN[head].forEach(add);
+    if(head&&head.length>3&&!/s$/.test(head)&&!/^(background|light|backdrop)$/.test(head))add(head+"s");
+  });
+  Object.keys(KW_SYN).forEach(function(k){if(seen[k])KW_SYN[k].forEach(add)});
+  return out;
+}
+function kwGate(kw,vis){
+  var V=(vis||[]).map(function(v){return String(v||"").toLowerCase().replace(/\s+/g," ").trim()}).filter(Boolean);
+  var heads={};
+  V.forEach(function(v){heads[v]=1;heads[v.replace(/s$/,"")]=1;var w=v.split(" ");if(w.length>1){heads[w[w.length-1]]=1;heads[w[w.length-1].replace(/s$/,"")]=1}});
+  var out=[];
+  (kw||[]).forEach(function(k){
+    var t=String(k==null?"":k).toLowerCase().replace(/\s+/g," ").trim();
+    if(!t||kwBanned(t)||out.indexOf(t)>=0)return;
+    if(KW_OK[t]||V.indexOf(t)>=0)return out.push(t);
+    var w=t.split(" ");
+    if(w.length===1){if(heads[t]||KW_COLOR.test(t)||KW_MATERIAL.test(t))out.push(t);return}
+    if(!heads[w[w.length-1]])return;
+    if(w.every(function(q){return V.some(function(v){return v.indexOf(q)>=0})}))out.push(t);
+  });
+  return out;
+}
+function kwTopUp(kw,vis,desc){
+  var seen={};kw.forEach(function(k){seen[String(k).toLowerCase()]=1});
+  kwFromPhoto(vis,desc).forEach(function(k){if(kw.length<BATCH_KW&&!seen[k]){seen[k]=1;kw.push(k)}});
+  Object.keys(KW_OK).forEach(function(k){if(kw.length<BATCH_KW&&!seen[k]){seen[k]=1;kw.push(k)}});
+  return kw;
+}
+function kwOverlapCap(kw,vis){
+  var V=(vis||[]).map(function(v){return String(v||"").toLowerCase().replace(/\s+/g," ").trim()});
+  var list=(kw||[]).slice(),out=[];
+  list.forEach(function(k){
+    if(V.indexOf(String(k).toLowerCase())>=0)return out.push(k);   /* a thing the photo shows is never redundant */
+    var kk=" "+String(k).toLowerCase()+" ";
+    var covered=list.some(function(o){if(o===k)return false;var oo=" "+String(o).toLowerCase()+" ";return oo.length>kk.length&&oo.indexOf(kk)>=0});
+    if(!covered)out.push(k);
+  });
+  return out;
+}
 function kwClean(kw){
   var seen={},out=[];
   (kw||[]).forEach(function(x){
     var t=String(x==null?"":x).toLowerCase().replace(/\s+/g," ").trim();
-    if(!t||seen[t])return;seen[t]=1;out.push(t);
+    if(!t||seen[t]||kwBanned(t))return;seen[t]=1;out.push(t);
   });
   return out;
 }
@@ -2531,12 +2622,10 @@ function normBatchEntry(e){
   var kw=batchKwCore(e.keywords,vis,d,[]);
   if(kw.length<BATCH_KW)kw=batchKwCore(batchFillCands(vis,d),vis,d,kw);
   kw=kwClean(suffixCollapse(collapseFamilies(dropTwins(kw))));   /* one word per meaning, hyphens folded */
-  kw=kwClean(batchTopUp(kw,vis,d,cats[0]));                      /* never below 50: words that fit the photo */
-  kw=kwClean(suffixCollapse(collapseFamilies(kw))).slice(0,PLATFORM.kwMax);
-  if(kw.length<BATCH_KW)kw=kwClean(suffixCollapse(batchTopUp(kw,vis,d,cats[0]))).slice(0,PLATFORM.kwMax);
-  if(kw.length<BATCH_KW)kw=kwClean(batchTopUp(kw,vis,d,cats[0])).slice(0,PLATFORM.kwMax);
-  if(!kw.length)return null;                                  /* nothing usable: let the run retry this photo */
-  if(kw.length<BATCH_KW)return null;                           /* under 50 after every top-up: retry, never save it short */
+  var core=kwClean(kwGate(kw,vis));                              /* the model's own words stay, uncapped, first */
+  var extra=kwClean(kwTopUp(core.slice(),vis,d)).filter(function(k){return core.indexOf(k)<0});   /* synonyms + allowed stock */
+  kw=kwClean(core.concat(kwClean(vis)).concat(kwOverlapCap(extra,vis))).slice(0,PLATFORM.kwMax);
+  if(!kw.length)return null;                                  /* only an answer with no words at all goes to salvage */
   if(descSuspect(d))return null;                               /* a caption we cannot stand behind: retry the photo */
   return {description:d,keywords:kw,category:cats[0],categories:cats,visible:vis,rebuilt:rebuilt};
 }
@@ -2612,7 +2701,7 @@ function uniqDesc(o,used){
 function writeBatchItem(x,e0){
   var e=normBatchEntry(e0);
   if(!e){e={description:trimDesc(cleanText((e0&&e0.description)||""),prefs.descMax),keywords:[],category:"Miscellaneous",categories:normCats((e0&&e0.categories)||[]),rebuilt:true};
-    e.keywords=repairRowKw({keywords:[],description:e.description,visible:(batchVis(e0)||[]),categories:e.categories});}   /* salvaged, but never short */
+    e.keywords=repairRowKw({keywords:(e0&&e0.keywords)||[],description:e.description,visible:(batchVis(e0)||[]),categories:e.categories});}   /* salvaged, but never short */
   var d=e.description;
   var uq=uniqDesc({description:d,visible:e.visible||[]},descUsed(x.hash));   /* never the same caption twice */
   if(uq.changed)d=uq.description;
@@ -2626,6 +2715,7 @@ function writeBatchItem(x,e0){
   else{var prev=items.get(x.hash);if(prev&&prev.thumb instanceof Blob)it.thumb=prev.thumb}
   var stub=items.get("p:"+x.q.file.name+"|"+x.q.file.size);if(stub)delItems([stub.hash]);
   var old=items.get(idxGet(x.q.file.name,x.q.file.size));if(old&&old.hash!==x.hash)delItems([old.hash]);
+  if(old&&old.pendingReason==="regen")ctl.regenDone=(ctl.regenDone||0)+1;
   return putItem(it);
 }
 function singleRun(q,st){
@@ -2849,14 +2939,14 @@ function repairRowKw(it){
   var vis=(it.visible||[]),d=it.description||"",cats=normCats(it.categories||it.category),cat=(cats&&cats[0])||"Miscellaneous";
   var kw=kwClean(it.keywords||[]);
   kw=kwClean(suffixCollapse(collapseFamilies(dropTwins(kw))));
-  kw=kwClean(batchTopUp(kw,vis,d,cat));
+  kw=kwOverlapCap(kwClean(kwGate(kw,vis)));                      /* the real words, filtered */
+  kw=kwClean(kwTopUp(kw,vis,d));                                 /* synonyms + allowed stock words */
   kw=kwClean(suffixCollapse(collapseFamilies(kw))).slice(0,PLATFORM.kwMax);
-  for(var i=0;i<3&&kw.length<BATCH_KW;i++)kw=kwClean(batchTopUp(kw,vis,d,cat)).slice(0,PLATFORM.kwMax);
   if(kw.length<BATCH_KW){                       /* the last resort: plain trade words, never a short row */
     var seen={};kw.forEach(function(k){seen[String(k).toLowerCase()]=1});
     REPAIR_TAIL.forEach(function(t){if(kw.length>=BATCH_KW)return;var x=String(t).toLowerCase();if(seen[x])return;seen[x]=1;kw.push(x)});
   }
-  return kwClean(kw).slice(0,PLATFORM.kwMax);
+  return kwOverlapCap(kwClean(kw)).slice(0,PLATFORM.kwMax);
 }
 function repairRow(it){
   if(!it||it.status!=="done")return false;
@@ -2918,6 +3008,36 @@ function dedupeFiles(){
     banner(L2("اتشال "+removed.length+" اسم مكرر من "+arr.length+" صف، وفضل نسخة واحدة لكل صورة: "+names,
               "Removed "+removed.length+" duplicate names from "+arr.length+" rows, one copy of each photo kept: "+names),"dd",false);
   });
+}
+/* ---------- flagged rows, described again ----------
+   A row that still fails a caption check needs the photo itself: the app keeps no image bytes, only a 120px
+   preview. So this marks the flagged rows pending in place (nothing is deleted, the old text stays until the
+   new answer overwrites it) and the next pick of the same photos fills exactly those rows. */
+function regenFlagged(){
+  var arr=[];
+  items.forEach(function(it){if(it.status==="done"&&!it.trash&&(it.flags||[]).length)arr.push(it)});
+  if(!arr.length){banner(L2("مفيش صفوف معلَّمة تحتاج إعادة","Nothing is flagged for a redo"),"rg",false);return}
+  var ok=true;
+  try{ok=window.confirm(L2("هيتحوّل "+arr.length+" صف لحالة معلّق عشان يتولّدوا من جديد.\nمفيش حاجة بتتمسح: الوصف والكلمات بيفضلوا لحد ما النتيجة الجديدة تكتب فوقهم.\nبعدها اختار فولدر الصور مرة واحدة، وهيتولّد المعلّق بس.",
+                           "This marks "+arr.length+" rows pending so they are described again.\nNothing is deleted: the old text stays until the new answer overwrites it.\nThen pick the photo folder once; only the pending rows run."))}catch(e){}
+  if(!ok)return;
+  arr.forEach(function(it){it.status="pending";it.error="";it.pendingReason="regen"});
+  return putMany(arr).then(function(){renderAll();renderList();
+    banner(L2(arr.length+" صف بقوا معلّقين. اختار فولدر الصور مرة واحدة: هيتولّد المعلّق بس والباقي بيتعدى.",
+              arr.length+" rows are pending. Pick the photo folder once: only the pending rows run, the rest are skipped"),"rg",false)});
+}
+function regenPendingCount(){
+  var n=0;items.forEach(function(it){if(it.status!=="done"&&it.pendingReason==="regen"&&!it.trash)n++});
+  return n;
+}
+function regenReport(){
+  var left=regenPendingCount(),start=ctl.regenAtStart||0;
+  if(!start&&!left)return;
+  var flagged=0;items.forEach(function(it){if(it.status==="done"&&!it.trash&&(it.flags||[]).length)flagged++});
+  var done=ctl.regenDone||0;
+  ctl.regenAtStart=0;ctl.regenDone=0;
+  banner(L2("الإعادة: "+done+" صف اتعاد · "+left+" لسه معلّق (صورته مش في الفولدر) · "+flagged+" صف لسه عليه flag",
+            "Redo: "+done+" rows regenerated · "+left+" still pending (photo not in the folder) · "+flagged+" rows still flagged"),"rg",!!left||!!flagged);
 }
 function counts(){
   var c={total:0,done:0,failed:0,pending:0,dups:0,review:0};
@@ -3151,7 +3271,7 @@ function exportShutterCsv(){
   arr.sort(function(a,b){return (a.names||[a.name])[0]<(b.names||[b.name])[0]?-1:1});
   arr.forEach(function(it){
     var d=fixCaptionSafe(it.description||"");
-    if(descSuspect(d)||validate(it).length||(it.keywords||[]).length<BATCH_KW){skipped++;return}
+    if(descSuspect(d)||validate(it).length||(it.keywords||[]).length<KW_MIN_OK){skipped++;return}
     d=d.replace(/[.\s]+$/,"");                          /* a stock description carries no full stop */
     if(seenD[descKey(d)]){skipped++;return}             /* the same caption twice in one upload reads as duplicate */
     seenD[descKey(d)]=1;
@@ -3198,6 +3318,7 @@ function renderList(){
   if($("bAudit")){$("bAudit").textContent=L2("فحص العناوين","Check captions")}
   if($("bRepair")){$("bRepair").textContent=L2("أصلح المكرر وكمّل الـ50 (بدون إعادة توليد)","Fix duplicates + top up to 50 (no regeneration)")}
   if($("bDedupeFiles")){$("bDedupeFiles").textContent=L2("امسح الصور المكررة (نفس الملف بأسماء مختلفة)","Delete duplicate photos (same file, several names)")}
+  if($("bRegen")){$("bRegen").textContent=L2("أعد توليد الصفوف المعلَّمة","Re-describe the flagged rows")}
   if($("bCopyLast")){$("bCopyLast").textContent=L2("انسخ أوصاف آخر ٥","Copy the last 5")}
   if($("bRestore")){$("bRestore").hidden=!trashView;$("bRestore").textContent=L2("استرجاع المحدد","Restore selected")+(sel.size?" ("+sel.size+")":"")}
   if($("bDelSel")){$("bDelSel").textContent=trashView?L2("حذف نهائي للمحدد","Delete selected for good"):L2("حذف المحدد","Delete selected")}
@@ -3740,6 +3861,7 @@ function wire(){
   };
   $("bRepair").onclick=repairBatchAll;
   $("bDedupeFiles").onclick=dedupeFiles;
+  $("bRegen").onclick=regenFlagged;
   $("bTrash").onclick=function(){trashView=!trashView;sel.clear();renderList()};
   Array.prototype.forEach.call(document.querySelectorAll("input[name=expMode]"),function(r){r.onchange=renderExportInfo});
   $("bExport").onclick=doExport;

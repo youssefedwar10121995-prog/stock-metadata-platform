@@ -1,0 +1,1 @@
+{"label":"A9x6","keys":9,"batch":6,"n":54,"wall_s":47,"finished":true,"first_s":44,"per_min":69.4,"done":54,"failed":0,"queued":0,"calls":9,"n429":0,"nbusy":0,"n5xx":0,"batchSize":6,"imgs":54,"reqs":9,"perReq":6,"workers":0,"q":"Google requests: 9 (about 0.2 per photo) · rate-limit hits: 0 · gap per key: 1.5 s"}

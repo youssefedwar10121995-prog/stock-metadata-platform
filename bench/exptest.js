@@ -1,0 +1,22 @@
+const C=require('../source/tests/cdp.js');const MOCK=require('./mock.js');const path=require('path');
+(async()=>{const html=process.argv[2],port=parseInt(process.argv[3]||'8420'),dbg=parseInt(process.argv[4]||'9920');
+const b=await C.start(path.resolve(html),port,dbg,[430,940]);const {ev,sleep,send,waitFor}=b;
+await send('Page.addScriptToEvaluateOnNewDocument',{source:MOCK});
+await send('Page.navigate',{url:'http://localhost:'+port+'/'});await sleep(1500);
+await ev(`keys.length=0;keys.push({key:'AIzaSyA1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q',status:'ok',exDay:'',until:0,used:0,usedDay:pacificDay(),fail:0});prefs.model='gemini-3.5-flash-lite';prefs.models=['gemini-3.5-flash-lite'];prefs.parallel=2;modelsOk=true;__mock.base=40;__mock.perImg=8;1`);
+await ev(`(async()=>{const f=await __mkFiles(6,'ex');onPick(f);startRun()})();1`);
+await waitFor(`ctl.reason==='finished'`,60000);
+// poison two rows with the pattern he caught, then audit + export
+await ev(`(function(){var a=Array.from(items.values()).filter(function(i){return i.status==='done'});
+ a[0].description="Close-up of a sun charm wearing a white long-sleeved top with sun charm and gold metal against a grey background";
+ a[1].description="Close-up of a woman in a blue shirt against a white background with blue shirt";
+ putMany([a[0],a[1]]);return 1})()`);
+await sleep(400);
+const before=await ev(`JSON.stringify({a:Array.from(items.values()).filter(function(i){return i.status==='done'})[0].description})`);
+await ev(`$("bAudit").click();1`);await sleep(900);
+const r=await ev(`JSON.stringify((function(){var x=exportAllRows();return {n:x.n,rev:x.rev,minkw:x.minkw,head:x.rows[0],rows:x.rows.slice(1,4)}})())`);
+await ev(`$("bExportAll").click();1`);await sleep(700);
+console.log('BEFORE',before);
+console.log('EXPORT',r);
+console.log('ERRORS:',JSON.stringify(b.logs.filter(l=>/EXC|CSP|Refused|Uncaught|SyntaxError/.test(l)).slice(0,4)));
+b.close();process.exit(0)})().catch(e=>{console.error('FAIL',e&&e.message);process.exit(1)});

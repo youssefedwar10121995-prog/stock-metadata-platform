@@ -1,0 +1,16 @@
+const C=require('../source/tests/cdp.js');const MOCK=require('./mock.js');const path=require('path');
+(async()=>{const port=8440,dbg=9940;
+const b=await C.start(path.resolve(process.argv[2]),port,dbg,[430,940]);const {ev,sleep,send,waitFor,shot}=b;
+await send('Page.addScriptToEvaluateOnNewDocument',{source:MOCK});
+await send('Page.navigate',{url:'http://localhost:'+port+'/'});await sleep(1500);
+await ev(`keys.length=0;keys.push({key:'AIzaSyA1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q',status:'ok',exDay:'',until:0,used:0,usedDay:pacificDay(),fail:0});prefs.model='gemini-3.5-flash-lite';prefs.models=['gemini-3.5-flash-lite'];prefs.parallel=2;modelsOk=true;__mock.base=40;__mock.perImg=8;1`);
+await ev(`(async()=>{const f=await __mkFiles(4,'cp');onPick(f);startRun()})();1`);
+await waitFor(`ctl.reason==='finished'`,60000);
+await ev(`$("nResults").click();1`);await sleep(500);
+const r=await ev(`JSON.stringify((function(){var it=Array.from(items.values()).filter(function(i){return i.status==='done'})[0];
+ var btns=Array.prototype.map.call($("list").querySelectorAll("button"),function(x){return x.textContent+" ["+Math.round(x.getBoundingClientRect().height)+"px]"});
+ return {block:copyBlockOf(it),kw:copyKeywordsOf(it),btns:btns.slice(0,6)}})())`);
+console.log(r.slice(0,1200));
+await ev(`window.scrollTo(0,900);1`);await sleep(300);await shot('/downloads/copy-1-row.png');
+console.log('ERRORS:',JSON.stringify(b.logs.filter(l=>/EXC|CSP/.test(l)).slice(0,3)));
+b.close();process.exit(0)})().catch(e=>{console.error('FAIL',e&&e.message);process.exit(1)});
