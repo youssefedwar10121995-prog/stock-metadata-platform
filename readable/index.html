@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-n9TpCyTGQ+LpLqraIXLQ/lrL7djNk/sVZAKuEtEykS8='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-O3y3rvAJdgVXFij3eHyZIOaPj+GuRLqBonwk1faArcI='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -2995,6 +2995,19 @@ function renderSettings(){
   });
 }
 function renderExportInfo(){
+  /* the three numbers he asks for, on screen without opening anything: rows, rows that still need a look,
+     and the fewest keywords any single photo got */
+  if($("expAllInfo")){
+    var an=0,ar=0,amk=999;
+    items.forEach(function(it){
+      if(it.status!=="done"||it.trash)return;
+      an++;
+      if(descSuspect(fixCaptionSafe(it.description||""))||validate(it).length)ar++;
+      amk=Math.min(amk,(it.keywords||[]).length);
+    });
+    $("expAllInfo").textContent=an?(L2("كل الصور: "+an+" صف · محتاجة مراجعة: "+ar+" · أقل عدد كلمات: "+(amk===999?0:amk),
+      "All photos: "+an+" rows · needs review: "+ar+" · fewest keywords: "+(amk===999?0:amk))):"";
+  }
   var mode=document.querySelector("input[name=expMode]:checked").value,rows=exportRows(mode);
   $("expInfo").textContent=t("export_info",{n:rows.ok.length,skip:rows.skip});
   var bx=$("bExport");bx.disabled=!rows.ok.length;
