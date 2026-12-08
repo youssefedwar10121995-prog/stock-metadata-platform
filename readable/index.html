@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-iZshwnWBzoHBbfEFoYAeuRk9TSU5hNXDHwHm8KHsinU='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-lOkNhi6UXw+LYuD/DIpLs8XFisHRagLZsY7mFCgD+zE='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -171,6 +171,7 @@ body:not(.pg) #foot{padding-bottom:84px}
       <button class="sm" id="bRestore" hidden></button>
       <button class="sm" id="bAudit"></button>
       <button class="sm" id="bRepair"></button>
+      <button class="sm" id="bDedupeFiles"></button>
     </div>
     <p class="muted" id="selInfo"></p>
   </div>
@@ -2889,6 +2890,35 @@ function repairBatchAll(){
     banner(L2("اتصلحوا: "+arr.length+" صف · عناوين اتعادت: "+rephrased+" · كلمات مكررة: "+kwdup+" · صفوف أقل من 50: "+short+" · نفس الملف متكرر في: "+multi+(multiNames.length?" ("+multiNames.join(", ")+")":"")+" · محتاج مراجعة: "+rev,
               "Fixed: "+arr.length+" rows · captions rephrased: "+rephrased+" · duplicate keywords: "+kwdup+" · rows under 50: "+short+" · same file twice in: "+multi+(multiNames.length?" ("+multiNames.join(", ")+")":"")+" · need a look: "+rev),"repair",!!rev)});
 }
+/* ---------- one photo, one row ----------
+   Picking the same image twice under two names leaves one row carrying two names: the photo then shows up
+   twice in the batch and the counters call it a duplicate. This keeps the first name and drops the rest.
+   It never runs on its own: deleting a name cannot be undone, so he presses it. */
+function dedupeFiles(){
+  var arr=[],removed=[];
+  items.forEach(function(it){if(it.status==="done"&&!it.trash&&(it.names||[it.name]).length>1)arr.push(it)});
+  if(!arr.length){banner(L2("مفيش صور مكررة: كل صورة باسم واحد","No duplicate photos: every photo has one name"),"dd",false);return}
+  var list=[];arr.forEach(function(it){(it.names||[]).slice(1).forEach(function(nm){list.push(nm)})});
+  var ok=true;
+  try{ok=window.confirm(L2("هيتشال "+list.length+" اسم مكرر ويفضل نسخة واحدة لكل صورة:\n"+list.slice(0,8).join("\n")+(list.length>8?"\n…":""),
+                           "This removes "+list.length+" duplicate names and keeps one copy of each photo:\n"+list.slice(0,8).join("\n")+(list.length>8?"\n…":"")))}catch(e){}
+  if(!ok)return;
+  arr.forEach(function(it){
+    var keep=(it.names||[it.name])[0],drop=(it.names||[]).slice(1);
+    drop.forEach(function(nm){
+      removed.push(nm);
+      var stub=items.get("p:"+nm+"|"+it.size);
+      if(stub){items.delete(stub.hash);delItems([stub.hash])}
+    });
+    it.names=[keep];it.name=keep;
+  });
+  return putMany(arr).then(function(){
+    reindexAll();renderAll();renderList();
+    var names=removed.slice(0,6).join(", ")+(removed.length>6?" …":"");
+    banner(L2("اتشال "+removed.length+" اسم مكرر من "+arr.length+" صف، وفضل نسخة واحدة لكل صورة: "+names,
+              "Removed "+removed.length+" duplicate names from "+arr.length+" rows, one copy of each photo kept: "+names),"dd",false);
+  });
+}
 function counts(){
   var c={total:0,done:0,failed:0,pending:0,dups:0,review:0};
   items.forEach(function(it){
@@ -3167,6 +3197,7 @@ function renderList(){
   if($("bRename")){$("bRename").textContent=L2("إعادة تسمية المحدد","Rename selected")+(sel.size?" ("+sel.size+")":"");$("bRename").disabled=!sel.size||trashView}
   if($("bAudit")){$("bAudit").textContent=L2("فحص العناوين","Check captions")}
   if($("bRepair")){$("bRepair").textContent=L2("أصلح المكرر وكمّل الـ50 (بدون إعادة توليد)","Fix duplicates + top up to 50 (no regeneration)")}
+  if($("bDedupeFiles")){$("bDedupeFiles").textContent=L2("امسح الصور المكررة (نفس الملف بأسماء مختلفة)","Delete duplicate photos (same file, several names)")}
   if($("bCopyLast")){$("bCopyLast").textContent=L2("انسخ أوصاف آخر ٥","Copy the last 5")}
   if($("bRestore")){$("bRestore").hidden=!trashView;$("bRestore").textContent=L2("استرجاع المحدد","Restore selected")+(sel.size?" ("+sel.size+")":"")}
   if($("bDelSel")){$("bDelSel").textContent=trashView?L2("حذف نهائي للمحدد","Delete selected for good"):L2("حذف المحدد","Delete selected")}
@@ -3708,6 +3739,7 @@ function wire(){
       banner(msg,"audit",!!n)});
   };
   $("bRepair").onclick=repairBatchAll;
+  $("bDedupeFiles").onclick=dedupeFiles;
   $("bTrash").onclick=function(){trashView=!trashView;sel.clear();renderList()};
   Array.prototype.forEach.call(document.querySelectorAll("input[name=expMode]"),function(r){r.onchange=renderExportInfo});
   $("bExport").onclick=doExport;
