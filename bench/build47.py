@@ -291,6 +291,12 @@ _old2 = '  return kwDerive(it.description||"",it.visible||[]);           /* neve
 _new2 = '''  var kw=kwValidate(it.description||"",it.keywords||[]);      /* the stored words must still trace to the caption */
   return kw.length?kw:kwDerive(it.description||"",it.visible||[]);'''
 app = app.replace(_old2, _new2, 1)
+
+# ---- 12) the model proposes 25 to 35 real phrases, the validator keeps the ones the caption backs
+_i2 = app.index('"keywords: "+(BATCH_KW+10)')
+_j2 = app.index('\n  "', _i2)
+_new_kw = '"keywords: 25 to 35 short, real search phrases, two or three words each, most important first. Every phrase must name something your own description of that image also says: the visible part, the clothing, the metal or material, the colour together with its thing, the background, the light, the composition, the details of the piece. No single generic word, no colour on its own, no finish or quality nobody can see, no phrase that would fit any other photo."'
+app = app[:_i2] + _new_kw + app[_j2:]
 # ---- 6) CSP hashes after the last edit
 SCRIPT_RE = re.compile(r'<script\b([^>]*)>([\s\S]*?)</script>')
 _scripts = [m.group(2) for m in SCRIPT_RE.finditer(app)]
