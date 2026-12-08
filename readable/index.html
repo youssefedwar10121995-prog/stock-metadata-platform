@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-ugOUGdmxWeCzRjw1oztC6SOOZqH7iKxgCdSyw86Vkwc='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-iZshwnWBzoHBbfEFoYAeuRk9TSU5hNXDHwHm8KHsinU='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -141,6 +141,7 @@ body:not(.pg) #foot{padding-bottom:84px}
     <div class="row">
       <button class="pri grow" id="bPick"></button>
       <button class="pri" id="bStart"></button>
+      <button class="sm" id="bCopyLast"></button>
       <button id="bPause"></button>
     </div>
     <div class="row">
@@ -350,7 +351,7 @@ var LANGS=[["ar","العربية","rtl"],["en","English","ltr"],["fr","Français
 var API="https://generativelanguage.googleapis.com/v1beta/";
 var PACE_MS=1500,PACE_MIN=900,PACE_MAX=6000,KEY_INFLIGHT=3,BACKOFF_MS=5000,REQ_TIMEOUT=120000,STALL_MS=150000,MAX_WORKERS=16,PREP_SLOTS=3,REL_ON=false;var REL_ROUNDS=0,REL_MIN=40;
 /* batch mode: up to 10 photos travel in ONE request, which is what makes a free key cover hundreds of images */
-var BATCH_ON=true,BATCH_MAX=10,BATCH_KW=50;   // tuning (tests may shrink the times)
+var BATCH_ON=true,BATCH_MAX=1,BATCH_KW=50;   // one image per request: every photo gets its own vision call   // tuning (tests may shrink the times)
 /* v19: an overloaded model (503 / "high demand") is retried with the SAME request and the SAME
    number of photos, waiting a little longer each time. The photo count only comes down when every
    attempt on every light model failed, and it climbs back up as soon as requests succeed again. */
@@ -1919,8 +1920,8 @@ function processOne(q){
 function batchPrompt(n){
   return "You are a senior stock-photo metadata editor for "+PLATFORM.name+". "+n+" images are attached, in the order given.\n"+
   "Return JSON only: an ARRAY of exactly "+n+" objects, in the same order as the images. Each object describes that ONE image and has four fields: description, keywords, visible, categories.\n"+
-  "visible: 18 to 25 short items (one to three words each) of what you can ACTUALLY SEE in that image: the subject, each garment and accessory with its colour, make-up, jewellery, every object, the background, the light and the camera view. This list is the evidence for everything else: every keyword you give below must trace back to one of these items. Never list something you cannot see.\n"+
-  "description: ONE stock caption of 100 to 200 characters, in the standard shape: start with the shot type (close-up portrait, half body shot, full body shot, medium shot, detail shot, wide shot), then \"of\" and the subject, then what the person wears or holds, then the setting. One sentence only, plain words, never a list of words. Never start with She, He, They, It, Her or His. No mood, emotion or personality words, no second sentence, no brand names, no file names.\n"+
+  "visible: 18 to 25 short items (one to three words each) of what you can ACTUALLY SEE in that image. Name the body part by its own name when the photo shows one: hand, wrist, fingers, neck, ear, leg, foot, arm, shoulder, chest. A wrist with a bracelet is \"wrist\", never \"person\". Then the jewellery or object by its exact name (ring, bracelet, necklace, chain, earrings, set), how many there are, their order when stacked, the metal (gold, silver, rose gold, bronze) and any stone (pearl, crystal, diamond) only when the photo shows it. Then the clothing as a garment worn on the body (\"black long-sleeved top\"): sleeve, cuff, hem and collar are parts of a garment and are never a thing anybody wears. Then the background colour and surface, the light, and the camera view. Every keyword below must trace back to one of these items. Never list something you cannot see.\n"+
+  "description: ONE stock caption of 100 to 200 characters in this exact shape: the framing, then \" of \", then the visible subject (the body part or the object), then \" with \" the jewellery or object, then \" on \" the clothing when the subject is a body part, then \" against a \" and the background. Example: \"Close-up of a hand with stacked gold rings on a black long-sleeved top against a grey background\". One sentence, no full stop at the end, plain words, never a list. Never write person, people or model when the photo shows a body part. Never put sleeve, cuff, hem or collar after wearing. Never start with She, He, They, It, Her or His. No mood words, no second sentence, no brand names, no file names, no words like professional, beauty model or professional makeup.\n"+
   "SAY ONLY WHAT IS IN THAT PHOTO. Never add a feature because it is usual for the subject: no teeth unless teeth are visible, no smile unless a smile is visible, no nostrils or cheeks on a lips photo, no clothing or jewellery that is not there. If something is not visible it does not exist for this caption.\n"+
   "keywords: "+(BATCH_KW+10)+" to "+(BATCH_KW+20)+" candidate search keywords for that image, most important first, one to three words each. Every keyword must be a complete, correctly spelled English word or phrase naming something in your visible list, or a colour, light or camera term that is truly in the photo. No cut or shortened words, no invented compounds, no made-up phrases, no singular next to its plural, no two keywords with the same meaning, no mood or marketing words (trend, trendy, lookbook, elegant), no body part unless it is the subject of the photo, no brand names, no placeholder words such as unknown or none. The app keeps the best "+BATCH_KW+", so give more than that, all different and all about that image.\n"+
   "categories: an ARRAY of exactly two categories for that image, chosen only from this list: "+SS_CATS.join(", ")+". The first is the main one. A photo with a person or people takes People first, then Beauty/Fashion. Any other subject takes the two categories that fit what the photo actually shows.\n"+
@@ -3166,6 +3167,7 @@ function renderList(){
   if($("bRename")){$("bRename").textContent=L2("إعادة تسمية المحدد","Rename selected")+(sel.size?" ("+sel.size+")":"");$("bRename").disabled=!sel.size||trashView}
   if($("bAudit")){$("bAudit").textContent=L2("فحص العناوين","Check captions")}
   if($("bRepair")){$("bRepair").textContent=L2("أصلح المكرر وكمّل الـ50 (بدون إعادة توليد)","Fix duplicates + top up to 50 (no regeneration)")}
+  if($("bCopyLast")){$("bCopyLast").textContent=L2("انسخ أوصاف آخر ٥","Copy the last 5")}
   if($("bRestore")){$("bRestore").hidden=!trashView;$("bRestore").textContent=L2("استرجاع المحدد","Restore selected")+(sel.size?" ("+sel.size+")":"")}
   if($("bDelSel")){$("bDelSel").textContent=trashView?L2("حذف نهائي للمحدد","Delete selected for good"):L2("حذف المحدد","Delete selected")}
   renderExportInfo();
@@ -3470,6 +3472,13 @@ function editDialog(it){
     }}),h("button",{class:"grow",text:t("btn_cancel"),onclick:closeModal}))]);
 }
 function parseKw(s){var seen={},out=[];String(s).split(/[,\n;]+/).forEach(function(x){var w=cleanText(x).toLowerCase();if(w&&w.length<=40&&!seen[w]){seen[w]=1;out.push(w)}});return out.slice(0,PLATFORM.kwMax)}
+function copyLast(){
+  var arr=[];items.forEach(function(it){if(it.status==="done"&&!it.trash)arr.push(it)});
+  if(!arr.length){banner(L2("مفيش صور خلصت لسه","Nothing has finished yet"),"cl",true);return}
+  var last=arr.slice(-5);
+  var txt=last.map(function(it){return (it.names||[it.name])[0]+" :: "+(it.description||"")}).join("\n");
+  copyText(txt,L2("اتنسخ "+last.length+" وصف: اسم الملف :: الوصف","Copied "+last.length+" descriptions: filename :: description"));
+}
 function copyText(text,okMsg){
   function fb(){var a=h("textarea",{});a.value=text;document.body.append(a);a.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();return ok}
   var p=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(text).then(function(){return true},fb):Promise.resolve(fb());
@@ -3645,7 +3654,7 @@ function wire(){
 
   $("bPick").onclick=function(){$("files").value="";$("files").click()};
   $("files").onchange=function(){onPick(this.files);this.value=""};
-  $("bStart").onclick=startRun;$("bPause").onclick=pause;
+  $("bStart").onclick=startRun;$("bCopyLast").onclick=copyLast;$("bPause").onclick=pause;
   $("bRetry").onclick=function(){
     var fails=[];items.forEach(function(it){if(it.status==="failed")fails.push(it)});
     var q=[],missing=0;
