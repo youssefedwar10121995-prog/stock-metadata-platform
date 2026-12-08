@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-O3y3rvAJdgVXFij3eHyZIOaPj+GuRLqBonwk1faArcI='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-zzdpOnZAw+Ii1EISsZqSY3KcABfYF8DLLhkWHHM9NGg='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -2025,12 +2025,70 @@ function capRepeat(d){
   return rep;
 }
 /* "repeat" = the same word twice in one caption, "subject" = something that cannot wear is said to wear */
+function capWords(d){return String(d||"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").split(/\s+/).filter(Boolean)}
+/* the same two-or-more words twice in one caption: "circular ring design with circular ring design" */
+function capPhraseRepeat(d){
+  var w=capWords(d);
+  for(var n=4;n>=2;n--){
+    for(var i=0;i+n<=w.length;i++){
+      var g=w.slice(i,i+n).join(" ");
+      for(var j=i+n;j+n<=w.length;j++)if(w.slice(j,j+n).join(" ")===g)return g;
+    }
+  }
+  return "";
+}
+function capDangle(d){
+  var w=capWords(d);
+  return !!(w.length&&CAP_DANGLE.test(w[w.length-1]));
+}
 function descSuspect(d){
   d=String(d||"");
+  if(capPhraseRepeat(d))return "repeat";
   if(capRepeat(d))return "repeat";
+  if(capDangle(d))return "dangle";
   var m=d.match(/^(.{0,60}?)\bwearing\b/i);
   if(m&&!WEARER.test(m[1]))return "subject";
   return "";
+}
+/* ---------- repairing a caption that is already saved ----------
+   Only repairs that cannot make a true caption false: cut a dangling last word, drop a phrase that repeats,
+   turn "a ring wearing a top" into "a ring with a top". Anything needing the photo is flagged, not guessed. */
+function dropPhraseRepeat(d){
+  var w=String(d||"").split(/\s+/).filter(Boolean);
+  for(var guard=0;guard<4;guard++){
+    var low=w.map(function(x){return x.toLowerCase().replace(/[^a-z0-9]/g,"")});
+    var hit=false;
+    for(var n=4;n>=2&&!hit;n--){
+      for(var i=0;i+n<=w.length&&!hit;i++){
+        for(var j=i+n;j+n<=w.length;j++){
+          if(low.slice(i,i+n).join(" ")===low.slice(j,j+n).join(" ")){
+            w=w.slice(0,j).concat(w.slice(j+n));
+            hit=true;break;
+          }
+        }
+      }
+    }
+    if(!hit)break;
+  }
+  return w.join(" ")
+    .replace(/\b(with|and|of|in|on|at)\s+(and|with)\b/gi,"$1")
+    .replace(/\b(with)\s+(on|in|at|against|near)\b/gi,"$2")
+    .replace(/\s*,\s*,+/g,",").replace(/\s+([,.;])/g,"$1").replace(/\s+/g," ").trim();
+}
+function fixCaptionSafe(d){
+  d=dropPhraseRepeat(d);
+  var m=d.match(/^(.{0,60}?)\bwearing\b/i);
+  if(m&&!WEARER.test(m[1]))d=d.replace(/\bwearing\b/i,"with");
+  var out=String(d||"").replace(/\s+/g," ").replace(/,\s*,+/g,",").replace(/\s+([,.;])/g,"$1");
+  var words=out.split(" "),keep=[];
+  words.forEach(function(w){
+    var k=w.toLowerCase().replace(/[^a-z0-9]/g,"");
+    var pk=(keep.length?keep[keep.length-1].toLowerCase().replace(/[^a-z0-9]/g,""):"");
+    if(k&&k===pk)return;
+    keep.push(w);
+  });
+  while(keep.length>6&&CAP_DANGLE.test(keep[keep.length-1].toLowerCase().replace(/[^a-z]/g,"")))keep.pop();
+  return cap1(keep.join(" ").replace(/\s+/g," ").trim());
 }
 /* ---------- articles that fit the noun ----------
    "a lipstick" and "a long hair" and "a arms raised" are the kind of English that made him stop the upload.
@@ -2132,7 +2190,7 @@ function batchDesc(e,vis){
 var BATCH_PART_ALL=/\b(hair|hairstyle|lips?|eyes?|nose|chin|cheeks?|teeth|tooth|tongue|nostrils?|mouth|jaw|forehead|eyelash\w*|eyebrows?|skin|neck|shoulders?|arms?|legs?|hands?|fingers?|body)\b/g;
 function descBatchOk(d,vis){
   if(!d||d.length<40||looksLikeFileName(d))return false;
-  if(descSuspect(d))return false;                       /* same word twice, or a thing that cannot wear is said to wear */
+  if(descSuspect(d))return false;                       /* repeated word or phrase, dangling tail, or a thing that cannot wear */
   if(DESC_PRONOUN.test(d)||!DESC_OPENERS.test(d))return false;
   var w=String(d).split(" ").filter(Boolean);
   if(w.length<9||w.length>22)return false;
@@ -2462,6 +2520,7 @@ function normBatchEntry(e){
   if(kw.length<BATCH_KW)kw=kwClean(batchTopUp(kw,vis,d,cats[0])).slice(0,PLATFORM.kwMax);
   if(!kw.length)return null;                                  /* nothing usable: let the run retry this photo */
   if(kw.length<BATCH_KW)return null;                           /* under 50 after every top-up: retry, never save it short */
+  if(descSuspect(d))return null;                               /* a caption we cannot stand behind: retry the photo */
   return {description:d,keywords:kw,category:cats[0],categories:cats,visible:vis,rebuilt:rebuilt};
 }
 function batchEntryOk(e){return !!normBatchEntry(e)}
@@ -2865,7 +2924,7 @@ function purgeDialog(){
 /* ---------- repairing a caption that is already saved ----------
    Only the safe repairs happen automatically: a word that repeats right next to itself, and a double comma.
    Anything that needs the photo in front of it is marked for review instead of being guessed at. */
-function fixCaptionSafe(d){
+function fixCaptionSafeLegacy(d){
   var out=String(d||"").replace(/\s+/g," ").replace(/,\s*,+/g,",").replace(/\s+([,.;])/g,"$1");
   var words=out.split(" "),keep=[];
   words.forEach(function(w,i){
