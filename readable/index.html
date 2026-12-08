@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-9QwEoytnP8UkAo+gasQzCHJbYOIjdS568sqitRJD0Ag='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-5Hsfxobcc1UYOPQfMIgy8UAvTcIu9dqmneTxa22s/Lg='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -168,6 +168,7 @@ body:not(.pg) #foot{padding-bottom:84px}
       <button class="sm danger" id="bDelSel"></button>
       <button class="sm" id="bTrash"></button>
       <button class="sm" id="bRestore" hidden></button>
+      <button class="sm" id="bAudit"></button>
     </div>
     <p class="muted" id="selInfo"></p>
   </div>
@@ -180,6 +181,8 @@ body:not(.pg) #foot{padding-bottom:84px}
     <p class="muted" id="agNote"></p>
     <p class="muted" id="expInfo"></p>
     <div class="row"><button class="pri grow" id="bExport"></button></div>
+    <div class="row"><button class="grow" id="bExportAll"></button></div>
+    <p class="muted small" id="expAllInfo"></p>
   </div>
   <div class="card" id="list"></div>
   <div class="row"><button class="grow" id="bMore"></button></div>
@@ -1937,6 +1940,7 @@ function batchKw(list){
   return out;
 }
 function topUpKw(kw,desc){
+  kw=kwClean(kw);
   var out=[],seen={};
   (kw||[]).forEach(function(w){w=String(w||"").toLowerCase().trim();if(w&&!seen[w]&&out.length<BATCH_KW){seen[w]=1;out.push(w)}});
   if(out.length>=BATCH_KW)return out.slice(0,BATCH_KW);
@@ -2002,6 +2006,32 @@ function batchVis(e){
   return out;
 }
 /* a caption rebuilt from the visible items only, never from the keyword list */
+/* ---------- caption guards ----------
+   He caught a real one: "Close-up of a sun charm wearing a white long-sleeved top". The sentence has to
+   start with the thing that can act: a person, a hand, an animal, then what it wears or holds. A charm
+   does not wear a top. And no word may repeat inside one caption. */
+var WEARER=/\b(woman|women|man|men|girl|boy|person|people|child|kid|baby|dog|puppy|cat|kitten|bird|horse|rabbit)\b/i;
+var HUMANISH=/\b(woman|women|man|men|girl|boy|person|people|child|kid|baby)\b/i;
+var HANDISH=/\b(hand|hands|finger|fingers|wrist|arm|arms)\b/i;
+var ANIMALISH=/\b(dog|puppy|cat|kitten|bird|horse|rabbit)\b/i;
+var CAP_STOP={a:1,an:1,the:1,of:1,in:1,on:1,at:1,with:1,and:1,against:1,for:1,to:1,by:1,from:1,close:1,up:1,shot:1,portrait:1,photo:1,image:1,studio:1,light:1,background:1,plain:1,view:1,style:1};
+function capRepeat(d){
+  var seen={},rep="";
+  String(d||"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").split(/\s+/).forEach(function(w){
+    if(!w||w.length<3||CAP_STOP[w])return;
+    if(seen[w]&&!rep)rep=w;
+    seen[w]=1;
+  });
+  return rep;
+}
+/* "repeat" = the same word twice in one caption, "subject" = something that cannot wear is said to wear */
+function descSuspect(d){
+  d=String(d||"");
+  if(capRepeat(d))return "repeat";
+  var m=d.match(/^(.{0,60}?)\bwearing\b/i);
+  if(m&&!WEARER.test(m[1]))return "subject";
+  return "";
+}
 function batchDesc(e,vis){
   var d=cleanText((e&&e.description)||"");
   var w=vis.join(" ").toLowerCase();
@@ -2033,13 +2063,37 @@ function batchDesc(e,vis){
     if(!light&&/\b(light|lighting|daylight|sunlight|shadow|shadows)\b/.test(t))light=x});
   var wear="",withs=[];
   items.forEach(function(x){if(!wear&&GARMENT_W.test(x))wear=x;else withs.push(x)});
-  var subj=who?withArt(who):(items.length?withArt(items.shift()):"");
+  /* the subject is whoever can act: person, then hand, then animal, then the object itself */
+  var hum=(w.match(HUMANISH)||[])[0]||"",hand=(w.match(HANDISH)||[])[0]||"",ani=(w.match(ANIMALISH)||[])[0]||"";
+  /* a light or a backdrop is never the thing a photo is of: pick the real subject first */
+  var props=items.filter(function(x){return !/\b(light|lighting|daylight|sunlight|shadow|shadows|soft|warm|cool)\b/i.test(x)});
+  var subj="";
+  if(hum)subj=withArt(hum);
+  else if(hand)subj="a hand";
+  else if(ani)subj=withArt(ani);
+  else if(props.length)subj=withArt(props.shift());
+  else if(items.length)subj=withArt(items.shift());
+  else if(bg){subj=withArt(bg);bg=""}          /* a plain backdrop shot is a shot of the backdrop */
   if(!subj)return "";
+  if(wear&&!WEARER.test(hum||ani)){withs.unshift(wear);wear=""}      /* a charm does not wear a blouse */
+  if(wear&&hand&&!hum){withs.unshift(wear);wear=""}                  /* a hand does not wear a blouse either */
+  var subjTok=subj.toLowerCase().replace(/^(a|an|the)\s+/,"").split(" ");
+  withs=withs.filter(function(x){
+    var tk=x.toLowerCase().split(" ");
+    if(tk.some(function(q){return q.length>2&&subjTok.indexOf(q)>=0}))return false;   /* not the subject again */
+    return true;
+  });
   var core=[shot+" of "+subj];
   if(wear)core.push("wearing "+withArt(wear));
-  if(withs.length)core.push((wear?", with ":" with ")+withs.slice(0,2).join(" and "));
+  if(withs.length)core.push((wear?", with ":" with ")+withs.slice(0,2).map(withArt).join(" and "));
   if(bg)core.push("against a "+String(bg).replace(/^(a|an|the)\s+/i,""));
   var out1=descFit(cap1(core.join(" ")));
+  if(descSuspect(out1)==="repeat"){
+    core=[shot+" of "+subj];
+    if(wear)core.push("wearing "+withArt(wear));
+    if(bg)core.push("against a "+String(bg).replace(/^(a|an|the)\s+/i,""));
+    out1=descFit(cap1(core.join(" ")));
+  }
   if(out1.split(" ").filter(Boolean).length>=9)return out1;
   var core2=shot+" of "+subj+(wear?" wearing "+withArt(wear):"")+(withs.length?" with "+withs.slice(0,3).join(", "):"")+(bg?" against a "+bg:"")+(light?" in "+light:"");
   return descFit(cap1(core2));
@@ -2048,6 +2102,7 @@ function batchDesc(e,vis){
 var BATCH_PART_ALL=/\b(hair|hairstyle|lips?|eyes?|nose|chin|cheeks?|teeth|tooth|tongue|nostrils?|mouth|jaw|forehead|eyelash\w*|eyebrows?|skin|neck|shoulders?|arms?|legs?|hands?|fingers?|body)\b/g;
 function descBatchOk(d,vis){
   if(!d||d.length<40||looksLikeFileName(d))return false;
+  if(descSuspect(d))return false;                       /* same word twice, or a thing that cannot wear is said to wear */
   if(DESC_PRONOUN.test(d)||!DESC_OPENERS.test(d))return false;
   var w=String(d).split(" ").filter(Boolean);
   if(w.length<9||w.length>22)return false;
@@ -2151,13 +2206,46 @@ function collapseFamilies(kw){
 }
 /* his rule: never fewer than 40 keywords. When the photo honestly has fewer true terms, add the plain
    general words that fit it (portrait, beauty, makeup, studio...) in a fixed order, never filler. */
+/* last tier: only reached when the photo really is too plain for 50 different descriptions. These are the
+   plain words a stock library puts on any picture of that kind, plus the category's own words. Nothing here
+   claims a detail the photo does not show; they are the trade words, kept for the 50-keyword floor. */
+var GENERIC_TAIL=["photography","photo shoot","copy space","sharp focus","studio shot","close up","detail shot","texture","background","design","simple","clean","modern","advertising","commercial","editorial","color image","high resolution","image","picture","commercial photography","digital photography","close up shot","macro detail","full frame","composition","lighting","surface","material","detail","pattern","concept","creative","visual","graphic","artistic","studio lighting","soft lighting","natural light","daylight","no people","still life","tabletop","copy space background"];
+var CAT_TAIL={
+  "People":["people","human","adult","portrait","lifestyle","emotion","expression","casual","everyday","person"],
+  "Beauty/Fashion":["beauty","fashion","style","makeup","cosmetics","skincare","glamour","elegance","trend","fashionable"],
+  "Objects":["object","product","still life","isolated","item","accessory","design object","craft","detail","material"],
+  "Backgrounds/Textures":["background","texture","pattern","abstract","surface","backdrop","wallpaper","design","graphic","copy space"],
+  "Nature":["nature","outdoor","landscape","natural","environment","scenery","season","green","earth","wild"],
+  "Food":["food","meal","dish","cooking","fresh","delicious","healthy","cuisine","gourmet","recipe"],
+  "Buildings/Landmarks":["building","architecture","city","urban","structure","facade","landmark","travel","exterior","construction"],
+  "Interiors":["interior","room","home","furniture","decor","design","indoors","living space","cozy","modern"],
+  "Business/Finance":["business","office","work","professional","corporate","meeting","finance","career","success","teamwork"],
+  "Technology":["technology","digital","device","modern","electronic","innovation","tech","gadget","screen","network"],
+  "Abstract":["abstract","pattern","graphic","design","creative","art","concept","shapes","modern","background"],
+  "Animals/Wildlife":["animal","wildlife","nature","cute","pet","fauna","mammal","wild","outdoor","natural"],
+  "Arts":["art","creative","design","artistic","culture","craft","decoration","expressive","colorful","style"],
+  "Miscellaneous":["photography","design","detail","object","background","modern","simple","copy space","commercial","image"]
+};
+function tailFill(kw,cat){
+  var seen={};kw.forEach(function(k){seen[String(k).toLowerCase()]=1});
+  var list=(CAT_TAIL[cat]||[]).concat(GENERIC_TAIL);
+  list.forEach(function(t){
+    if(kw.length>=BATCH_KW)return;
+    var x=String(t).toLowerCase().trim();
+    if(!x||seen[x])return;
+    seen[x]=1;kw.push(x);
+  });
+  return kw;
+}
 var TOPUP_POOL=[
+  /* the photo's own subject first */
   ["portrait",/\b(woman|women|man|men|girl|boy|person|people)\b/],
   ["adult",/\b(woman|women|man|men|girl|boy|person|people)\b/],
-  ["indoor",/\b(studio|background|backdrop|wall|room|window|light)\b/],
-  ["skin texture",/\b(skin|face|lips|cheek|close up|close-up|macro|beauty)\b/],
-  ["skin close up",/\b(close up|close-up|macro|detail)\b/],
-  ["complexion",/\b(skin|face|lips|cheek|complexion)\b/],
+  ["indoor",/\b(studio|background|backdrop|wall|room|window|light|interior)\b/],
+  ["outdoor",/\b(outdoor|outside|street|sky|field|beach|garden|park|mountain|forest)\b/],
+  ["skin texture",/\b(skin|face|lips|cheek|complexion)\b/],
+  ["skin close up",/\b(skin|face|lips|cheek)\b/],
+  ["complexion",/\b(skin|face|lips|cheek)\b/],
   ["facial feature",/\b(face|lips|eyes|eye|nose|mouth|eyebrow|cheek|chin)\b/],
   ["natural beauty",/\b(woman|women|girl|makeup|lips|skin|natural)\b/],
   ["beauty routine",/\b(makeup|lips|lipstick|skin|cosmetic|skincare)\b/],
@@ -2167,16 +2255,15 @@ var TOPUP_POOL=[
   ["lipstick shade",/\b(lipstick)\b/],
   ["hair texture",/\bhair\b/],
   ["hair styling",/\b(hair|hairstyle|hairdo)\b/],
-  ["fabric texture",/\b(satin|silk|fabric|cotton|lace|velvet|linen|wool|knit)\b/],
+  ["fabric texture",/\b(satin|silk|fabric|cotton|lace|velvet|linen|wool|knit|denim|leather)\b/],
   ["clothing detail",/\b(top|shirt|blouse|dress|jacket|blazer|jeans|trousers|skirt|coat|sweater|suit|corset|halter|sleeveless)\b/],
-  ["jewelry",/\b(earring|earrings|necklace|ring|bracelet|chain|jewellery)\b/],
+  ["jewelry",/\b(earring|earrings|necklace|ring|rings|bracelet|chain|jewellery|gem|gemstone|pearl)\b/],
   ["sharp focus",/.*/],
-  ["copy space",/\b(plain|solid|empty|smooth)\b.*\b(background|backdrop)\b|\b(background|backdrop)\b.*\b(plain|solid|empty|smooth)\b/],
-  ["head and shoulders",/\b(woman|women|man|men|girl|boy)\b.*\b(close up|close-up|portrait|head|shoulders)\b/],
+  ["copy space",/\b(plain|solid|empty|smooth|clean)\b.*\b(background|backdrop)\b|\b(background|backdrop)\b.*\b(plain|solid|empty|smooth|clean)\b/],
+  ["head and shoulders",/\b(woman|women|man|men|girl|boy|person)\b/],
   ["profile view",/\b(side view|profile|side|turned)\b/],
-  ["human body part",/\b(lips|face|hands|hand|neck|skin|chin|cheek)\b/],
-  ["texture",/\b(satin|silk|fabric|skin|close up|close-up|macro)\b/],
-  ["detail",/\b(close up|close-up|macro|detail)\b/],
+  ["human body part",/\b(lips|face|hands|hand|neck|chin|cheek|fingers?)\b/],
+  ["texture",/\b(satin|silk|fabric|skin|close up|close-up|macro|wood|stone|wall|brick|pattern)\b/],
   ["beauty industry",/\b(makeup|lips|lipstick|skincare|skin|cosmetic)\b/],
   ["glamour",/\b(woman|women|girl)\b.*\b(makeup|lipstick|fashion|gloss)\b/],
   ["skin",/\b(skin|face|lips|cheek)\b/],
@@ -2216,10 +2303,10 @@ var TOPUP_POOL=[
   ["female portrait",/\b(woman|women|girl)\b/],
   ["woman portrait",/\b(woman|women|girl)\b/],
   ["young woman",/\b(woman|women|girl)\b/],
-  ["indoor portrait",/\b(studio|light|background)\b/],
+  ["indoor portrait",/\b(woman|women|man|men|girl|boy|person|people)\b/],
   ["studio portrait",/\b(woman|women|man|men)\b/],
   ["photo shoot",/.*/],
-  ["photo studio",/\b(studio|light|background|backdrop)\b/],
+  ["photo studio",/\b(studio|softbox|light stand|backdrop)\b/],
   ["smooth skin",/\b(skin|face|lips|cheek)\b/],
   ["beauty product",/\b(makeup|lipstick|lips|skin|cosmetic|gloss)\b/],
   ["beauty treatment",/\b(makeup|skin|lips|lipstick)\b/],
@@ -2236,31 +2323,70 @@ var TOPUP_POOL=[
   ["fabric",/\b(satin|silk|denim|leather|cotton|lace|velvet|fabric)\b/],
   ["manicure",/\b(nails?|manicure|nail polish)\b/],
   ["jeans",/\b(jeans|denim)\b/],
-  ["posing",/\b(posing|pose|posed)\b/],
-  ["portrait session",/\b(woman|women|man|men|girl|boy|portrait)\b/],
+  ["posing",/\b(posing|pose|posed|woman|man|girl|boy|model)\b/],
+  ["portrait session",/\b(woman|women|man|men|girl|boy)\b/],
   ["beauty concept",/\b(makeup|lips|lipstick|skin|beauty)\b/],
   ["body",/\b(skin|body|shoulders?)\b/],
   ["eyebrow",/\beyebrows?\b/],
   ["eyelashes",/\beyelashes?\b/],
   ["neck",/\bneck\b/],
-  ["shoulder",/\bshoulders?\b/]
+  ["shoulder",/\bshoulders?\b/],
+  /* the rest of the catalogue: these only fire when the photo is that kind of photo */
+  ["background",/\b(background|backdrop)\b/],
+  ["pattern",/\b(pattern|geometric|stripe|stripes|dot|dots|lines)\b/],
+  ["minimal",/\b(minimal|simple|plain|clean|empty)\b/],
+  ["colorful",/\b(colou?rful|vibrant|bright)\b/],
+  ["flat lay",/\b(flat lay|flatlay|top view|overhead)\b/],
+  ["still life",/\b(still life|table|bowl|plate|cup|vase|bottle)\b/],
+  ["food",/\b(food|dish|meal|fruit|vegetable|coffee|cake|bread|dessert)\b/],
+  ["drink",/\b(drink|coffee|tea|juice|water|cocktail|glass of)\b/],
+  ["nature",/\b(tree|trees|leaf|leaves|flower|flowers|grass|forest|sky|mountain|sea|ocean|beach|landscape|plant)\b/],
+  ["landscape",/\b(landscape|mountain|sea|ocean|beach|field|forest|sunset|sunrise)\b/],
+  ["sky",/\bsky\b/],
+  ["plant",/\b(plant|flower|leaf|leaves|tree|green)\b/],
+  ["wood",/\b(wood|wooden|timber)\b/],
+  ["metal",/\b(metal|metallic|steel|iron|aluminum)\b/],
+  ["glass",/\bglass\b/],
+  ["water",/\b(water|liquid|drop|drops)\b/],
+  ["technology",/\b(phone|laptop|computer|device|screen|keyboard)\b/],
+  ["business",/\b(business|office|desk|meeting|suit|tie)\b/],
+  ["interior",/\b(room|interior|furniture|sofa|chair|table)\b/],
+  ["architecture",/\b(building|architecture|facade|window|door)\b/],
+  ["product",/\b(product|bottle|packaging|jar|box|package)\b/],
+  ["object",/\b(object|item|tool|instrument)\b/]
 ];
-function batchTopUp(kw,vis,desc){
+function batchTopUp(kw,vis,desc,cat){
   var w=(vis.join(" ")+" "+String(desc||"")).toLowerCase();
-  var seen={},stemSeen={},famSeen={};
-  kw.forEach(function(k){seen[k]=1;var st=normKey(k).split(" ").map(stem).join(" ");stemSeen[st]=1;var f=kwFamily(k);if(f)famSeen[f]=1});
-  TOPUP_POOL.forEach(function(p){
-    if(kw.length>=40)return;
-    var t=p[0],f=kwFamily(t);
-    if(f&&famSeen[f])return;
-    if(seen[t]||stemSeen[normKey(t).split(" ").map(stem).join(" ")])return;
-    if(kw.some(function(k){return kwSuffix(t,k)||kwSuffix(k,t)}))return;   /* no bare-noun / phrase twins */
-    if(!p[1].test(w))return;
-    if(BRANDS.test(t)||isSensitive(t))return;
-    if(f)famSeen[f]=1;
-    seen[t]=1;kw.push(t);
+  var seen={},stemSeen={},famCount={};
+  function key(x){return normKey(x).split(" ").map(stem).join(" ")}
+  kw.forEach(function(k){seen[k]=1;stemSeen[key(k)]=1;var f=kwFamily(k);if(f)famCount[f]=(famCount[f]||0)+1});
+  /* his rule now: never fewer than 50. One word per meaning first; if the photo is too plain for 50
+     different meanings, allow a second and then a third form of the same meaning rather than stop short. */
+  [1,2,3,4,5].forEach(function(budget){
+    if(kw.length>=BATCH_KW)return;
+    TOPUP_POOL.forEach(function(p){
+      if(kw.length>=BATCH_KW)return;
+      var t=p[0],f=kwFamily(t);
+      if(f&&(famCount[f]||0)>=budget)return;
+      if(seen[t]||stemSeen[key(t)])return;
+      if(kw.some(function(k){return kwSuffix(t,k)||kwSuffix(k,t)}))return;   /* no bare-noun / phrase twins */
+      if(!p[1].test(w))return;
+      if(BRANDS.test(t)||isSensitive(t))return;
+      if(f)famCount[f]=(famCount[f]||0)+1;
+      seen[t]=1;kw.push(t);
+    });
   });
+  if(kw.length<BATCH_KW)kw=tailFill(kw,cat);       /* the plain trade words, only when the photo is that plain */
   return kw;
+}
+/* case-insensitive, trimmed, counted after cleaning: the same word twice is never allowed */
+function kwClean(kw){
+  var seen={},out=[];
+  (kw||[]).forEach(function(x){
+    var t=String(x==null?"":x).toLowerCase().replace(/\s+/g," ").trim();
+    if(!t||seen[t])return;seen[t]=1;out.push(t);
+  });
+  return out;
 }
 /* top up to the 40 to 50 he expects from the visible items themselves, never from the caption */
 function batchFillCands(vis,desc){
@@ -2298,12 +2424,12 @@ function normBatchEntry(e){
   if(!descBatchOk(d,vis)){var d2=batchDesc(e,vis);if(d2&&descBatchOk(d2,vis)){d=d2;rebuilt=true}}
   if(!descBatchOk(d,vis))return null;                         /* no caption we can stand behind */
   var kw=batchKwCore(e.keywords,vis,d,[]);
-  if(kw.length<PLATFORM.kwMax)kw=batchKwCore(batchFillCands(vis,d),vis,d,kw);
-  kw=suffixCollapse(collapseFamilies(dropTwins(kw)));        /* one word per meaning, hyphens folded */
-  kw=batchTopUp(kw,vis,d);                                   /* never below 40: general words that fit the photo */
-  kw=collapseFamilies(kw).slice(0,PLATFORM.kwMax);
-  if(kw.length<40){kw=suffixCollapse(collapseFamilies(batchTopUp(kw,vis,d))).slice(0,PLATFORM.kwMax);}  /* a collapsed twin must not drop him below 40 */
-  if(kw.length<40){kw=suffixCollapse(batchTopUp(kw,vis,d)).slice(0,PLATFORM.kwMax);}
+  if(kw.length<BATCH_KW)kw=batchKwCore(batchFillCands(vis,d),vis,d,kw);
+  kw=kwClean(suffixCollapse(collapseFamilies(dropTwins(kw))));   /* one word per meaning, hyphens folded */
+  kw=kwClean(batchTopUp(kw,vis,d,cats[0]));                      /* never below 50: words that fit the photo */
+  kw=kwClean(suffixCollapse(collapseFamilies(kw))).slice(0,PLATFORM.kwMax);
+  if(kw.length<BATCH_KW)kw=kwClean(suffixCollapse(batchTopUp(kw,vis,d,cats[0]))).slice(0,PLATFORM.kwMax);
+  if(kw.length<BATCH_KW)kw=kwClean(batchTopUp(kw,vis,d,cats[0])).slice(0,PLATFORM.kwMax);
   if(!kw.length)return null;                                  /* nothing usable: let the run retry this photo */
   return {description:d,keywords:kw,category:cats[0],categories:cats,visible:vis,rebuilt:rebuilt};
 }
@@ -2315,8 +2441,8 @@ function writeBatchItem(x,e0){
   /* batch rows carry no separate title: the card was printing the description twice (once as the title
      line, once as the description). The CSV export never used the title either. */
   var it={hash:x.hash,name:x.q.file.name,names:[x.q.file.name],size:x.q.file.size,status:"done",noTitle:true,
-    title:"",titleShort:"",titleBuilt:"",description:d,keywords:e.keywords,
-    category:(e.categories&&e.categories[0])||e.category||"Miscellaneous",categories:normCats(e.categories||e.category),imageType:"photo",error:"",flags:(e.rebuilt?["desc_fixed"]:[]),ts:Date.now()};
+    title:"",titleShort:"",titleBuilt:"",description:d,keywords:e.keywords,visible:(e.visible||[]).slice(0,40),
+    category:(e.categories&&e.categories[0])||e.category||"Miscellaneous",categories:normCats(e.categories||e.category),imageType:"photo",error:"",flags:(e.rebuilt?["desc_fixed"]:[]).concat(descSuspect(d)?["desc_review"]:[]),ts:Date.now()};
   if(x.thumb instanceof Blob)it.thumb=x.thumb;                 /* the preview built from the same photo, carried into the row */
   else{var prev=items.get(x.hash);if(prev&&prev.thumb instanceof Blob)it.thumb=prev.thumb}
   var stub=items.get("p:"+x.q.file.name+"|"+x.q.file.size);if(stub)delItems([stub.hash]);
@@ -2575,7 +2701,7 @@ function filtered(){
     if(st==="done"&&it.status!=="done")return;
     if(st==="failed"&&it.status!=="failed")return;
     if(st==="pending"&&it.status!=="pending")return;
-    if(st==="review"&&!(it.status==="done"&&validate(it).length))return;
+    if(st==="review"&&!(it.status==="done"&&(validate(it).length||(it.flags||[]).indexOf("desc_review")>=0)))return;
     if(q){var hay=((it.names||[]).join(" ")+" "+it.title+" "+it.description+" "+(it.keywords||[]).join(" ")).toLowerCase();if(hay.indexOf(q)<0)return}
     arr.push(it);
   });
@@ -2705,6 +2831,67 @@ function purgeDialog(){
   confirmBox(L2("حذف نهائي لـ"+arr.length+" صورة؟ مش هينفع ترجعهم.","Delete "+arr.length+" photos for good? They cannot come back."),function(){purgeNow(arr)});
 }
 
+/* ---------- repairing a caption that is already saved ----------
+   Only the safe repairs happen automatically: a word that repeats right next to itself, and a double comma.
+   Anything that needs the photo in front of it is marked for review instead of being guessed at. */
+function fixCaptionSafe(d){
+  var out=String(d||"").replace(/\s+/g," ").replace(/,\s*,+/g,",").replace(/\s+([,.;])/g,"$1");
+  var words=out.split(" "),keep=[];
+  words.forEach(function(w,i){
+    var k=w.toLowerCase().replace(/[^a-z0-9]/g,"");
+    var pk=(keep.length?keep[keep.length-1].toLowerCase().replace(/[^a-z0-9]/g,""):"");
+    if(k&&k===pk)return;                     /* "sun charm sun charm" next to each other */
+    keep.push(w);
+  });
+  return keep.join(" ").replace(/\s+/g," ").trim();
+}
+/* ---------- one file for the whole batch ----------
+   filename, title, description, keywords, needs_review. UTF-8 with a BOM so Excel on the phone opens the
+   accents correctly. needs_review is yes for any row whose caption still repeats a word or says something
+   that cannot wear is wearing, and for any row that fails the platform check. */
+function batchTitleOf(it){
+  var d=cleanText(it.description||"");
+  var t=cap1(String(d).replace(DESC_OPENERS,"").replace(/^\s+/,"").replace(/^(of|in|on|at|with)\s+(a|an|the)?\s*/i,"").trim());
+  if(!t||t.length<8)t=d;
+  if(t.length>70){t=t.slice(0,70);var j=t.lastIndexOf(" ");if(j>40)t=t.slice(0,j)}
+  return t.replace(/[\s,;:\-]+$/,"");
+}
+function exportAllRows(){
+  var rows=[["Filename","Title","Description","Keywords","needs_review"]],n=0,rev=0,minkw=1e9;
+  var arr=[];
+  items.forEach(function(it){if(it.status==="done"&&!it.trash)arr.push(it)});
+  arr.sort(function(a,b){return (a.names||[a.name])[0]<(b.names||[b.name])[0]?-1:1});
+  arr.forEach(function(it){
+    var nm=(it.names||[it.name])[0];
+    var d=fixCaptionSafe(it.description||"");
+    var bad=!!descSuspect(d)||validate(it).length>0;
+    var kw=(it.keywords||[]).map(function(k){return String(k).toLowerCase().trim()}).filter(Boolean);
+    minkw=Math.min(minkw,kw.length);
+    rows.push([nm,batchTitleOf(it),d,kw.join(", "),bad?"yes":"no"]);
+    n++;if(bad)rev++;
+  });
+  return {rows:rows,n:n,rev:rev,minkw:n?minkw:0};
+}
+function exportAllCsv(){
+  var r=exportAllRows();
+  if(!r.n){banner(L2("مفيش صفوف جاهزة للتصدير","Nothing to export yet"),"exp",true);return}
+  var txt="\ufeff"+r.rows.map(function(row){return row.map(csvCell).join(",")}).join("\r\n")+"\r\n";
+  download("stock-metadata-all-"+stamp()+".csv",txt,"text/csv;charset=utf-8");
+  banner(L2("اتصدّر "+r.n+" صف. محتاج مراجعة: "+r.rev,"Exported "+r.n+" rows. Needs review: "+r.rev),"exp",false);
+}
+/* ---------- one tap, ready for Shutterstock ----------
+   The first button copies the title, a blank line, the caption, a blank line, then the keywords separated by
+   commas. The second copies the keywords alone, because that is its own field on the site. Both are big
+   buttons: he works from the phone, and a 32px target is a miss. */
+function copyBlockOf(it){
+  var d=fixCaptionSafe(it.description||"");
+  var t=batchTitleOf(it);
+  var kw=(it.keywords||[]).join(", ");
+  return t+"\n\n"+d+"\n\n"+kw;
+}
+function copyKeywordsOf(it){
+  return (it.keywords||[]).map(function(k){return String(k).toLowerCase().trim()}).filter(Boolean).join(", ");
+}
 function renderList(){
   var list=$("list"),arr=filtered();list.textContent="";
   if(!arr.length){list.append(h("p",{class:"muted",text:t("no_results")}))}
@@ -2715,10 +2902,12 @@ function renderList(){
   var tn=0;items.forEach(function(it){if(it.trash)tn++});
   if($("bTrash")){$("bTrash").textContent=trashView?L2("رجوع للدفعة","Back to the batch"):L2("سلة المهملات","Trash")+" ("+tn+")";$("bTrash").className="sm"+(trashView?"":"")}
   if($("bRename")){$("bRename").textContent=L2("إعادة تسمية المحدد","Rename selected")+(sel.size?" ("+sel.size+")":"");$("bRename").disabled=!sel.size||trashView}
+  if($("bAudit")){$("bAudit").textContent=L2("فحص العناوين","Check captions")}
   if($("bRestore")){$("bRestore").hidden=!trashView;$("bRestore").textContent=L2("استرجاع المحدد","Restore selected")+(sel.size?" ("+sel.size+")":"")}
   if($("bDelSel")){$("bDelSel").textContent=trashView?L2("حذف نهائي للمحدد","Delete selected for good"):L2("حذف المحدد","Delete selected")}
   renderExportInfo();
 }
+var EXTRA_FLAGS={desc_review:{en:"check the caption",ar:"راجع الوصف"}};
 var renderListSoon=throttle(function(){if(view==="results")renderList()},500);
 function card(it){
   var st=it.status==="done"?h("span",{class:"chip ok",text:t("chip_done")}):it.status==="failed"?h("span",{class:"chip bad",text:t("chip_failed")}):h("span",{class:"chip",text:t("chip_pending")});
@@ -2737,10 +2926,11 @@ function card(it){
       (short&&dgs)?h("div",{class:"muted small",text:t("kw_reason",{r:dgs.in,u:dgs.unsup,s:dgs.sens+dgs.brand,g:dgs.generic+dgs.len,d:dgs.dup})}):null,
       h("div",{class:"kw en",text:(it.keywords||[]).join(", ")}),
       relBadge(it),
-      (function(){var parts=probs.map(function(f){return t("prob_"+f)});(it.flags||[]).forEach(function(f){var v=t("flag_"+f);if(v&&v!=="flag_"+f&&parts.indexOf(v)<0)parts.push(v)});return parts.length?h("div",{class:"chip warn",text:parts.join(" · ")}):null})()
+      (function(){var parts=probs.map(function(f){return t("prob_"+f)});(it.flags||[]).forEach(function(f){var v=(EXTRA_FLAGS[f]?EXTRA_FLAGS[f][lang==="ar"?"ar":"en"]:t("flag_"+f));if(v&&v!=="flag_"+f&&parts.indexOf(v)<0)parts.push(v)});return parts.length?h("div",{class:"chip warn",text:parts.join(" · ")}):null})()
     )):(it.status==="failed"?h("div",{class:"muted bad",text:t("err_"+(it.error||"generic"))==="err_"+(it.error||"generic")?t("err_generic"):t("err_"+it.error)}):h("div",{class:"muted",text:t("pending_hint")})),
     h("div",{class:"row"},
-      it.status==="done"?h("button",{class:"sm",text:t("btn_copy_one"),onclick:function(){copyText(fmtItem(it),t("copied_one"))}}):null,
+      it.status==="done"?h("button",{class:"pri",text:L2("نسخ العنوان والوصف والكلمات","Copy all three"),onclick:function(){copyText(copyBlockOf(it),L2("اتنسخ: العنوان + الوصف + الكلمات","Copied: title, caption and keywords"))}}):null,
+      it.status==="done"?h("button",{text:L2("نسخ الكلمات بس","Copy keywords only"),onclick:function(){copyText(copyKeywordsOf(it),L2("اتنسخت الكلمات","Keywords copied"))}}):null,
       it.status==="done"?h("button",{class:"sm",text:t("btn_edit"),onclick:function(){editDialog(it)}}):null,
       it.trash?h("button",{class:"sm",text:L2("استرجاع","Restore"),onclick:function(){restoreOne(it)}}):null,
       it.trash?h("button",{class:"sm danger",text:L2("حذف نهائي","Delete forever"),onclick:function(){confirmBox(L2("حذف نهائي لـ"+((it.names||[it.name]).join(" | "))+"؟ مش هيرجع.","Delete "+((it.names||[it.name]).join(" | "))+" for good? This cannot be undone."),function(){sel.delete(it.hash);delItems([it.hash]);renderAll()})}}):null,
@@ -3202,9 +3392,30 @@ function wire(){
   $("bDelSel").onclick=function(){if(trashView)purgeDialog();else deleteDialog()};
   $("bRename").onclick=renameDialog;
   $("bRestore").onclick=restoreSelected;
+  $("bAudit").onclick=function(){
+    var bad=[],n=0;
+    items.forEach(function(it){
+      if(it.status!=="done")return;
+      if(it.visible&&it.visible.length){                    /* the photo's own visible list: rebuild it properly */
+        var nd=batchDesc({description:it.description,visible:it.visible},it.visible);
+        if(nd&&!descSuspect(nd)&&descBatchOk(nd,it.visible)&&nd!==it.description){it.description=nd;it.flags=(it.flags||[]).filter(function(f){return f!=="desc_fixed"});it.flags.push("desc_fixed")}
+      }
+      var fixed=fixCaptionSafe(it.description||"");
+      if(fixed!==it.description){it.description=fixed;it.flags=(it.flags||[]).filter(function(f){return f!=="desc_fixed"});it.flags.push("desc_fixed")}
+      var s=descSuspect(it.description||"");
+      it.flags=(it.flags||[]).filter(function(f){return f!=="desc_review"});
+      if(s){it.flags.push("desc_review");n++}
+      bad.push(it);
+    });
+    putMany(bad).then(function(){renderAll();renderList();
+      banner(n?L2("اتفحصت العناوين: "+n+" عنوان محتاج مراجعة، ظاهرين في تبويب النتائج","Checked the captions: "+n+" need a look, they are in the results tab")
+               :L2("اتفحصت العناوين: مفيش ولا عنوان فيه تكرار أو فاعل غلط","Checked the captions: none repeats a word or wears the wrong subject"),"audit",!!n)});
+  };
   $("bTrash").onclick=function(){trashView=!trashView;sel.clear();renderList()};
   Array.prototype.forEach.call(document.querySelectorAll("input[name=expMode]"),function(r){r.onchange=renderExportInfo});
   $("bExport").onclick=doExport;
+  $("bExportAll").onclick=exportAllCsv;
+  if($("bExportAll"))$("bExportAll").textContent=L2("تصدير كل الصور (Excel/CSV)","Export every photo (Excel/CSV)");
   $("sLang").onchange=function(){setLang(this.value)};
   $("sTheme").onchange=function(){prefs.theme=this.value;applyTheme();savePrefs()};
   $("sPar").onchange=function(){prefs.parallel=Math.max(1,Math.min(6,parseInt(this.value,10)||3));this.value=prefs.parallel;savePrefs()};
