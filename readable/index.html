@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-TUVzre2y3gBsfmOfVzTFgXLh+JgJFLRn1Bc7WXrVTpc='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-Fa+6U+EIjMQF+tKH8eJ6Gd5auUxkZc8QuCheObPyagg='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -1938,9 +1938,9 @@ function batchPrompt(n){
   return "You are a senior stock-photo metadata editor for "+PLATFORM.name+". "+n+" images are attached, in the order given.\n"+
   "Return JSON only: an ARRAY of exactly "+n+" objects, in the same order as the images. Each object describes that ONE image and has four fields: description, keywords, visible, categories.\n"+
   "visible: 18 to 25 short items (one to three words each) of what you can ACTUALLY SEE in that image. Name the body part by its own name when the photo shows one: hand, wrist, fingers, neck, ear, leg, foot, arm, shoulder, chest. A wrist with a bracelet is \"wrist\", never \"person\". Then the jewellery or object by its exact name (ring, bracelet, necklace, chain, earrings, set), how many there are, their order when stacked, the metal (gold, silver, rose gold, bronze) and any stone (pearl, crystal, diamond) only when the photo shows it. Then the clothing as a garment worn on the body (\"black long-sleeved top\"): sleeve, cuff, hem and collar are parts of a garment and are never a thing anybody wears. Then the background colour and surface, the light, and the camera view. Every keyword below must trace back to one of these items. Never list something you cannot see.\n"+
-  "description: ONE stock caption of 25 to 40 words, one sentence that ends with a full stop. Build it in this shape: the framing, then \" of \", then the visible subject (the body part or the object), then \" with \" and the jewellery or object, then \" on \" and the clothing when the subject is a body part, then \" against a \" and the background. Inside that one sentence name every one of these that is actually visible: the body part or the object; the clothing with its type, colour, sleeve and texture; the metal or material with its colour and kind; the background colour and kind; the light and the direction (soft light, studio lighting, vertical, flat lay) and the composition (close up, macro); the details of the piece that show (how many, the shape, the ornament); the nails or the skin when they show. Say only what is in that photo: if it is not visible it is not written. Never write person, people or model when the photo shows a body part. Never put sleeve, cuff, hem or collar after wearing. Never start with She, He, They, It, Her or His. No mood words, no second sentence, no brand names, no file names, no words like professional, beauty model or professional makeup."
+  "description: TWO or THREE sentences of 35 to 60 words that describe this one photo in detail, ending with a full stop. Say the framing and the visible subject (the body part or the object); the clothing with type, colour, sleeve and texture; the metal or material with colour and kind; the background colour and kind; the light and the direction and the composition; the details that show (how many, the shape, the ornament, the nails, the skin). Write it as plain description, never a list, and say only what is in that photo: if it is not visible it is not written. Name the trade word for what you see when the photo really shows it (a manicure, nail polish, nail art, cosmetics) because that is the same thing by another name. Never write person, people or model when the photo shows a body part. Never start with She, He, They, It, Her or His. No mood words, no brand names, no file names, no words like professional, beauty model or professional makeup."
   "SAY ONLY WHAT IS IN THAT PHOTO. Never add a feature because it is usual for the subject: no teeth unless teeth are visible, no smile unless a smile is visible, no nostrils or cheeks on a lips photo, no clothing or jewellery that is not there. If something is not visible it does not exist for this caption.\n"+
-  "keywords: 25 to 35 short, real search phrases, two or three words each, most important first. Every phrase must name something your own description of that image also says: the visible part, the clothing, the metal or material, the colour together with its thing, the background, the light, the composition, the details of the piece. No single generic word, no colour on its own, no finish or quality nobody can see, no phrase that would fit any other photo."
+  "keywords: 25 to 35 short, real search phrases, two or three words each, most important first. Every phrase must name something your own description of that image also says: the visible part, the clothing, the metal or material, the colour together with its thing, the background, the light, the composition, the details of the piece. No single generic word, no colour on its own, the trade word for what the photo shows when the description says it (manicure, nail polish, nail art, cosmetics, beauty), no finish or quality nobody can see, no phrase that would fit any other photo."
   "categories: an ARRAY of exactly two categories for that image, chosen only from this list: "+SS_CATS.join(", ")+". The first is the main one. A photo with a person or people takes People first, then Beauty/Fashion. Any other subject takes the two categories that fit what the photo actually shows.\n"+
   "Every image gets its own entry even when two images look alike. Return nothing but the JSON array.";
 }
@@ -2510,10 +2510,10 @@ var KW_BAN={};
  "advertising","commercial","composition","full frame","frame","detail shot","macro detail","digital photography",
  "commercial photography","design object","craft","material","simple","clean","modern","design","item","items",
  "object","objects","background","photo shoot","photo studio","photography","artificial light","unknown","none","n a",
- "beauty","beauty industry","beauty care","beauty routine","beauty product","beauty treatment","beauty concept",
- "natural beauty","skincare","skin care","body care","cosmetic industry","cosmetics","wellness","wellbeing",
+ "beauty industry","beauty care","beauty routine","beauty product","beauty treatment","beauty concept",
+ "natural beauty","skincare","skin care","body care","cosmetic industry","wellness","wellbeing",
  "well-being","human body part","body","body part","people","human","adult","portrait","lifestyle","fashion",
- "manicure","pedicure","makeup","skin","skin texture","fabric texture","clothing detail","texture","close up shot",
+ "pedicure","skin texture","fabric texture","clothing detail","texture","close up shot",
  "photography of","stock photo","stock image","high quality","professional","concept","closeup"].forEach(function(w){KW_BAN[w]=1});
 var KW_OK={};
 function kwBanned(t){return !!KW_BAN[String(t||"").toLowerCase().replace(/\s+/g," ").trim()]}
@@ -2551,10 +2551,7 @@ var KW_GROUP=[
  ["open","hinged","closed"]
 ];
 var KW_BASE=[["jewelry",3],["jewellery",3],["bangle",3],["bracelet",3],["ring",3],["chain",3],["close",1],["background",1],["top",1]];
-var KW_SOFT={close:1,up:1,soft:1,light:1,dark:1,still:1,life:1,detail:1,sharp:1,focus:1,reflection:1,indoor:1,
- horizontal:1,vertical:1,view:1,front:1,top:1,side:1,back:1,overhead:1,flat:1,lay:1,jewelry:1,jewellery:1,
- hand:1,wrist:1,finger:1,nail:1,fingernail:1,fingernails:1,gold:1,golden:1,silver:1,black:1,grey:1,
- gray:1,beige:1,long:1,sleeved:1,stacked:1,stack:1,display:1,stand:1,coin:1};
+var KW_SOFT={close:1,up:1};   /* every other word has to be in the caption */
 function kwPolish(kw,vis,desc){
   var t=(String(desc||"")+" "+(vis||[]).join(" ")).toLowerCase().replace(/\s+/g," ");
   var pool=(kw||[]).map(function(k){return String(k==null?"":k).toLowerCase().replace(/\s+/g," ").trim()}).filter(Boolean);

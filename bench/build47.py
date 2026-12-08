@@ -13,10 +13,10 @@ app = app[:i] + '''["picture","pictures","image","images","high resolution","res
  "advertising","commercial","composition","full frame","frame","detail shot","macro detail","digital photography",
  "commercial photography","design object","craft","material","simple","clean","modern","design","item","items",
  "object","objects","background","photo shoot","photo studio","photography","artificial light","unknown","none","n a",
- "beauty","beauty industry","beauty care","beauty routine","beauty product","beauty treatment","beauty concept",
- "natural beauty","skincare","skin care","body care","cosmetic industry","cosmetics","wellness","wellbeing",
+ "beauty industry","beauty care","beauty routine","beauty product","beauty treatment","beauty concept",
+ "natural beauty","skincare","skin care","body care","cosmetic industry","wellness","wellbeing",
  "well-being","human body part","body","body part","people","human","adult","portrait","lifestyle","fashion",
- "manicure","pedicure","makeup","skin","skin texture","fabric texture","clothing detail","texture","close up shot",
+ "pedicure","skin texture","fabric texture","clothing detail","texture","close up shot",
  "photography of","stock photo","stock image","high quality","professional","concept","closeup"].forEach(function(w){KW_BAN[w]=1});''' + app[j:]
 
 # ---- 2) no global stock list at all: every row is built from its own caption
@@ -39,10 +39,7 @@ var KW_GROUP=[
  ["open","hinged","closed"]
 ];
 var KW_BASE=[["jewelry",3],["jewellery",3],["bangle",3],["bracelet",3],["ring",3],["chain",3],["close",1],["background",1],["top",1]];
-var KW_SOFT={close:1,up:1,soft:1,light:1,dark:1,still:1,life:1,detail:1,sharp:1,focus:1,reflection:1,indoor:1,
- horizontal:1,vertical:1,view:1,front:1,top:1,side:1,back:1,overhead:1,flat:1,lay:1,jewelry:1,jewellery:1,
- accessory:1,hand:1,wrist:1,finger:1,nail:1,fingernail:1,fingernails:1,gold:1,golden:1,silver:1,black:1,grey:1,
- gray:1,beige:1,long:1,sleeved:1,stacked:1,stack:1,display:1,stand:1,coin:1};
+var KW_SOFT={close:1,up:1};   /* every other word has to be in the caption */
 function kwPolish(kw,vis,desc){
   var t=(String(desc||"")+" "+(vis||[]).join(" ")).toLowerCase().replace(/\s+/g," ");
   var pool=(kw||[]).map(function(k){return String(k==null?"":k).toLowerCase().replace(/\s+/g," ").trim()}).filter(Boolean);
@@ -251,7 +248,8 @@ app = app.replace(old_single, new_single, 1)
 
 _i = app.index('"description: ONE stock caption')
 _j = app.index('\n  "', _i)
-_new_desc = '"description: ONE stock caption of 25 to 40 words, one sentence that ends with a full stop. Build it in this shape: the framing, then \\" of \\", then the visible subject (the body part or the object), then \\" with \\" and the jewellery or object, then \\" on \\" and the clothing when the subject is a body part, then \\" against a \\" and the background. Inside that one sentence name every one of these that is actually visible: the body part or the object; the clothing with its type, colour, sleeve and texture; the metal or material with its colour and kind; the background colour and kind; the light and the direction (soft light, studio lighting, vertical, flat lay) and the composition (close up, macro); the details of the piece that show (how many, the shape, the ornament); the nails or the skin when they show. Say only what is in that photo: if it is not visible it is not written. Never write person, people or model when the photo shows a body part. Never put sleeve, cuff, hem or collar after wearing. Never start with She, He, They, It, Her or His. No mood words, no second sentence, no brand names, no file names, no words like professional, beauty model or professional makeup."'
+_new_desc = '"description: TWO or THREE sentences of 35 to 60 words that describe this one photo in detail, ending with a full stop. Say the framing and the visible subject (the body part or the object); the clothing with type, colour, sleeve and texture; the metal or material with colour and kind; the background colour and kind; the light and the direction and the composition; the details that show (how many, the shape, the ornament, the nails, the skin). Write it as plain description, never a list, and say only what is in that photo: if it is not visible it is not written. Name the trade word for what you see when the photo really shows it (a manicure, nail polish, nail art, cosmetics) because that is the same thing by another name. Never write person, people or model when the photo shows a body part. Never start with She, He, They, It, Her or His. No mood words, no brand names, no file names, no words like professional, beauty model or professional makeup."'
+
 app = app[:_i] + _new_desc + app[_j:]
 
 # ---- 11) the model proposes the keywords, the code validates them against its own caption
@@ -295,7 +293,7 @@ app = app.replace(_old2, _new2, 1)
 # ---- 12) the model proposes 25 to 35 real phrases, the validator keeps the ones the caption backs
 _i2 = app.index('"keywords: "+(BATCH_KW+10)')
 _j2 = app.index('\n  "', _i2)
-_new_kw = '"keywords: 25 to 35 short, real search phrases, two or three words each, most important first. Every phrase must name something your own description of that image also says: the visible part, the clothing, the metal or material, the colour together with its thing, the background, the light, the composition, the details of the piece. No single generic word, no colour on its own, no finish or quality nobody can see, no phrase that would fit any other photo."'
+_new_kw = '"keywords: 25 to 35 short, real search phrases, two or three words each, most important first. Every phrase must name something your own description of that image also says: the visible part, the clothing, the metal or material, the colour together with its thing, the background, the light, the composition, the details of the piece. No single generic word, no colour on its own, the trade word for what the photo shows when the description says it (manicure, nail polish, nail art, cosmetics, beauty), no finish or quality nobody can see, no phrase that would fit any other photo."'
 app = app[:_i2] + _new_kw + app[_j2:]
 
 # ---- 13) one retry for a thin caption, and a cache-busting stamp
