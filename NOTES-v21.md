@@ -123,3 +123,11 @@
   kwGate+kwTopUp on e0.keywords (the fix is in build44.py but untested end-to-end); (3) re-test the bangle fixture,
   publish v42+v44 together, send the full 50-word list + md5.
 - Live is still v41: commit 61f25c5, md5 55b688b5c63247a20c7a34b29d268490.
+
+## v45 (published, commit f14a25b, live md5 ce3565a50af618994fbacc98f30f85f7)
+- builder: bench/build45.py over readable/index.html (base = published v44 source). Note: the KEYWORD list is shaped twice - normBatchEntry and, last, repairRowKw (repair pass rewrites every done row at export). Patching only normBatchEntry changes nothing visible.
+- kwPolish(kw,vis,desc): one camera angle, one orientation, singular/plural follows the photo text, and every word must trace to desc/vis or be an allowed trade word.
+- kwBuild(base,vis,desc): candidate pool = base + kwFromPhoto + kwPieceWords + KW_OK, then kwPolish, then slice(50). Building the pool first and filtering once is what gets to 50; topping up before filtering just fills with junk that then gets deleted.
+- KW_PIECE: piece-level words each gated on a visible token (gold/metal -> tone, plated, polished/brushed, metallic finish; crystal -> faceted/inlay; bangle -> round/oval/open/hinged, set, cuff/rigid bracelet, stack).
+- fashion, manicure, beauty, makeup, portrait, e-commerce, pattern removed from KW_OK.
+- Result on the bangle entry: 50 keywords, 0 flags, desc unchanged, 10/10 rows done.
