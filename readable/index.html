@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-cGDWihARdLVrk3eJpTj1w69BvrEQRmoRuwCQ027Nbho='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-TUVzre2y3gBsfmOfVzTFgXLh+JgJFLRn1Bc7WXrVTpc='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -486,6 +486,19 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
+var BUILD_STAMP="v51";
+(function(){
+  try{
+    fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
+      t=String(t||"").trim();
+      if(!t)return;
+      if(t===BUILD_STAMP){try{sessionStorage.removeItem("stamp_reload")}catch(e){}return}
+      if(sessionStorage.getItem("stamp_reload")===t)return;    /* one reload per build, never a loop */
+      sessionStorage.setItem("stamp_reload",t);
+      location.replace(location.pathname+"?v="+encodeURIComponent(t));
+    }).catch(function(){});
+  }catch(e){}
+})();
 var lang="en",prefs={lang:"",theme:"auto",parallel:3,model:"",models:[],reviewAI:false,gapReview:false,descMax:200,dailyCap:50,proxy:false,slot:1};
 function t(k,v){
   var s=(LOCALES[lang]&&LOCALES[lang][k]);
@@ -2801,6 +2814,21 @@ function uniqDesc(o,used){
   used[k]=1;
   return {description:d,changed:d!==String(o.description||""),dup:true};
 }
+function batchPromptRich(n){
+  return batchPrompt(n)+" RICHER: that caption came back too thin. Describe the SAME image again in 35 to 40 words, one sentence with a full stop, naming every visible thing: the body part or the object, the clothing with type, colour, sleeve and texture, the metal or material with colour and kind, the background colour and kind, the light and the direction and the composition, the details of the piece, the nails or the skin. Nothing that is not visible.";
+}
+function writeWithRetry(g,st){
+  var e=normBatchEntry(g.e);
+  if(e&&(e.keywords||[]).length>=15)return writeBatchItem(g.x,e);
+  if(g.x.q.descRetry)return writeBatchItem(g.x,e||g.e);
+  g.x.q.descRetry=true;                                       /* one retry per photo, never more: quota */
+  return callModel([g.x.b64],batchPromptRich(1),BATCH_SCHEMA,ctl.batchLed,"richer caption for one photo").then(function(j3){
+    var a3=null;try{a3=modelText(j3)}catch(err){a3=null}
+    var e3=(Array.isArray(a3)&&a3[0])?normBatchEntry(a3[0]):null;
+    if(e3&&(!e||(e3.keywords||[]).length>(e.keywords||[]).length))return writeBatchItem(g.x,e3);
+    return writeBatchItem(g.x,e||g.e);
+  },function(){return writeBatchItem(g.x,e||g.e)});
+}
 function writeBatchItem(x,e0){
   var e=normBatchEntry(e0);
   if(!e){e={description:trimDesc(cleanText((e0&&e0.description)||""),prefs.descMax),keywords:[],category:"Miscellaneous",categories:normCats((e0&&e0.categories)||[]),rebuilt:true};
@@ -2858,7 +2886,7 @@ function processBatch(qs,st){
       var good=[],bad=[],noThumb=[];
       todo.forEach(function(x,i){if(batchEntryOk(arr[i]))good.push({x:x,e:arr[i]});else bad.push(x)});
       return good.reduce(function(p,g){return p.then(function(){
-        return writeBatchItem(g.x,g.e).then(function(){ctl.done++;noteDone();progress();
+        return writeWithRetry(g,st).then(function(){ctl.done++;noteDone();progress();
           var w=items.get(g.x.hash);if(w&&!(w.thumb instanceof Blob))noThumb.push({file:g.x.q.file,it:w});
         })
       })},Promise.resolve()).then(function(){

@@ -297,6 +297,42 @@ _i2 = app.index('"keywords: "+(BATCH_KW+10)')
 _j2 = app.index('\n  "', _i2)
 _new_kw = '"keywords: 25 to 35 short, real search phrases, two or three words each, most important first. Every phrase must name something your own description of that image also says: the visible part, the clothing, the metal or material, the colour together with its thing, the background, the light, the composition, the details of the piece. No single generic word, no colour on its own, no finish or quality nobody can see, no phrase that would fit any other photo."'
 app = app[:_i2] + _new_kw + app[_j2:]
+
+# ---- 13) one retry for a thin caption, and a cache-busting stamp
+RETRY = r"""function batchPromptRich(n){
+  return batchPrompt(n)+" RICHER: that caption came back too thin. Describe the SAME image again in 35 to 40 words, one sentence with a full stop, naming every visible thing: the body part or the object, the clothing with type, colour, sleeve and texture, the metal or material with colour and kind, the background colour and kind, the light and the direction and the composition, the details of the piece, the nails or the skin. Nothing that is not visible.";
+}
+function writeWithRetry(g,st){
+  var e=normBatchEntry(g.e);
+  if(e&&(e.keywords||[]).length>=15)return writeBatchItem(g.x,e);
+  if(g.x.q.descRetry)return writeBatchItem(g.x,e||g.e);
+  g.x.q.descRetry=true;                                       /* one retry per photo, never more: quota */
+  return callModel([g.x.b64],batchPromptRich(1),BATCH_SCHEMA,ctl.batchLed,"richer caption for one photo").then(function(j3){
+    var a3=null;try{a3=modelText(j3)}catch(err){a3=null}
+    var e3=(Array.isArray(a3)&&a3[0])?normBatchEntry(a3[0]):null;
+    if(e3&&(!e||(e3.keywords||[]).length>(e.keywords||[]).length))return writeBatchItem(g.x,e3);
+    return writeBatchItem(g.x,e||g.e);
+  },function(){return writeBatchItem(g.x,e||g.e)});
+}
+"""
+app = app.replace('function writeBatchItem(', RETRY + 'function writeBatchItem(', 1)
+app = app.replace('        return writeBatchItem(g.x,g.e).then(function(){ctl.done++;noteDone();progress();',
+                  '        return writeWithRetry(g,st).then(function(){ctl.done++;noteDone();progress();', 1)
+BUILD = r"""var BUILD_STAMP="v51";
+(function(){
+  try{
+    fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
+      t=String(t||"").trim();
+      if(!t)return;
+      if(t===BUILD_STAMP){try{sessionStorage.removeItem("stamp_reload")}catch(e){}return}
+      if(sessionStorage.getItem("stamp_reload")===t)return;    /* one reload per build, never a loop */
+      sessionStorage.setItem("stamp_reload",t);
+      location.replace(location.pathname+"?v="+encodeURIComponent(t));
+    }).catch(function(){});
+  }catch(e){}
+})();
+"""
+app = app.replace('var lang="en",prefs={', BUILD + 'var lang="en",prefs={', 1)
 # ---- 6) CSP hashes after the last edit
 SCRIPT_RE = re.compile(r'<script\b([^>]*)>([\s\S]*?)</script>')
 _scripts = [m.group(2) for m in SCRIPT_RE.finditer(app)]
