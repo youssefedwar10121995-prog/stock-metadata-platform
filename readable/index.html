@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-5Hsfxobcc1UYOPQfMIgy8UAvTcIu9dqmneTxa22s/Lg='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-n9TpCyTGQ+LpLqraIXLQ/lrL7djNk/sVZAKuEtEykS8='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -2032,6 +2032,44 @@ function descSuspect(d){
   if(m&&!WEARER.test(m[1]))return "subject";
   return "";
 }
+/* ---------- articles that fit the noun ----------
+   "a lipstick" and "a long hair" and "a arms raised" are the kind of English that made him stop the upload.
+   Mass nouns and plurals take no article; only a countable singular thing gets "a" or "an". */
+var MASS_HEAD=/^(lipstick|makeup|blush|gloss|hair|skin|jewelry|jewellery|fabric|satin|silk|denim|leather|polish|eyeshadow|mascara|foundation|nails|highlights|manicure|arms|hands|fingers|rings|earrings|bracelet|necklace|water|coffee|food|freckles|head|face|lips|eyes|shoulders|legs)$/;
+function art(x){
+  x=String(x||"").trim();
+  if(!x)return x;
+  if(/^(a|an|the|one|two|three|four|five|several|many|some|\d+)\b/i.test(x))return x;
+  var toks=x.toLowerCase().split(" "),head=toks[toks.length-1];
+  var GARM=/^(top|shirt|blouse|dress|jacket|blazer|jeans|trousers|skirt|coat|sweater|hoodie|suit|corset|halter|gown|cardigan|shorts|leggings|jumpsuit|bra|bikini|robe|vest|necklace|ring|bracelet|earring|scarf|hat|bag)$/;
+  if(GARM.test(head))return withArt(x);                /* a countable thing: "a silver satin top" */
+  var mass=toks.some(function(t){return MASS_HEAD.test(t)||(/[^s]s$/.test(t)&&!/^(glass|dress|grass|class|canvas)$/.test(t))});
+  if(mass)return x;                                    /* "lipstick", "long hair", "arms raised", "head tilted back" */
+  return withArt(x);
+}
+/* the caption is assembled, then shortened until it fits without cutting a phrase in half */
+var CAP_DANGLE=/^(against|with|and|in|on|of|at|a|an|the|by|from|near|over|under|to)$/i;
+function capAssemble(shot,subj,wear,withs,bg){
+  var parts=[shot+" of "+subj];
+  if(wear)parts.push("wearing "+art(wear));
+  if(withs.length)parts.push((wear?", with ":"with ")+withs.map(art).join(" and "));
+  if(bg)parts.push("against a "+String(bg).replace(/^(a|an|the)\s+/i,""));
+  var out=parts.join(" ").replace(/\s+/g," ").trim();
+  var w=out.split(" ");
+  while(w.length&&CAP_DANGLE.test(w[w.length-1]))w.pop();
+  return cap1(w.join(" "));
+}
+function capBuild(shot,subj,wear,withs,bg){
+  var bgShort=bg?String(bg).split(" ").slice(-1)[0]:"";        /* "dark brown background" -> "background" */
+  var tries=[[withs.slice(0,2),bg],[withs.slice(0,1),bg],[withs.slice(0,2),bgShort],[withs.slice(0,1),bgShort],[[],bg],[],[]];
+  for(var i=0;i<tries.length;i++){
+    var pair=tries[i]||[];
+    var out=capAssemble(shot,subj,wear,pair[0]||[],pair[1]===undefined?bg:pair[1]);
+    var wc=out.split(" ").filter(Boolean).length;
+    if(wc>=9&&wc<=19&&!CAP_DANGLE.test(out.split(" ").pop()))return out;
+  }
+  return capAssemble(shot,subj,wear,withs.slice(0,1),bg);
+}
 function batchDesc(e,vis){
   var d=cleanText((e&&e.description)||"");
   var w=vis.join(" ").toLowerCase();
@@ -2067,6 +2105,7 @@ function batchDesc(e,vis){
   var hum=(w.match(HUMANISH)||[])[0]||"",hand=(w.match(HANDISH)||[])[0]||"",ani=(w.match(ANIMALISH)||[])[0]||"";
   /* a light or a backdrop is never the thing a photo is of: pick the real subject first */
   var props=items.filter(function(x){return !/\b(light|lighting|daylight|sunlight|shadow|shadows|soft|warm|cool)\b/i.test(x)});
+  items=props;                                                   /* a light is never the thing the photo is of */
   var subj="";
   if(hum)subj=withArt(hum);
   else if(hand)subj="a hand";
@@ -2083,19 +2122,10 @@ function batchDesc(e,vis){
     if(tk.some(function(q){return q.length>2&&subjTok.indexOf(q)>=0}))return false;   /* not the subject again */
     return true;
   });
-  var core=[shot+" of "+subj];
-  if(wear)core.push("wearing "+withArt(wear));
-  if(withs.length)core.push((wear?", with ":" with ")+withs.slice(0,2).map(withArt).join(" and "));
-  if(bg)core.push("against a "+String(bg).replace(/^(a|an|the)\s+/i,""));
-  var out1=descFit(cap1(core.join(" ")));
-  if(descSuspect(out1)==="repeat"){
-    core=[shot+" of "+subj];
-    if(wear)core.push("wearing "+withArt(wear));
-    if(bg)core.push("against a "+String(bg).replace(/^(a|an|the)\s+/i,""));
-    out1=descFit(cap1(core.join(" ")));
-  }
+  var out1=descFit(capBuild(shot,subj,wear,withs,bg));
+  if(descSuspect(out1)==="repeat")out1=descFit(capBuild(shot,subj,wear,[],bg));
   if(out1.split(" ").filter(Boolean).length>=9)return out1;
-  var core2=shot+" of "+subj+(wear?" wearing "+withArt(wear):"")+(withs.length?" with "+withs.slice(0,3).join(", "):"")+(bg?" against a "+bg:"")+(light?" in "+light:"");
+  var core2=shot+" of "+subj+(wear?" wearing "+art(wear):"")+(withs.length?" with "+withs.slice(0,2).map(art).join(" and "):"")+(bg?" against a "+bg:"")+(light?" in "+light:"");
   return descFit(cap1(core2));
 }
 /* the caption shape plus: every body part the caption names must be in that photo's visible list */
@@ -2431,6 +2461,7 @@ function normBatchEntry(e){
   if(kw.length<BATCH_KW)kw=kwClean(suffixCollapse(batchTopUp(kw,vis,d,cats[0]))).slice(0,PLATFORM.kwMax);
   if(kw.length<BATCH_KW)kw=kwClean(batchTopUp(kw,vis,d,cats[0])).slice(0,PLATFORM.kwMax);
   if(!kw.length)return null;                                  /* nothing usable: let the run retry this photo */
+  if(kw.length<BATCH_KW)return null;                           /* under 50 after every top-up: retry, never save it short */
   return {description:d,keywords:kw,category:cats[0],categories:cats,visible:vis,rebuilt:rebuilt};
 }
 function batchEntryOk(e){return !!normBatchEntry(e)}
