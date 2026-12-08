@@ -1,0 +1,22 @@
+/* Category terms: true on any photo of this kind, and only on a photo of this kind.
+   Each one still needs its own evidence in the caption, so a bracelet caption gets "jewelry"
+   and a landscape caption gets nothing. */
+var CAT_TERMS=[
+ {words:["jewelry","fashion","accessory","luxury"],need:/\b(bangle|bracelet|ring|rings|necklace|pendant|earring|chain|charm|crystal|gem|jewel|jewellery|nail|nails|manicure|beauty|cosmetic|polish)\b/},
+ {words:["close up"],need:/\b(close|detail|macro)\b/},
+ {words:["product photo"],need:/\b(studio|background|product|display|stand|surface)\b/},
+ {words:["no people"],need:/\b(background|studio|surface|display|stand|product)\b/,skip:/\b(hand|hands|wrist|wrists|finger|fingers|arm|arms|leg|legs|foot|feet|neck|ear|ears|shoulder|shoulders|face|lips|eyes|skin|nail|nails|fingernail|fingernails)\b/},
+ {words:["copy space"],need:/\b(plain|background|surface|space)\b/},
+ {words:["shiny"],need:/\b(polish|polished|gloss|glossy|shine|shiny|reflect|reflection|metal)\b/},
+ {words:["handmade"],need:/\b(hand ?made|hand ?crafted)\b/}
+];
+function kwCatTerms(desc){
+  var D=String(desc||"").toLowerCase();
+  var out=[];
+  CAT_TERMS.forEach(function(g){
+    if(!g.need.test(D))return;
+    if(g.skip&&g.skip.test(D))return;
+    g.words.forEach(function(w){if(!kwBanned(w)&&out.indexOf(w)<0)out.push(w)});
+  });
+  return out;
+}

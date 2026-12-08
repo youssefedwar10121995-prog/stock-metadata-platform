@@ -316,7 +316,7 @@ function writeWithRetry(g,st){
 app = app.replace('function writeBatchItem(', RETRY + 'function writeBatchItem(', 1)
 app = app.replace('        return writeBatchItem(g.x,g.e).then(function(){ctl.done++;noteDone();progress();',
                   '        return writeWithRetry(g,st).then(function(){ctl.done++;noteDone();progress();', 1)
-BUILD = r"""var BUILD_STAMP="v54";
+BUILD = r"""var BUILD_STAMP="v55";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -355,6 +355,12 @@ app = app.replace(_old_pol, _new_pol, 1)   # the polish step accepts a synonym o
 
 app = app.replace('    var d=fixCaptionSafe(it.description||"");',
  '    var d=fixCaptionSafe(it.description||"");\n    if(d.length>200)d=trimDesc(d,200);                     /* the Shutterstock description column stops at 200 characters */', 1)
+# ---- 15) category terms, gated by the caption and appended after validation
+_cat = open('bench/catterms_js.txt').read()
+app = app.replace('function kwValidate(', _cat + 'function kwValidate(', 1)
+_oldret = '  return kwPolish(out,[],desc);'
+_newret = '  var pol=kwPolish(out,[],desc);\n  kwCatTerms(desc).forEach(function(w){if(pol.indexOf(w)<0&&!kwBanned(w))pol.push(w)});\n  return pol;'
+app = app.replace(_oldret, _newret, 1)
 # ---- 6) CSP hashes after the last edit
 SCRIPT_RE = re.compile(r'<script\b([^>]*)>([\s\S]*?)</script>')
 _scripts = [m.group(2) for m in SCRIPT_RE.finditer(app)]

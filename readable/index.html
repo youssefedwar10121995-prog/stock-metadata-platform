@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-f60WznePOURJPZgD2OThint7nt0Db/3FHC3tu9v2POE='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-ednZpBU8n7NqFHfjKv1oSWcYNi8pKuGTPWKpj85dQi4='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -486,7 +486,7 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
-var BUILD_STAMP="v54";
+var BUILD_STAMP="v55";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -2691,6 +2691,28 @@ function kwSupported(w,toks){
   for(var i=0;i<fam.length;i++){if(toks.indexOf(String(fam[i]).replace(/s$/,""))>=0)return true}
   return false;
 }
+/* Category terms: true on any photo of this kind, and only on a photo of this kind.
+   Each one still needs its own evidence in the caption, so a bracelet caption gets "jewelry"
+   and a landscape caption gets nothing. */
+var CAT_TERMS=[
+ {words:["jewelry","fashion","accessory","luxury"],need:/\b(bangle|bracelet|ring|rings|necklace|pendant|earring|chain|charm|crystal|gem|jewel|jewellery|nail|nails|manicure|beauty|cosmetic|polish)\b/},
+ {words:["close up"],need:/\b(close|detail|macro)\b/},
+ {words:["product photo"],need:/\b(studio|background|product|display|stand|surface)\b/},
+ {words:["no people"],need:/\b(background|studio|surface|display|stand|product)\b/,skip:/\b(hand|hands|wrist|wrists|finger|fingers|arm|arms|leg|legs|foot|feet|neck|ear|ears|shoulder|shoulders|face|lips|eyes|skin|nail|nails|fingernail|fingernails)\b/},
+ {words:["copy space"],need:/\b(plain|background|surface|space)\b/},
+ {words:["shiny"],need:/\b(polish|polished|gloss|glossy|shine|shiny|reflect|reflection|metal)\b/},
+ {words:["handmade"],need:/\b(hand ?made|hand ?crafted)\b/}
+];
+function kwCatTerms(desc){
+  var D=String(desc||"").toLowerCase();
+  var out=[];
+  CAT_TERMS.forEach(function(g){
+    if(!g.need.test(D))return;
+    if(g.skip&&g.skip.test(D))return;
+    g.words.forEach(function(w){if(!kwBanned(w)&&out.indexOf(w)<0)out.push(w)});
+  });
+  return out;
+}
 function kwValidate(desc,proposed){
   var D=kwWords(desc);
   var hasJewel=KW_JEWEL.test(D);
@@ -2715,7 +2737,9 @@ function kwValidate(desc,proposed){
     if(!ok)return;                                            /* a word the caption never used */
     if(out.indexOf(t)<0)out.push(t);
   });
-  return kwPolish(out,[],desc);
+  var pol=kwPolish(out,[],desc);
+  kwCatTerms(desc).forEach(function(w){if(pol.indexOf(w)<0&&!kwBanned(w))pol.push(w)});
+  return pol;
 }
 function kwTopUp(kw,vis,desc){return kw}
 function kwOverlapCap(kw,vis){
