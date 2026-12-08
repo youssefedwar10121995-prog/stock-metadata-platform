@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-XzqlvqW5n7GuDPOpWwxobPN9YI/+G9NNsGgpQe3e9tg='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-oxhKs5RhrOiefQdsNB6vz2BQr/uOtRc+k4rty7wnyFc='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
-<link rel="manifest" href="manifest.webmanifest?v=v59">
+<link rel="manifest" href="manifest.webmanifest?v=v60">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
@@ -528,7 +528,7 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
-var BUILD_STAMP="v59";
+var BUILD_STAMP="v60";
 function showOldVersion(t){
   try{
     var ar=(typeof lang!=="undefined"&&lang==="ar")||String(navigator.language||"").slice(0,2)==="ar";
@@ -2004,7 +2004,9 @@ function batchPrompt(n){
   return "Describe each attached photo for Shutterstock. Reply with JSON only: an array of exactly "+n+" objects, in the same order as the photos, each with the keys title, description, keywords, category.\n"+
   "title: 5 to 8 words in English, what the photo shows.\n"+
   "description: 2 to 3 sentences in English, 30 to 50 words, only what is visible: the subject, the colours, the materials, the background, the light.\n"+
-  "keywords: 20 to 30 keywords in English, lowercase, single words or 2 to 3 word phrases, the most important first, only things that are visible in THIS photo. No brand names, no people's names, no camera settings, no full sentences.\n"+
+  "keywords: 20 to 30 keywords in English, lowercase, the most important first. Every keyword must point at something you can SEE in that photo: the object, its material, its colour, the body part it sits on, the background, the light. Use nouns and plain descriptors, and make two or three of them a compound phrase the buyers search for (gold bangle, crystal bracelet, silver ring, beige background). No sentences, no brand names, no people's names, no camera settings.\n"+
+  "NEVER write these, they are filler that describes no photo: no people, detail shot, simple design, style, adornment, refined, simple, elegant, beautiful, composition, lighting, concept, background texture.\n"+
+  "Write \"copy space\" only if a large empty area really is visible in that photo. Write \"macro\" only if the photo really is an extreme close-up. Otherwise leave both out.\n"+
   "category: exactly one of: "+SS_CATS.join(", ")+".\n"+
   "English only. Nothing outside the JSON.";
 }
@@ -2878,6 +2880,10 @@ function batchFillCands(vis,desc){
   if(/\blight\b/.test(w)){add("studio light");add("soft light")}
   return out;
 }
+var KW_SPAM=["no people","detail shot","simple design","style","adornment","refined","simple","elegant","beautiful",
+ "composition","lighting","concept","background texture","photography","photo","image","picture","close up shot","closeup"];
+var KW_SPAM_MAP={};KW_SPAM.forEach(function(w){KW_SPAM_MAP[w]=1});
+function kwSpam(t){return !!KW_SPAM_MAP[String(t||"").toLowerCase().replace(/\s+/g," ").trim()]}
 function normBatchEntry(e){
   /* One request, one answer. The model writes the title, the description and 20-30 keywords;
      the app only cleans punctuation, drops repeats, and drops a name it may not print. */
@@ -2890,6 +2896,7 @@ function normBatchEntry(e){
     var t=String(x==null?"":x).toLowerCase().replace(/[^a-z0-9\s-]/g," ").replace(/-/g," ").replace(/\s+/g," ").trim();
     if(!t||t.length<2)return;
     if(BRANDS.test(t))return;                     /* a brand or a person's name never ships */
+    if(kwSpam(t))return;                          /* filler that describes no photo */
     if(kw.indexOf(t)>=0)return;                   /* a repeat */
     kw.push(t);
   });
@@ -3233,7 +3240,7 @@ function repairRowKw(it){
   var out=[],seen={};
   (it.keywords||[]).forEach(function(x){
     var t=String(x==null?"":x).toLowerCase().replace(/[^a-z0-9\s-]/g," ").replace(/-/g," ").replace(/\s+/g," ").trim();
-    if(!t||seen[t]||BRANDS.test(t))return;seen[t]=1;out.push(t);
+    if(!t||seen[t]||BRANDS.test(t)||kwSpam(t))return;seen[t]=1;out.push(t);
   });
   return out;
 }
