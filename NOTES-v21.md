@@ -131,3 +131,12 @@
 - KW_PIECE: piece-level words each gated on a visible token (gold/metal -> tone, plated, polished/brushed, metallic finish; crystal -> faceted/inlay; bangle -> round/oval/open/hinged, set, cuff/rigid bracelet, stack).
 - fashion, manicure, beauty, makeup, portrait, e-commerce, pattern removed from KW_OK.
 - Result on the bangle entry: 50 keywords, 0 flags, desc unchanged, 10/10 rows done.
+
+## v47 (published, commit 44041ef, live md5 b1457ff53b04aed7a27eb7c389706f4d)
+- The keyword tail is dead at the source. normBatchEntry and repairRowKw both call kwDerive(desc,vis); kwDerive reads the CAPTION ONLY (singles, bigrams, trigrams from the caption text) and kwPolish then enforces: one camera angle, one orientation, one shape, one closure, one metal, plural only where the caption says more than one, base words (jewelry/bangle/bracelet/ring/chain/close/background/top) capped at 3 (or 1).
+- Emptied so nothing can add a word: KW_SYN={}, KW_PIECE=[], REPAIR_TAIL=[], KW_OK={}; stubbed: kwFromPhoto -> [], kwTopUp -> kw, kwPieceWords -> []. "gold tone"/"gold plated" removed from KW_COLOR.
+- KW_BAN carries the filler he rejected (beauty/skincare/body/people/portrait/lifestyle/fashion/manicure/photo shoot/photo studio/pattern...).
+- finishSentence() completes a caption cut by the model (pops dangling prepositions/adjectives/participles, adds ".").
+- One photo per request stays (BATCH_MAX=1). Settings has a new field sCap = prefs.dailyCap (default 50); batchWorker stops at the cap. Export floor KW_MIN_OK lowered 15 -> 5, so a thin but honest row still exports.
+- Counts are now caption-bound: 4-15 words for the five sample captions. That is the point; more real words means richer captions, not a top-up.
+- Gotcha hit twice: kwPolish(kw,vis,desc) arg order - passing (out,desc,string) throws "(vis||[]).join is not a function" and every row retries forever, which looks like a hang in metatest. Also emptying an OBJECT var (KW_SYN) with a bracket matcher leaves "};," and kills the whole page; use brace matching.
