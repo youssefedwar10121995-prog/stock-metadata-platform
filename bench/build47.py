@@ -316,7 +316,7 @@ function writeWithRetry(g,st){
 app = app.replace('function writeBatchItem(', RETRY + 'function writeBatchItem(', 1)
 app = app.replace('        return writeBatchItem(g.x,g.e).then(function(){ctl.done++;noteDone();progress();',
                   '        return writeWithRetry(g,st).then(function(){ctl.done++;noteDone();progress();', 1)
-BUILD = r"""var BUILD_STAMP="v51";
+BUILD = r"""var BUILD_STAMP="v52";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
