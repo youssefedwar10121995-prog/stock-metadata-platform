@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-m0Nmc+dMeybkem1XRWC8x4bwzEXc3Q2qS59sHveIuEA='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-EL4hwEoOYXnHpi/0SIvUJzktckF/o53zPoe6s9Wgk1E='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -181,6 +181,7 @@ body:not(.pg) #foot{padding-bottom:84px}
     <p class="muted" id="agNote"></p>
     <p class="muted" id="expInfo"></p>
     <div class="row"><button class="pri grow" id="bExport"></button></div>
+    <div class="row"><button class="pri grow" id="bExportShutter"></button></div>
     <div class="row"><button class="grow" id="bExportAll"></button></div>
     <p class="muted small" id="expAllInfo"></p>
   </div>
@@ -2450,8 +2451,10 @@ function batchTopUp(kw,vis,desc,cat){
   kw.forEach(function(k){seen[k]=1;stemSeen[key(k)]=1;var f=kwFamily(k);if(f)famCount[f]=(famCount[f]||0)+1});
   /* his rule now: never fewer than 50. One word per meaning first; if the photo is too plain for 50
      different meanings, allow a second and then a third form of the same meaning rather than stop short. */
-  [1,2,3,4,5].forEach(function(budget){
-    if(kw.length>=BATCH_KW)return;
+  for(var bi=0;bi<5;bi++){
+    var budget=bi+1;
+    if(kw.length>=BATCH_KW)break;
+    var before=kw.length;
     TOPUP_POOL.forEach(function(p){
       if(kw.length>=BATCH_KW)return;
       var t=p[0],f=kwFamily(t);
@@ -2463,7 +2466,8 @@ function batchTopUp(kw,vis,desc,cat){
       if(f)famCount[f]=(famCount[f]||0)+1;
       seen[t]=1;kw.push(t);
     });
-  });
+    if(kw.length===before)break;                 /* another pass would add nothing: stop instead of rescanning */
+  }
   if(kw.length<BATCH_KW)kw=tailFill(kw,cat);       /* the plain trade words, only when the photo is that plain */
   return kw;
 }
@@ -2963,6 +2967,27 @@ function exportAllRows(){
     n++;if(bad)rev++;
   });
   return {rows:rows,n:n,rev:rev,minkw:n?minkw:0};
+}
+/* Shutterstock's own template (help article 10617486, updated 8 Sep 2026): A Filename, B Description,
+   C Keywords, D Categories (one or two, comma separated, from their list), E Illustration, F Mature Content,
+   G Editorial. Only rows that pass every check go in, so the file can be uploaded as it is. */
+function exportShutterCsv(){
+  var rows=[["Filename","Description","Keywords","Categories","Illustration","Mature Content","Editorial"]],n=0,skipped=0;
+  var arr=[];
+  items.forEach(function(it){if(it.status==="done"&&!it.trash)arr.push(it)});
+  arr.sort(function(a,b){return (a.names||[a.name])[0]<(b.names||[b.name])[0]?-1:1});
+  arr.forEach(function(it){
+    var d=fixCaptionSafe(it.description||"");
+    if(descSuspect(d)||validate(it).length||(it.keywords||[]).length<BATCH_KW){skipped++;return}
+    var cats=(it.categories&&it.categories.length?it.categories:[it.category]).slice(0,2).join(", ");
+    rows.push([(it.names||[it.name])[0],d,(it.keywords||[]).join(", "),cats,"No","No","No"]);
+    n++;
+  });
+  if(!n){banner(L2("مفيش صفوف عدّت الفحص، شوف تبويب النتائج","No row passed the checks, see the results tab"),"exp",true);return}
+  var txt="\ufeff"+rows.map(function(r){return r.map(csvCell).join(",")}).join("\r\n")+"\r\n";
+  download("shutterstock-upload-"+stamp()+".csv",txt,"text/csv;charset=utf-8");
+  banner(L2("اتصدّر "+n+" صف جاهز للرفع"+(skipped?"، و"+skipped+" صف مستبعد للمراجعة":""),
+            "Exported "+n+" upload-ready rows"+(skipped?", "+skipped+" held back for review":"")),"exp",!skipped);
 }
 function exportAllCsv(){
   var r=exportAllRows();
@@ -3520,6 +3545,8 @@ function wire(){
   Array.prototype.forEach.call(document.querySelectorAll("input[name=expMode]"),function(r){r.onchange=renderExportInfo});
   $("bExport").onclick=doExport;
   $("bExportAll").onclick=exportAllCsv;
+  $("bExportShutter").onclick=exportShutterCsv;
+  if($("bExportShutter"))$("bExportShutter").textContent=L2("تصدير ملف شاترستوك (CSV جاهز للرفع)","Shutterstock CSV (ready to upload)");
   if($("bExportAll"))$("bExportAll").textContent=L2("تصدير كل الصور (Excel/CSV)","Export every photo (Excel/CSV)");
   $("sLang").onchange=function(){setLang(this.value)};
   $("sTheme").onchange=function(){prefs.theme=this.value;applyTheme();savePrefs()};
