@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-aqkv/7C+x7nm/ohtrxpibQ1xJymLGX/gLufV7Bqvc4k='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-yDV/RCGCwwXit2ORlmGdJWyD1f7RrCgyparkbvyghfo='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -2095,8 +2095,8 @@ function batchKwCore(list,vis,desc,start){
 }
 /* two words that mean the same thing must never both be kept: the strongest (first) one stays */
 var KW_FAMILIES=[
-  ["closeup",/^(close up|closeup|close up view|close up shot|close up portrait|portrait close up|macro|detail shot|close up beauty)$/],
-  ["person",/^(woman|women|girl|female|lady|adult woman|young woman|person|people|adult|portrait|portrait photography|studio portrait|woman portrait|female portrait|man portrait|male portrait|beauty portrait)$/],
+  ["closeup",/^(close up|closeup|close up view|close up shot|close up portrait|portrait close up|macro|detail shot|close up beauty|lips close up|lip close up|lipstick close up|detail)$/],
+  ["person",/^(woman|women|girl|female|lady|adult woman|young woman|person|people|portrait|portrait photography|studio portrait|woman portrait|female portrait|man portrait|male portrait|beauty portrait)$/],
   ["touchface",/\b(touch|touching)\b.*\b(face|cheek|cheeks|chin|lips)\b|\b(face|cheek|cheeks|chin|lips)\b.*\b(touch|touching)\b/],
   ["studioshot",/^(studio|studio shot|studio photography)$/],
   ["light",/^(soft light|soft lighting|warm light|studio light)$/],
@@ -2104,7 +2104,10 @@ var KW_FAMILIES=[
   ["beauty",/^(beauty|beauty photography|beauty care|beauty shot)$/],
   ["makeup",/^(makeup|make up|cosmetics|cosmetic|cosmetic product|makeup product|makeup close up|makeup artist)$/],
   ["skincare",/^(skincare|skin care)$/],
-  ["bg",/^([a-z]+\s)?(background|backdrop)$/]
+  ["bg",/^([a-z]+\s)?(background|backdrop)$/],
+  ["outfit",/^([a-z]+\s)?outfit$/],
+  ["brick",/^(brick|brick wall|brick texture|wall texture)$/],
+  ["skinsurface",/^(skin|skin texture|skin close up|smooth skin|complexion)$/]
 ];
 var MATERIAL_W=/^(satin|silk|velvet|leather|denim|cotton|lace|linen|wool|chiffon|knit|mesh|sequin)$/;
 var GARMENT_HEAD=/^(blouse|shirt|top|dress|jacket|blazer|jeans|trousers|skirt|coat|sweater|hoodie|suit|corset|halter|gown|cardigan|shorts|leggings|jumpsuit|bra|bikini|robe|vest)$/;
@@ -2117,6 +2120,21 @@ function kwFamily(w){
   if(GARMENT_HEAD.test(last))return "g:"+last;        /* "white satin blouse", "satin blouse", "blouse": one garment */
   if(MATERIAL_W.test(last))return "m:"+last;         /* "brown satin", "gold satin", "satin": one fabric */
   return "";
+}
+function kwSuffix(a,b){                       /* "rings" is the tail of "silver rings": same meaning */
+  a=kwFold(a);b=kwFold(b);
+  if(!a||!b||a===b)return false;
+  return b.length>a.length&&b.slice(b.length-a.length-1)===" "+a;
+}
+function suffixCollapse(kw){                   /* keep the longer phrase, drop the bare tail */
+  var out=[];
+  (kw||[]).forEach(function(w){
+    var t=kwFold(w);if(!t)return;
+    if(out.some(function(o){return kwSuffix(t,o)}))return;      /* a longer twin is already kept */
+    out=out.filter(function(o){return !kwSuffix(o,t)});          /* drop shorter twins of this one */
+    out.push(t);
+  });
+  return out;
 }
 function collapseFamilies(kw){
   var seenFam={},out=[];
@@ -2132,6 +2150,34 @@ function collapseFamilies(kw){
    general words that fit it (portrait, beauty, makeup, studio...) in a fixed order, never filler. */
 var TOPUP_POOL=[
   ["portrait",/\b(woman|women|man|men|girl|boy|person|people)\b/],
+  ["adult",/\b(woman|women|man|men|girl|boy|person|people)\b/],
+  ["indoor",/\b(studio|background|backdrop|wall|room|window|light)\b/],
+  ["skin texture",/\b(skin|face|lips|cheek|close up|close-up|macro|beauty)\b/],
+  ["skin close up",/\b(close up|close-up|macro|detail)\b/],
+  ["complexion",/\b(skin|face|lips|cheek|complexion)\b/],
+  ["facial feature",/\b(face|lips|eyes|eye|nose|mouth|eyebrow|cheek|chin)\b/],
+  ["natural beauty",/\b(woman|women|girl|makeup|lips|skin|natural)\b/],
+  ["beauty routine",/\b(makeup|lips|lipstick|skin|cosmetic|skincare)\b/],
+  ["cosmetic product",/\b(lipstick|lip gloss|gloss|makeup|blush|foundation|eyeshadow|mascara)\b/],
+  ["makeup detail",/\b(makeup|lipstick|lips|blush|eyeshadow)\b/],
+  ["lip gloss",/\b(gloss|lip gloss|glossy)\b/],
+  ["lipstick shade",/\b(lipstick)\b/],
+  ["hair texture",/\bhair\b/],
+  ["hair styling",/\b(hair|hairstyle|hairdo)\b/],
+  ["fabric texture",/\b(satin|silk|fabric|cotton|lace|velvet|linen|wool|knit)\b/],
+  ["clothing detail",/\b(top|shirt|blouse|dress|jacket|blazer|jeans|trousers|skirt|coat|sweater|suit|corset|halter|sleeveless)\b/],
+  ["jewelry",/\b(earring|earrings|necklace|ring|bracelet|chain|jewellery)\b/],
+  ["sharp focus",/.*/],
+  ["copy space",/\b(plain|solid|empty|smooth)\b.*\b(background|backdrop)\b|\b(background|backdrop)\b.*\b(plain|solid|empty|smooth)\b/],
+  ["head and shoulders",/\b(woman|women|man|men|girl|boy)\b.*\b(close up|close-up|portrait|head|shoulders)\b/],
+  ["profile view",/\b(side view|profile|side|turned)\b/],
+  ["human body part",/\b(lips|face|hands|hand|neck|skin|chin|cheek)\b/],
+  ["texture",/\b(satin|silk|fabric|skin|close up|close-up|macro)\b/],
+  ["detail",/\b(close up|close-up|macro|detail)\b/],
+  ["beauty industry",/\b(makeup|lips|lipstick|skincare|skin|cosmetic)\b/],
+  ["glamour",/\b(woman|women|girl)\b.*\b(makeup|lipstick|fashion|gloss)\b/],
+  ["skin",/\b(skin|face|lips|cheek)\b/],
+  ["photography",/.*/],
   ["studio",/\blight\b|studio/],
   ["studio shot",/\blight\b|studio/],
   ["soft light",/\blight\b/],
@@ -2144,15 +2190,10 @@ var TOPUP_POOL=[
   ["nail care",/\b(manicure|nails?|nail polish)\b/],
   ["hair care",/\bhair\b/],
   ["natural makeup",/\b(lipstick|makeup|blush)\b/],
-  ["cosmetic",/\b(lipstick|makeup|blush)\b/],
   ["beauty photography",/\b(lipstick|makeup|blush|manicure)\b/],
   ["beauty portrait",/\b(woman|women|girl|man|men)\b/],
   ["close up portrait",/\b(close up|close-up|macro|detail)\b/],
-  ["woman portrait",/\b(woman|women|girl)\b/],
-  ["female portrait",/\b(woman|women|girl)\b/],
-  ["adult woman",/\b(woman|women)\b/],
   ["portrait photography",/\b(woman|women|man|men|girl|boy)\b/],
-  ["studio portrait",/\b(woman|women|man|men)\b/],
   ["lips close up",/\blips\b/],
   ["lipstick close up",/\b(lipstick|lip gloss)\b/],
   ["studio light",/\blight\b|studio/],
@@ -2163,7 +2204,43 @@ var TOPUP_POOL=[
   ["lip makeup",/\b(lipstick|lip gloss|lips)\b/],
   ["beauty care",/\b(lipstick|makeup|blush|manicure|skin)\b/],
   ["makeup close up",/\b(lipstick|makeup|blush)\b/],
-  ["portrait close up",/\b(woman|women|man|men|girl|boy)\b/]
+  ["portrait close up",/\b(woman|women|man|men|girl|boy)\b/],
+  ["people",/\b(woman|women|man|men|girl|boy|person|people)\b/],
+  ["human",/\b(woman|women|man|men|girl|boy|person|people)\b/],
+  ["one person",/\b(woman|women|man|men|girl|boy)\b/],
+  ["female",/\b(woman|women|girl)\b/],
+  ["adult woman",/\b(woman|women)\b/],
+  ["female portrait",/\b(woman|women|girl)\b/],
+  ["woman portrait",/\b(woman|women|girl)\b/],
+  ["young woman",/\b(woman|women|girl)\b/],
+  ["indoor portrait",/\b(studio|light|background)\b/],
+  ["studio portrait",/\b(woman|women|man|men)\b/],
+  ["photo shoot",/.*/],
+  ["photo studio",/\b(studio|light|background|backdrop)\b/],
+  ["smooth skin",/\b(skin|face|lips|cheek)\b/],
+  ["beauty product",/\b(makeup|lipstick|lips|skin|cosmetic|gloss)\b/],
+  ["beauty treatment",/\b(makeup|skin|lips|lipstick)\b/],
+  ["body care",/\b(skin|nails?|hands?|body)\b/],
+  ["hand care",/\b(nails?|hands?|manicure)\b/],
+  ["cosmetic industry",/\b(makeup|lipstick|cosmetic|skin)\b/],
+  ["wall texture",/\b(wall|brick)\b/],
+  ["flash photography",/\bflash\b/],
+  ["artificial light",/\b(flash|studio light|softbox)\b/],
+  ["natural light",/\b(daylight|natural light|sunlight|window)\b/],
+  ["daylight",/\b(daylight|natural light|sunlight)\b/],
+  ["wellness",/\b(skin|spa|massage|natural)\b/],
+  ["wall",/\b(wall|brick)\b/],
+  ["fabric",/\b(satin|silk|denim|leather|cotton|lace|velvet|fabric)\b/],
+  ["manicure",/\b(nails?|manicure|nail polish)\b/],
+  ["jeans",/\b(jeans|denim)\b/],
+  ["posing",/\b(posing|pose|posed)\b/],
+  ["portrait session",/\b(woman|women|man|men|girl|boy|portrait)\b/],
+  ["beauty concept",/\b(makeup|lips|lipstick|skin|beauty)\b/],
+  ["body",/\b(skin|body|shoulders?)\b/],
+  ["eyebrow",/\beyebrows?\b/],
+  ["eyelashes",/\beyelashes?\b/],
+  ["neck",/\bneck\b/],
+  ["shoulder",/\bshoulders?\b/]
 ];
 function batchTopUp(kw,vis,desc){
   var w=(vis.join(" ")+" "+String(desc||"")).toLowerCase();
@@ -2174,6 +2251,7 @@ function batchTopUp(kw,vis,desc){
     var t=p[0],f=kwFamily(t);
     if(f&&famSeen[f])return;
     if(seen[t]||stemSeen[normKey(t).split(" ").map(stem).join(" ")])return;
+    if(kw.some(function(k){return kwSuffix(t,k)||kwSuffix(k,t)}))return;   /* no bare-noun / phrase twins */
     if(!p[1].test(w))return;
     if(BRANDS.test(t)||isSensitive(t))return;
     if(f)famSeen[f]=1;
@@ -2218,9 +2296,11 @@ function normBatchEntry(e){
   if(!descBatchOk(d,vis))return null;                         /* no caption we can stand behind */
   var kw=batchKwCore(e.keywords,vis,d,[]);
   if(kw.length<PLATFORM.kwMax)kw=batchKwCore(batchFillCands(vis,d),vis,d,kw);
-  kw=collapseFamilies(dropTwins(kw));                        /* one word per meaning, hyphens folded */
+  kw=suffixCollapse(collapseFamilies(dropTwins(kw)));        /* one word per meaning, hyphens folded */
   kw=batchTopUp(kw,vis,d);                                   /* never below 40: general words that fit the photo */
   kw=collapseFamilies(kw).slice(0,PLATFORM.kwMax);
+  if(kw.length<40){kw=suffixCollapse(collapseFamilies(batchTopUp(kw,vis,d))).slice(0,PLATFORM.kwMax);}  /* a collapsed twin must not drop him below 40 */
+  if(kw.length<40){kw=suffixCollapse(batchTopUp(kw,vis,d)).slice(0,PLATFORM.kwMax);}
   if(!kw.length)return null;                                  /* nothing usable: let the run retry this photo */
   return {description:d,keywords:kw,category:cats[0],categories:cats,visible:vis,rebuilt:rebuilt};
 }
