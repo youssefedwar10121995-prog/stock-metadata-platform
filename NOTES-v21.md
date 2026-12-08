@@ -168,3 +168,11 @@
 - KW_SOFT is now just {close:1,up:1}: every other keyword word must literally be in the caption, so "flat lay" / "still life" no longer slip onto photos that are neither.
 - BUILD_STAMP must equal version.txt on every publish, otherwise the cache check reloads the page once on every visit. Bump both in the same commit.
 - Measured: a 40-word nail caption without the trade words -> 14 kept; junk dropped (flat lay, macro, luxury, trade words absent from the caption).
+
+## v53-v55 (live: v55 commit 1ccbf96, md5 47ca1bae729910739c315678894e19f9, version.txt v55)
+- The 200-char limit was the reason every caption stayed one short line: prefs.descMax cut the caption during generation. Now descMax=400 so the caption can be 3-4 sentences / 35-60 words; the CSV export cuts to Shutterstock's 200 chars at a sentence or comma boundary, and the keywords are computed from the FULL caption before that cut.
+- Validator is meaning-level now: KW_NEAR_GROUPS (nail~manicure, bangle~bracelet, pendant~charm, jewelry~bracelet/bangle/ring, close~detail~macro, light~lighting, gold~golden, beige~cream) + kwSupported() used BOTH in kwValidate and inside kwPolish (kwPolish used to re-check literally and silently killed every synonym).
+- Bare fragments are banned (top, down, view, clear, plain, side, front, back, shape, style, look, type, piece, part, plus every colour alone).
+- kwCatTerms(): category terms (jewelry, fashion, accessory, luxury, close up, product photo, no people, copy space, shiny, handmade) appended after validation, each gated by its own evidence in the caption and skipped when a body part is visible. Measured 19 on a short caption, 24 on a 4-sentence caption, 4 on a leaf photo with zero jewellery terms leaking.
+- Retry threshold is 20 keywords now.
+- Ops: GitHub Pages can take 4-5 minutes to swap the file after a push; verify with curl + a random query string until the md5 matches. BUILD_STAMP in the page and version.txt must be bumped together on every publish.
