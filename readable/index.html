@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-qHOL3dvP76AY0PRbl9qIHoFebJU9lFqaD1ARAgF7MT0='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-Jv5GmGTlHdL2nsw7vnITTFgoM2YYlorzd3PakqZnto0='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -2497,13 +2497,9 @@ var KW_BAN={};
  "commercial photography","design object","craft","material","simple","clean","modern","design","item","items",
  "object","objects","background","photo shoot","photo studio","artificial light","unknown","none","n a"].forEach(function(w){KW_BAN[w]=1});
 var KW_OK={};
-["studio shot","close up","still life","isolated","copy space","photography","detail","front view","top view",
- "side view","horizontal","vertical","sharp focus","soft light","studio lighting","indoor","outdoor","texture",
- "metallic","reflection","pattern","close up shot","flat lay","overhead view","soft shadow","high key","low key",
- "jewelry","jewellery","accessory","luxury","elegant","minimalist","e-commerce","product shot","commercial use",
- "beauty","fashion","style","elegance","glamour","wealth","gift","wedding","engagement","anniversary","self care",
- "skin care","manicure","pedicure","cosmetics","makeup","portrait","close-up","detail","shine","gloss","polish",
- "craftsmanship","handmade","ornate","delicate","statement piece","fine jewelry","costume jewelry"].forEach(function(w){KW_OK[w]=1});
+["studio shot","close up","close up shot","still life","isolated","copy space","photography","detail",
+ "sharp focus","soft light","studio lighting","indoor","texture","reflection","front view","top view",
+ "side view","overhead view","flat lay","horizontal","vertical"].forEach(function(w){KW_OK[w]=1});
 function kwBanned(t){return !!KW_BAN[String(t||"").toLowerCase().replace(/\s+/g," ").trim()]}
 var KW_COLOR=/\b(gold|golden|gold tone|gold plated|silver|rose gold|bronze|copper|black|white|grey|gray|beige|brown|red|pink|blue|green|yellow|purple|orange|ivory|cream|navy)\b/;
 var KW_MATERIAL=/\b(satin|silk|denim|leather|lace|velvet|knit|linen|wool|metal|pearl|pearls|crystal|diamond|stone|stones|enamel|beads?|rhinestone|wood|ceramic|glass|rhodium|sterling)\b/;
@@ -2559,9 +2555,78 @@ function kwGate(kw,vis){
   });
   return out;
 }
+var KW_PIECE=[
+ ["gold tone",/\bgold(en)?\b/],["gold plated",/\bgold(en)?\b/],
+ ["polished metal",/\b(gold|metal|silver|steel)\b/],["brushed metal",/\b(gold|metal|silver|steel)\b/],
+ ["metallic finish",/\b(gold|metal|silver|steel)\b/],["metallic",/\b(gold|metal|silver|steel)\b/],
+ ["shine",/\b(gold|metal|crystal|polished)\b/],["gloss",/\b(gold|metal|crystal|polished)\b/],
+ ["faceted crystal",/\bcrystal\b/],["crystal inlay",/\bcrystal\b/],["gemstone setting",/\b(crystal|gem|stone|diamond)\b/],
+ ["classic jewelry",/\b(bangle|bracelet|ring|necklace|earring|pendant|jewel)/],
+ ["elegant jewelry",/\b(bangle|bracelet|ring|necklace|earring|pendant|jewel)/],
+ ["minimalist jewelry",/\b(bangle|bracelet|ring|necklace|earring|pendant|jewel)/],
+ ["statement jewelry",/\b(bangle|bracelet|ring|necklace|earring|pendant|jewel)/],
+ ["handmade style",/\b(bangle|bracelet|ring|necklace|earring|pendant|jewel)/],
+ ["jewelry gift",/\b(bangle|bracelet|ring|necklace|earring|pendant|jewel)/],
+ ["everyday jewelry",/\b(bangle|bracelet|ring|necklace|earring|pendant|jewel)/],
+ ["fine jewelry",/\b(bangle|bracelet|ring|necklace|earring|pendant|jewel)/],
+ ["jewelry",/\b(bangle|bracelet|ring|necklace|earring|pendant|jewel)/],
+ ["accessory",/\b(bangle|bracelet|ring|necklace|earring|pendant|jewel)/],
+ ["round bangle",/\bbangle/],["oval bangle",/\bbangle/],["open bangle",/\bbangle/],["hinged bangle",/\bbangle/],
+ ["bangle set",/\bbangle/],["bangle bracelet",/\bbangle/],
+ ["cuff bracelet",/\b(bangle|bracelet)/],["rigid bracelet",/\b(bangle|bracelet)/],
+ ["stacked bangles",/\bstack/],["stacking bangles",/\bstack/],["bangle stack",/\bbangle/],
+ ["stacking bracelet",/\bstack/],["wrist jewelry",/\bwrist/],["cuff bangle",/\bbangle/],
+ ["polished finish",/\b(gold|metal|silver|steel)\b/],
+ ["smooth finish",/\b(gold|metal|silver|steel)\b/],["high polish",/\b(gold|metal|silver|steel)\b/],
+ ["luxury jewelry",/\b(bangle|bracelet|ring|necklace|earring|pendant|jewel)/]
+];
+function kwPieceWords(vis,desc){
+  var t=(String(desc||"")+" "+(vis||[]).join(" ")).toLowerCase(),out=[];
+  KW_PIECE.forEach(function(p){if(p[1].test(t))out.push(p[0])});
+  return out;
+}
+function kwBuild(base,vis,desc){
+  var cand=(base||[]).slice();
+  [kwFromPhoto(vis,desc),kwPieceWords(vis,desc),Object.keys(KW_OK)].forEach(function(list){
+    (list||[]).forEach(function(k){cand.push(k)});
+  });
+  return kwPolish(cand,vis,desc).slice(0,PLATFORM.kwMax);   /* real words first, nothing invented, one angle */
+}
+var KW_ANGLE=["front view","top view","side view","back view","overhead view","flat lay","angled view"];
+var KW_ORIENT=["horizontal","vertical"];
+var KW_PAIR=[["hands","hand"],["wrists","wrist"],["fingers","finger"],["bracelets","bracelet"],["bangles","bangle"],
+ ["cuffs","cuff"],["rings","ring"],["earrings","earring"],["necklaces","necklace"],["stones","stone"]];
+var KW_SOFT={"soft":1,"dark":1,"light":1,"deep":1,"bright":1,"studio":1,"shot":1,"close":1,"up":1,"copy":1,
+ "space":1,"still":1,"life":1,"isolated":1,"photography":1,"detail":1,"sharp":1,"focus":1,"texture":1,"reflection":1,
+ "indoor":1,"horizontal":1,"vertical":1,"view":1,"front":1,"top":1,"side":1,"back":1,"overhead":1,"flat":1,"lay":1,
+ "tone":1,"plated":1,"polished":1,"brushed":1,"metallic":1,"finish":1,"shine":1,"gloss":1,
+ "jewelry":1,"jewellery":1,"classic":1,"elegant":1,"minimalist":1,"statement":1,"handmade":1,"style":1,"gift":1,
+ "everyday":1,"fine":1,"costume":1,"accessory":1,"round":1,"oval":1,"open":1,"hinged":1,"set":1,
+ "stacked":1,"stacking":1,"stack":1,
+ "bracelet":1,"cuff":1,"rigid":1,"luxury":1,"wide":1,"thin":1,"smooth":1,"high":1,"polish":1,"wrist":1,"hand":1};
+function kwPolish(kw,vis,desc){
+  var t=(String(desc||"")+" "+(vis||[]).join(" ")).toLowerCase().replace(/\s+/g," ");
+  var pool=(kw||[]).map(function(k){return String(k==null?"":k).toLowerCase().replace(/\s+/g," ").trim()}).filter(Boolean);
+  var out=[],seen={},angle=false,orient=false;
+  pool.forEach(function(k){
+    if(kwBanned(k))return;
+    KW_PAIR.forEach(function(p){
+      if(new RegExp("\\b"+p[0]+"\\b").test(t))return;             /* the photo shows more than one: plural is true */
+      k=k.replace(new RegExp("\\b"+p[0]+"\\b","g"),p[1]);         /* one only: say it in the singular */
+    });
+    if(!k||seen[k])return;
+    if(KW_ANGLE.indexOf(k)>=0){if(angle)return;angle=true}        /* one camera angle, the first one said */
+    if(KW_ORIENT.indexOf(k)>=0){if(orient)return;orient=true}
+    var ok=k.split(" ").every(function(w){return KW_SOFT[w]||new RegExp("\\b"+w+"\\b").test(t)});   /* nothing invented */
+    if(!ok)return;
+    seen[k]=1;out.push(k);
+  });
+  return out;
+}
 function kwTopUp(kw,vis,desc){
   var seen={};kw.forEach(function(k){seen[String(k).toLowerCase()]=1});
   kwFromPhoto(vis,desc).forEach(function(k){if(kw.length<BATCH_KW&&!seen[k]){seen[k]=1;kw.push(k)}});
+  kwPieceWords(vis,desc).forEach(function(k){if(kw.length<BATCH_KW&&!seen[k]){seen[k]=1;kw.push(k)}});
   Object.keys(KW_OK).forEach(function(k){if(kw.length<BATCH_KW&&!seen[k]){seen[k]=1;kw.push(k)}});
   return kw;
 }
@@ -2624,7 +2689,8 @@ function normBatchEntry(e){
   kw=kwClean(suffixCollapse(collapseFamilies(dropTwins(kw))));   /* one word per meaning, hyphens folded */
   var core=kwClean(kwGate(kw,vis));                              /* the model's own words stay, uncapped, first */
   var extra=kwClean(kwTopUp(core.slice(),vis,d)).filter(function(k){return core.indexOf(k)<0});   /* synonyms + allowed stock */
-  kw=kwClean(core.concat(kwClean(vis)).concat(kwOverlapCap(extra,vis))).slice(0,PLATFORM.kwMax);
+  var k1=kwClean(core.concat(kwClean(vis)).concat(kwOverlapCap(extra,vis)));
+  kw=kwBuild(k1,vis,d);
   if(!kw.length)return null;                                  /* only an answer with no words at all goes to salvage */
   if(descSuspect(d))return null;                               /* a caption we cannot stand behind: retry the photo */
   return {description:d,keywords:kw,category:cats[0],categories:cats,visible:vis,rebuilt:rebuilt};
@@ -2936,17 +3002,12 @@ var REPAIR_TAIL=["photography","photo shoot","copy space","sharp focus","studio 
 "quality","print","poster","banner","marketing","promotion","media","content","stock image","royalty free","framing",
 "frame","empty space","smooth","light and shadow","tone","composition","full frame","pattern","surface","material"];
 function repairRowKw(it){
-  var vis=(it.visible||[]),d=it.description||"",cats=normCats(it.categories||it.category),cat=(cats&&cats[0])||"Miscellaneous";
+  var vis=(it.visible||[]),d=it.description||"";
   var kw=kwClean(it.keywords||[]);
-  kw=kwClean(suffixCollapse(collapseFamilies(dropTwins(kw))));
-  kw=kwOverlapCap(kwClean(kwGate(kw,vis)));                      /* the real words, filtered */
-  kw=kwClean(kwTopUp(kw,vis,d));                                 /* synonyms + allowed stock words */
-  kw=kwClean(suffixCollapse(collapseFamilies(kw))).slice(0,PLATFORM.kwMax);
-  if(kw.length<BATCH_KW){                       /* the last resort: plain trade words, never a short row */
-    var seen={};kw.forEach(function(k){seen[String(k).toLowerCase()]=1});
-    REPAIR_TAIL.forEach(function(t){if(kw.length>=BATCH_KW)return;var x=String(t).toLowerCase();if(seen[x])return;seen[x]=1;kw.push(x)});
-  }
-  return kwOverlapCap(kwClean(kw)).slice(0,PLATFORM.kwMax);
+  var core=kwClean(kwGate(kw,vis));                              /* the real words, filtered, never cut for length */
+  var extra=kwClean(kwTopUp(core.slice(),vis,d)).filter(function(k){return core.indexOf(k)<0});
+  var k1=kwClean(core.concat(kwClean(vis)).concat(kwOverlapCap(extra,vis)));
+  return kwBuild(k1,vis,d);
 }
 function repairRow(it){
   if(!it||it.status!=="done")return false;
