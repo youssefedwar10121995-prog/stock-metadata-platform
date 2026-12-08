@@ -80,7 +80,7 @@ function kwPolish(kw,vis,desc){
 var KW_STOP={of:1,with:1,on:1,a:1,an:1,the:1,and:1,in:1,at:1,for:1,to:1,against:1,from:1,by:1,its:1,is:1,as:1,or:1,
  near:1,over:1,into:1,up:1,while:1,that:1,this:1,her:1,his:1,their:1,some:1,two:1,three:1,four:1,five:1,
  long:1,sleeved:1,close:1,shot:1,detail:1,set:1,background:1};
-var KW_END_ADJ=/^(long|short|black|white|grey|gray|gold|golden|silver|soft|dark|light|close|sleeved|stacked|thin|thick|wide|small|large|round|flat|shiny|polished|beige|brown|red|blue|green|pink)$/;
+var KW_END_ADJ=/^(long|short|sleeved|stacked|thin|thick|wide|small|large|round|oval|plain|soft|flat|close|shiny|polished|black|white|grey|gray|gold|golden|silver|beige|brown|red|blue|green|pink|vertical|horizontal)$/;
 var KW_JEWEL=/\b(ring|rings|chain|chains|charm|charms|pearl|pearls|crystal|crystals|pendant|pendants|bracelet|bracelets|bangle|bangles|necklace|necklaces|earring|earrings|jewelry|jewellery|band|bands|diamond|diamonds|gem|gems|brooch|anklet|cufflink|cufflinks)\b/;
 var KW_METAL=[["gold",/\bgold(en)?\b/],["silver",/\bsilver\b/],["rose gold",/\brose gold\b/],["bronze",/\bbronze\b/],
  ["copper",/\bcopper\b/],["steel",/\bsteel\b/],["platinum",/\bplatinum\b/],["brass",/\bbrass\b/]];
@@ -109,20 +109,24 @@ function kwDerive(desc,vis){
   }
   function add(k){if(!ok(k))return;if(out.indexOf(k)<0)out.push(k)}
   /* the caption is the only source: anything else is another photo's idea of this one */
+  var SEG=D.split(/[.,;:]/).map(function(x){return x.trim()}).filter(Boolean);
   var W=D.split(" ").filter(Boolean);
   W.forEach(function(w){if(w.length>2&&!KW_STOP[w])add(w)});
-  for(var i=0;i+1<W.length;i++){
-    var pair=W[i]+" "+W[i+1];
-    if(pair==="close up"){add(pair);continue}                 /* the one phrase worth keeping across a stop word */
-    if(KW_STOP[W[i]]||KW_STOP[W[i+1]])continue;
-    if(KW_END_ADJ.test(W[i+1]))continue;
-    add(pair);
-  }
-  for(var j=0;j+2<W.length;j++){
-    if(KW_STOP[W[j]]||KW_STOP[W[j+1]]||KW_STOP[W[j+2]])continue;
-    if(KW_END_ADJ.test(W[j+2]))continue;
-    add(W[j]+" "+W[j+1]+" "+W[j+2]);
-  }
+  SEG.forEach(function(seg){                                  /* phrases never cross a comma */
+    var X=seg.split(" ").filter(Boolean);
+    for(var i=0;i+1<X.length;i++){
+      var pair=X[i]+" "+X[i+1];
+      if(pair==="close up"){add(pair);continue}
+      if(KW_STOP[X[i]]||KW_STOP[X[i+1]])continue;
+      if(KW_END_ADJ.test(X[i+1]))continue;
+      add(pair);
+    }
+    for(var j=0;j+2<X.length;j++){
+      if(KW_STOP[X[j]]||KW_STOP[X[j+1]]||KW_STOP[X[j+2]])continue;
+      if(KW_END_ADJ.test(X[j+2]))continue;
+      add(X[j]+" "+X[j+1]+" "+X[j+2]);
+    }
+  });
   return kwPolish(out,V,desc);
 }
 /* a caption ends as a sentence, never on a dangling modifier */
@@ -234,6 +238,22 @@ app = app.replace('gold tone|gold plated|', '')
 app = app.replace('accessory:1,', '')
 app = app.replace('var BATCH_ON=true,BATCH_MAX=1,BATCH_KW=50,KW_MIN_OK=15', 'var BATCH_ON=true,BATCH_MAX=1,BATCH_KW=50,KW_MIN_OK=5')
 
+
+# ---- 9) no bare colour or bare modifier: a colour travels with its thing
+s_marker = 'var KW_STOP={of:1'
+s_bare = """var KW_BARE=/^(black|white|grey|gray|gold|golden|silver|bronze|copper|brass|steel|beige|brown|red|blue|green|pink|purple|orange|yellow|ivory|cream|navy|long|short|sleeved|stacked|thin|thick|wide|small|large|round|oval|shiny|polished|soft|dark|light|close|up|set|pair|multiple|five|four|three|two)$/;
+"""
+app = app.replace(s_marker, s_bare + s_marker, 1)
+old_single = "  W.forEach(function(w){if(w.length>2&&!KW_STOP[w])add(w)});"
+new_single = "  W.forEach(function(w){if(w.length>2&&!KW_STOP[w]&&!KW_BARE.test(w))add(w)});   /* a colour alone is not a keyword */"
+app = app.replace(old_single, new_single, 1)
+
+# ---- 10) the caption itself has to be rich (prompt rewrite below)
+
+_i = app.index('"description: ONE stock caption')
+_j = app.index('\n  "', _i)
+_new_desc = '"description: ONE stock caption of 25 to 40 words, one sentence that ends with a full stop. Build it in this shape: the framing, then \\" of \\", then the visible subject (the body part or the object), then \\" with \\" and the jewellery or object, then \\" on \\" and the clothing when the subject is a body part, then \\" against a \\" and the background. Inside that one sentence name every one of these that is actually visible: the body part or the object; the clothing with its type, colour, sleeve and texture; the metal or material with its colour and kind; the background colour and kind; the light and the direction (soft light, studio lighting, vertical, flat lay) and the composition (close up, macro); the details of the piece that show (how many, the shape, the ornament); the nails or the skin when they show. Say only what is in that photo: if it is not visible it is not written. Never write person, people or model when the photo shows a body part. Never put sleeve, cuff, hem or collar after wearing. Never start with She, He, They, It, Her or His. No mood words, no second sentence, no brand names, no file names, no words like professional, beauty model or professional makeup."'
+app = app[:_i] + _new_desc + app[_j:]
 # ---- 6) CSP hashes after the last edit
 SCRIPT_RE = re.compile(r'<script\b([^>]*)>([\s\S]*?)</script>')
 _scripts = [m.group(2) for m in SCRIPT_RE.finditer(app)]

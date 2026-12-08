@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-YQUaN613X5yzCYSLGbxDlKkQ0lLBjjFX5dDrGG0qnO8='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-CWqHVkqED4wvDSR8ZyFdOVzCpR7nr8QJWEXZn+ubX0Y='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -1925,7 +1925,7 @@ function batchPrompt(n){
   return "You are a senior stock-photo metadata editor for "+PLATFORM.name+". "+n+" images are attached, in the order given.\n"+
   "Return JSON only: an ARRAY of exactly "+n+" objects, in the same order as the images. Each object describes that ONE image and has four fields: description, keywords, visible, categories.\n"+
   "visible: 18 to 25 short items (one to three words each) of what you can ACTUALLY SEE in that image. Name the body part by its own name when the photo shows one: hand, wrist, fingers, neck, ear, leg, foot, arm, shoulder, chest. A wrist with a bracelet is \"wrist\", never \"person\". Then the jewellery or object by its exact name (ring, bracelet, necklace, chain, earrings, set), how many there are, their order when stacked, the metal (gold, silver, rose gold, bronze) and any stone (pearl, crystal, diamond) only when the photo shows it. Then the clothing as a garment worn on the body (\"black long-sleeved top\"): sleeve, cuff, hem and collar are parts of a garment and are never a thing anybody wears. Then the background colour and surface, the light, and the camera view. Every keyword below must trace back to one of these items. Never list something you cannot see.\n"+
-  "description: ONE stock caption of 100 to 200 characters in this exact shape: the framing, then \" of \", then the visible subject (the body part or the object), then \" with \" the jewellery or object, then \" on \" the clothing when the subject is a body part, then \" against a \" and the background. Example: \"Close-up of a hand with stacked gold rings on a black long-sleeved top against a grey background\". One sentence, no full stop at the end, plain words, never a list. Never write person, people or model when the photo shows a body part. Never put sleeve, cuff, hem or collar after wearing. Never start with She, He, They, It, Her or His. No mood words, no second sentence, no brand names, no file names, no words like professional, beauty model or professional makeup.\n"+
+  "description: ONE stock caption of 25 to 40 words, one sentence that ends with a full stop. Build it in this shape: the framing, then \" of \", then the visible subject (the body part or the object), then \" with \" and the jewellery or object, then \" on \" and the clothing when the subject is a body part, then \" against a \" and the background. Inside that one sentence name every one of these that is actually visible: the body part or the object; the clothing with its type, colour, sleeve and texture; the metal or material with its colour and kind; the background colour and kind; the light and the direction (soft light, studio lighting, vertical, flat lay) and the composition (close up, macro); the details of the piece that show (how many, the shape, the ornament); the nails or the skin when they show. Say only what is in that photo: if it is not visible it is not written. Never write person, people or model when the photo shows a body part. Never put sleeve, cuff, hem or collar after wearing. Never start with She, He, They, It, Her or His. No mood words, no second sentence, no brand names, no file names, no words like professional, beauty model or professional makeup."
   "SAY ONLY WHAT IS IN THAT PHOTO. Never add a feature because it is usual for the subject: no teeth unless teeth are visible, no smile unless a smile is visible, no nostrils or cheeks on a lips photo, no clothing or jewellery that is not there. If something is not visible it does not exist for this caption.\n"+
   "keywords: "+(BATCH_KW+10)+" to "+(BATCH_KW+20)+" candidate search keywords for that image, most important first, one to three words each. Every keyword must be a complete, correctly spelled English word or phrase naming something in your visible list, or a colour, light or camera term that is truly in the photo. No cut or shortened words, no invented compounds, no made-up phrases, no singular next to its plural, no two keywords with the same meaning, no mood or marketing words (trend, trendy, lookbook, elegant), no body part unless it is the subject of the photo, no brand names, no placeholder words such as unknown or none. The app keeps the best "+BATCH_KW+", so give more than that, all different and all about that image.\n"+
   "categories: an ARRAY of exactly two categories for that image, chosen only from this list: "+SS_CATS.join(", ")+". The first is the main one. A photo with a person or people takes People first, then Beauty/Fashion. Any other subject takes the two categories that fit what the photo actually shows.\n"+
@@ -2576,10 +2576,11 @@ function kwPolish(kw,vis,desc){
     return true;
   });
 }
+var KW_BARE=/^(black|white|grey|gray|gold|golden|silver|bronze|copper|brass|steel|beige|brown|red|blue|green|pink|purple|orange|yellow|ivory|cream|navy|long|short|sleeved|stacked|thin|thick|wide|small|large|round|oval|shiny|polished|soft|dark|light|close|up|set|pair|multiple|five|four|three|two)$/;
 var KW_STOP={of:1,with:1,on:1,a:1,an:1,the:1,and:1,in:1,at:1,for:1,to:1,against:1,from:1,by:1,its:1,is:1,as:1,or:1,
  near:1,over:1,into:1,up:1,while:1,that:1,this:1,her:1,his:1,their:1,some:1,two:1,three:1,four:1,five:1,
  long:1,sleeved:1,close:1,shot:1,detail:1,set:1,background:1};
-var KW_END_ADJ=/^(long|short|black|white|grey|gray|gold|golden|silver|soft|dark|light|close|sleeved|stacked|thin|thick|wide|small|large|round|flat|shiny|polished|beige|brown|red|blue|green|pink)$/;
+var KW_END_ADJ=/^(long|short|sleeved|stacked|thin|thick|wide|small|large|round|oval|plain|soft|flat|close|shiny|polished|black|white|grey|gray|gold|golden|silver|beige|brown|red|blue|green|pink|vertical|horizontal)$/;
 var KW_JEWEL=/\b(ring|rings|chain|chains|charm|charms|pearl|pearls|crystal|crystals|pendant|pendants|bracelet|bracelets|bangle|bangles|necklace|necklaces|earring|earrings|jewelry|jewellery|band|bands|diamond|diamonds|gem|gems|brooch|anklet|cufflink|cufflinks)\b/;
 var KW_METAL=[["gold",/\bgold(en)?\b/],["silver",/\bsilver\b/],["rose gold",/\brose gold\b/],["bronze",/\bbronze\b/],
  ["copper",/\bcopper\b/],["steel",/\bsteel\b/],["platinum",/\bplatinum\b/],["brass",/\bbrass\b/]];
@@ -2608,20 +2609,24 @@ function kwDerive(desc,vis){
   }
   function add(k){if(!ok(k))return;if(out.indexOf(k)<0)out.push(k)}
   /* the caption is the only source: anything else is another photo's idea of this one */
+  var SEG=D.split(/[.,;:]/).map(function(x){return x.trim()}).filter(Boolean);
   var W=D.split(" ").filter(Boolean);
-  W.forEach(function(w){if(w.length>2&&!KW_STOP[w])add(w)});
-  for(var i=0;i+1<W.length;i++){
-    var pair=W[i]+" "+W[i+1];
-    if(pair==="close up"){add(pair);continue}                 /* the one phrase worth keeping across a stop word */
-    if(KW_STOP[W[i]]||KW_STOP[W[i+1]])continue;
-    if(KW_END_ADJ.test(W[i+1]))continue;
-    add(pair);
-  }
-  for(var j=0;j+2<W.length;j++){
-    if(KW_STOP[W[j]]||KW_STOP[W[j+1]]||KW_STOP[W[j+2]])continue;
-    if(KW_END_ADJ.test(W[j+2]))continue;
-    add(W[j]+" "+W[j+1]+" "+W[j+2]);
-  }
+  W.forEach(function(w){if(w.length>2&&!KW_STOP[w]&&!KW_BARE.test(w))add(w)});   /* a colour alone is not a keyword */
+  SEG.forEach(function(seg){                                  /* phrases never cross a comma */
+    var X=seg.split(" ").filter(Boolean);
+    for(var i=0;i+1<X.length;i++){
+      var pair=X[i]+" "+X[i+1];
+      if(pair==="close up"){add(pair);continue}
+      if(KW_STOP[X[i]]||KW_STOP[X[i+1]])continue;
+      if(KW_END_ADJ.test(X[i+1]))continue;
+      add(pair);
+    }
+    for(var j=0;j+2<X.length;j++){
+      if(KW_STOP[X[j]]||KW_STOP[X[j+1]]||KW_STOP[X[j+2]])continue;
+      if(KW_END_ADJ.test(X[j+2]))continue;
+      add(X[j]+" "+X[j+1]+" "+X[j+2]);
+    }
+  });
   return kwPolish(out,V,desc);
 }
 /* a caption ends as a sentence, never on a dangling modifier */
