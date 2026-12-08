@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-oxhKs5RhrOiefQdsNB6vz2BQr/uOtRc+k4rty7wnyFc='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-oRiJDiLMmEyVFEVn5VKU1TxX0n6x2HMSyGKaHgAs9mg='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
-<link rel="manifest" href="manifest.webmanifest?v=v60">
+<link rel="manifest" href="manifest.webmanifest?v=v61">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
@@ -408,7 +408,7 @@ var SS_CATS=["Abstract","Animals/Wildlife","Arts","Backgrounds/Textures","Beauty
 var PLATFORMS={
   shutterstock:{
     id:"shutterstock",name:"Shutterstock",
-    descMax:400,dailyCap:50,kwMin:7,kwMax:50,categories:SS_CATS,needsCategory:true,
+    descMax:400,dailyCap:2000,kwMin:7,kwMax:50,categories:SS_CATS,needsCategory:true,
     // Official CSV template (submit.shutterstock.com help 10617486): A Filename, B Description, C Keywords, D Categories. E-G optional and omitted here.
     csvHeader:["Filename","Description","Keywords","Categories"],
     csvRow:function(it,name){return [name,it.description,it.keywords.join(", "),(it.categories&&it.categories.length?it.categories:[it.category]).slice(0,2).join(", ")]},
@@ -528,7 +528,7 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
-var BUILD_STAMP="v60";
+var BUILD_STAMP="v61";
 function showOldVersion(t){
   try{
     var ar=(typeof lang!=="undefined"&&lang==="ar")||String(navigator.language||"").slice(0,2)==="ar";
@@ -563,7 +563,7 @@ function showOldVersion(t){
 })();
 (function(){function vf(){var e=document.getElementById("fVer");if(e)e.textContent=BUILD_STAMP;}
   if(document.readyState!=="loading")vf();else document.addEventListener("DOMContentLoaded",vf);})();
-var lang="en",prefs={lang:"",theme:"auto",parallel:3,model:"",models:[],reviewAI:false,gapReview:false,descMax:200,dailyCap:50,proxy:false,slot:1};
+var lang="en",prefs={lang:"",theme:"auto",parallel:3,model:"",models:[],reviewAI:false,gapReview:false,descMax:200,dailyCap:2000,proxy:false,slot:1};
 function t(k,v){
   var s=(LOCALES[lang]&&LOCALES[lang][k]);
   if(s==null)s=(LOCALES.en&&LOCALES.en[k]);
@@ -866,8 +866,11 @@ function callModel(b64,promptText,schema,led,reason,opts){
     if(ctl.stop)return Promise.reject(new Error("stopped"));
     if(serverCool>Date.now())return sleep(serverCool-Date.now()+50).then(attempt);
     var n=proxyOn()?{k:{key:"proxy",status:"ok",gap:PACE_MS,until:0,inf:0,used:0,usedDay:pacificDay(),fail:0}}:nextKey();
-    if(!n)return Promise.reject(new Error("QUOTA_ALL"));
-    if(n.wait!==undefined)return sleep(Math.min(n.wait,4000)).then(attempt);
+    if(!n){                                     /* every key is out for today: wait for the reset, keep the batch */
+      if(keys.some(function(k){return k.status!=="invalid"})){setReason("waiting");return sleep(5000).then(attempt)}
+      return Promise.reject(new Error("QUOTA_ALL"));
+    }
+    if(n.wait!==undefined)return sleep(Math.min(n.wait,5000)).then(attempt);
     var k=n.k;refreshKeyDay(k);k.gap=k.gap||PACE_MS;k.until=Date.now()+k.gap;k.inf=(k.inf||0)+1;ctl.calls++;var _e=null,_t0=Date.now();if(led){_e={n:led.length+1,reason:why};led.push(_e)}var _rel=false,relInf=function(){if(!_rel){_rel=true;k.inf=Math.max(0,(k.inf||1)-1)}};
     cleanModels();var usedModel=prefs.model||DEFAULT_MODEL;return (proxyOn()?srvGen(body(),usedModel):gfetch(API+"models/"+encodeURIComponent(usedModel)+":generateContent",k,{method:"POST",body:body()})).then(function(r){relInf();
       netErrStreak=0;
@@ -944,7 +947,7 @@ function callModel(b64,promptText,schema,led,reason,opts){
       if(e&&e.resume){if(resumes++<8){why="stalled request resumed";return attempt()}throw new Error("timeout")}
       if(e&&e.timeout){if(tries++<2){why="request timeout, retried";return attempt()}throw new Error("timeout")}
       if(!navigator.onLine)throw new Error("OFFLINE");
-      if(++netErrStreak>=3)throw new Error("OFFLINE");
+      if(++netErrStreak>=3){setReason("offline");return sleep(8000).then(attempt)}   /* v61: wait for the network, never end the batch */
       if(tries++<2){why="network error, retried";return sleep(1500*tries).then(attempt)}
       throw new Error("network");
     });
@@ -1813,7 +1816,7 @@ function startRun(){
   if(!keys.filter(keyAlive).length&&!proxyOn()){banner(t("err_no_keys"),"nokeys",true);return}
   if(!prefs.model){banner(t("err_no_model"),"nomodel",true);return}
   clearTimeout(ctl.autoT);ctl.autoT=null;
-  ctl.running=true;ctl.stop=false;ctl.runDone=0;netErrStreak=0;
+  ctl.running=true;ctl.stop=false;ctl.userPaused=false;ctl.runDone=0;netErrStreak=0;
   if(!ctl.done&&!ctl.failed){ctl.elapsed=0;ctl.runStart=0}   /* a fresh run counts from Start */ctl.batchSize=BATCH_MAX;ctl.batchOK=0;ctl.overload=null;setReason("running");lockScreen();
   ctl.regenDone=0;ctl.regenAtStart=regenPendingCount();
   ctl.total=ctl.total||ctl.queue.length;
@@ -1842,8 +1845,9 @@ function startRun(){
       ctl.autoT=setTimeout(function(){badModels={};keys.forEach(function(k){if(k.exDay!==pacificDay())k.exDay=""});saveKeys();renderKeys();startRun()},ms);
     }else if(ctl.stop)setReason("paused");
     else{
-      var lost=[];liveQ.forEach(function(q){if(ctl.queue.indexOf(q)<0)lost.push(q)});
-      if(lost.length&&(ctl.recon=(ctl.recon||0)+1)<=3){ctl.queue=ctl.queue.concat(lost);setReason("paused");ctl.autoT=setTimeout(function(){startRun()},400)}
+      var lost=[],pend=0;liveQ.forEach(function(q){if(ctl.queue.indexOf(q)<0)lost.push(q)});
+      items.forEach(function(it){if(it.status==="pending")pend++});
+      if(lost.length&&pend&&(ctl.recon=(ctl.recon||0)+1)<=50){ctl.queue=ctl.queue.concat(lost);ctl.autoT=setTimeout(function(){startRun()},400)}
       else{
         /* v22: a run must not end with photos still marked pending. Anything left over that we
            still hold the file for is sent once more; if it cannot finish it becomes failed with
@@ -1885,9 +1889,9 @@ function onResume(why){
   if(ctl.running){
     lockScreen();
     if(gap>3000||why==="frozen"){bg.note={gap:Math.max(gap,why==="frozen"?5000:0),until:now+40000};ctl.stalled=false}
-    if(gap>3000||why==="frozen"||now-ctl.lastAct>15000){if(ctl.active>0)abortAll();ctl.lastAct=now}
+    if(gap>120000||(why==="frozen"&&now-ctl.lastAct>60000)){if(ctl.active>0)abortAll();ctl.lastAct=now}
     tickRun();
-  }
+  }else if(ctl.queue.length&&!ctl.userPaused){startRun()}   /* came back with work left: carry on by itself */
   renderAll();
 }
 /* watchdog + clock */
@@ -1938,7 +1942,7 @@ function quotaText(){
   return s;
 }
 function renderTime(){var qe=$("qLine");if(qe){var qt=quotaText();qe.textContent=qt;qe.hidden=!qt}var bt=bgText(),be=$("bgNote");if(be){be.textContent=bt;be.hidden=!bt}var s=timeText();["timeLine","rTime"].forEach(function(id){var el=$(id);if(el){el.textContent=s;el.hidden=!s}})}
-function pause(){if(ctl.running){ctl.stop=true;setReason("pausing")}}
+function pause(){if(ctl.running){ctl.stop=true;ctl.userPaused=true;setReason("pausing")}}
 function worker(st){
   function next(){
     if(ctl.stop||st.quota||st.offline||st.fatal||st.plimit)return Promise.resolve();
@@ -3103,7 +3107,7 @@ function singleAll(list,st){
 function batchWorker(st){
   function loop(){
     if(ctl.stop||st.quota||st.offline||st.fatal||st.plimit||!ctl.queue.length)return Promise.resolve();
-    if((ctl.runDone||0)>=(prefs.dailyCap||50)){ctl.stop=true;setReason("daily cap");renderStatus();return Promise.resolve()}
+    /* v61: reaching the cap no longer stops the batch. The counter is shown, the run keeps going. */
     var qs=ctl.queue.splice(0,Math.min(ctl.batchSize||BATCH_MAX,ctl.queue.length));
     ctl.runDone=(ctl.runDone||0)+qs.length;
     ctl.active+=qs.length;
@@ -4321,7 +4325,22 @@ function init(){
   });
   if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){navigator.serviceWorker.register("sw.js").catch(function(){})}
 }
-function boot(){init();wirePro()}
+function boot(){init();wirePro();autoHeal()}
+/* v61: the batch finishes on its own. If the pump is ever idle with photos still queued, and the user
+   did not press pause, it starts again. Nothing here needs a button. */
+function autoHeal(){
+  if(ctl.heal)return;
+  ctl.heal=setInterval(function(){
+    try{
+      if(ctl.userPaused||ctl.stop)return;
+      if(ctl.running)return;
+      var pend=0;items.forEach(function(it){if(it.status==="pending")pend++});
+      if(!pend)return;
+      if(!keys.filter(keyAlive).length&&!proxyOn())return;
+      startRun();
+    }catch(e){}
+  },4000);
+}
 function wirePro(){var s=$("agSel");if(!s)return;s.onchange=renderExportInfo;$("agNoExt").onchange=renderExportInfo;
   Array.prototype.forEach.call(document.querySelectorAll("input[name=expMode]"),function(r){r.addEventListener("change",renderExportInfo)});
   $("lAg").textContent=t("ag_label");$("lAgExt").textContent=t("ag_vec_ext");renderExportInfo()}
