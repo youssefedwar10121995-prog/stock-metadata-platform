@@ -316,7 +316,7 @@ function writeWithRetry(g,st){
 app = app.replace('function writeBatchItem(', RETRY + 'function writeBatchItem(', 1)
 app = app.replace('        return writeBatchItem(g.x,g.e).then(function(){ctl.done++;noteDone();progress();',
                   '        return writeWithRetry(g,st).then(function(){ctl.done++;noteDone();progress();', 1)
-BUILD = r"""var BUILD_STAMP="v53";
+BUILD = r"""var BUILD_STAMP="v54";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -352,6 +352,9 @@ _old_pol = 'KW_SOFT[w]||new RegExp('
 _new_pol = 'KW_SOFT[w]||kwSupported(w,t.split(" ").map(function(x){return x.replace(/s$/,"")}))||new RegExp('
 assert app.count(_old_pol)==1, app.count(_old_pol)
 app = app.replace(_old_pol, _new_pol, 1)   # the polish step accepts a synonym of a caption word too
+
+app = app.replace('    var d=fixCaptionSafe(it.description||"");',
+ '    var d=fixCaptionSafe(it.description||"");\n    if(d.length>200)d=trimDesc(d,200);                     /* the Shutterstock description column stops at 200 characters */', 1)
 # ---- 6) CSP hashes after the last edit
 SCRIPT_RE = re.compile(r'<script\b([^>]*)>([\s\S]*?)</script>')
 _scripts = [m.group(2) for m in SCRIPT_RE.finditer(app)]
