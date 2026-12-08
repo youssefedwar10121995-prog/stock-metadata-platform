@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-zzdpOnZAw+Ii1EISsZqSY3KcABfYF8DLLhkWHHM9NGg='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-m0Nmc+dMeybkem1XRWC8x4bwzEXc3Q2qS59sHveIuEA='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -2944,7 +2944,9 @@ function batchTitleOf(it){
   var t=cap1(String(d).replace(DESC_OPENERS,"").replace(/^\s+/,"").replace(/^(of|in|on|at|with)\s+(a|an|the)?\s*/i,"").trim());
   if(!t||t.length<8)t=d;
   if(t.length>70){t=t.slice(0,70);var j=t.lastIndexOf(" ");if(j>40)t=t.slice(0,j)}
-  return t.replace(/[\s,;:\-]+$/,"");
+  var tw=t.split(" ");
+  while(tw.length>4&&CAP_DANGLE.test(tw[tw.length-1].toLowerCase()))tw.pop();   /* a title never ends on "against" */
+  return tw.join(" ").replace(/[\s,;:\-]+$/,"");
 }
 function exportAllRows(){
   var rows=[["Filename","Title","Description","Keywords","needs_review"]],n=0,rev=0,minkw=1e9;
