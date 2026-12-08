@@ -1,0 +1,40 @@
+var KW_NEAR_GROUPS=[
+ ["nail","fingernail","manicure","nails"],
+ ["polish","lacquer","varnish"],
+ ["gold","golden"],
+ ["silver","platinum","steel"],
+ ["crystal","gem","gemstone","stone","rhinestone","diamond"],
+ ["beige","cream","tan","nude"],
+ ["grey","gray"],
+ ["black","dark"],
+ ["white","ivory"],
+ ["top","shirt","blouse","tee","sweater"],
+ ["bangle","bracelet","cuff","rigid"],
+ ["ring","band"],
+ ["pendant","charm","locket"],
+ ["chain","necklace"],
+ ["background","backdrop"],
+ ["light","lighting","illumination"],
+ ["studio","indoor","tabletop"],
+ ["jewelry","jewellery","accessory","accessories","bracelet","bangle","ring","pendant","necklace","chain","earring","anklet"],
+ ["beauty","cosmetics","makeup"],
+ ["close","closeup","macro","detail","framing"],
+ ["stack","stacked","stacking","layered"],
+ ["texture","surface","finish"],
+ ["coin","medallion"]
+];
+var KW_NEAR={};
+KW_NEAR_GROUPS.forEach(function(g){
+  g.forEach(function(w){
+    KW_NEAR[w]=KW_NEAR[w]||[];
+    g.forEach(function(x){if(x!==w&&KW_NEAR[w].indexOf(x)<0)KW_NEAR[w].push(x)});
+  });
+});
+function kwSupported(w,toks){
+  var s=String(w||"").replace(/s$/,"");
+  if(toks.indexOf(s)>=0)return true;
+  var fam=KW_NEAR[s]||KW_NEAR[String(w||"")];
+  if(!fam)return false;
+  for(var i=0;i<fam.length;i++){if(toks.indexOf(String(fam[i]).replace(/s$/,""))>=0)return true}
+  return false;
+}

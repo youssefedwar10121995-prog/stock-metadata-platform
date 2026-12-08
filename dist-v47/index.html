@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-7SkfHOM9tqQHALwHjj9qrwP2hK2b8LdrZPy9HaPjKlA='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-Ibx3XLsx16fvl4515SmRu5j/8WAY4aIoTnU7zYEXsIs='; style-src 'sha256-cAGz8smdX/kNrmKXgxwcFbC4vGYaovBV6di2vQMmTis='; img-src data: blob: 'self'; connect-src https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -253,7 +253,7 @@ body:not(.pg) #foot{padding-bottom:84px}
     <label id="lLang" for="sLang"></label><select id="sLang"></select>
     <label id="lTheme" for="sTheme"></label><select id="sTheme"></select>
     <label id="lPar" for="sPar"></label><input type="number" id="sPar" min="1" max="6" inputmode="numeric">
-    <label id="lDescMax" for="sDescMax"></label><input type="number" id="sDescMax" min="100" max="200" inputmode="numeric">
+    <label id="lDescMax" for="sDescMax"></label><input type="number" id="sDescMax" min="100" max="400" inputmode="numeric">
     <label id="lCap" for="sCap"></label><input type="number" id="sCap" min="1" max="2000" inputmode="numeric">
     <label id="lModel" for="sModel"></label><select id="sModel"></select>
     <div class="row"><button class="sm" id="bAutoModel"></button></div>
@@ -366,7 +366,7 @@ var SS_CATS=["Abstract","Animals/Wildlife","Arts","Backgrounds/Textures","Beauty
 var PLATFORMS={
   shutterstock:{
     id:"shutterstock",name:"Shutterstock",
-    descMax:200,dailyCap:50,kwMin:7,kwMax:50,categories:SS_CATS,needsCategory:true,
+    descMax:400,dailyCap:50,kwMin:7,kwMax:50,categories:SS_CATS,needsCategory:true,
     // Official CSV template (submit.shutterstock.com help 10617486): A Filename, B Description, C Keywords, D Categories. E-G optional and omitted here.
     csvHeader:["Filename","Description","Keywords","Categories"],
     csvRow:function(it,name){return [name,it.description,it.keywords.join(", "),(it.categories&&it.categories.length?it.categories:[it.category]).slice(0,2).join(", ")]},
@@ -486,7 +486,7 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
-var BUILD_STAMP="v52";
+var BUILD_STAMP="v53";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -1938,9 +1938,9 @@ function batchPrompt(n){
   return "You are a senior stock-photo metadata editor for "+PLATFORM.name+". "+n+" images are attached, in the order given.\n"+
   "Return JSON only: an ARRAY of exactly "+n+" objects, in the same order as the images. Each object describes that ONE image and has four fields: description, keywords, visible, categories.\n"+
   "visible: 18 to 25 short items (one to three words each) of what you can ACTUALLY SEE in that image. Name the body part by its own name when the photo shows one: hand, wrist, fingers, neck, ear, leg, foot, arm, shoulder, chest. A wrist with a bracelet is \"wrist\", never \"person\". Then the jewellery or object by its exact name (ring, bracelet, necklace, chain, earrings, set), how many there are, their order when stacked, the metal (gold, silver, rose gold, bronze) and any stone (pearl, crystal, diamond) only when the photo shows it. Then the clothing as a garment worn on the body (\"black long-sleeved top\"): sleeve, cuff, hem and collar are parts of a garment and are never a thing anybody wears. Then the background colour and surface, the light, and the camera view. Every keyword below must trace back to one of these items. Never list something you cannot see.\n"+
-  "description: TWO or THREE sentences of 35 to 60 words that describe this one photo in detail, ending with a full stop. Say the framing and the visible subject (the body part or the object); the clothing with type, colour, sleeve and texture; the metal or material with colour and kind; the background colour and kind; the light and the direction and the composition; the details that show (how many, the shape, the ornament, the nails, the skin). Write it as plain description, never a list, and say only what is in that photo: if it is not visible it is not written. Name the trade word for what you see when the photo really shows it (a manicure, nail polish, nail art, cosmetics) because that is the same thing by another name. Never write person, people or model when the photo shows a body part. Never start with She, He, They, It, Her or His. No mood words, no brand names, no file names, no words like professional, beauty model or professional makeup."
+  "description: THREE or FOUR sentences of 35 to 60 words that describe this one photo in detail, ending with a full stop. Say the framing and the visible subject (the body part or the object); the clothing with type, colour, sleeve and texture; the metal or material with colour and kind; the background colour and kind; the light and the direction and the composition; the details that show (how many, the shape, the ornament, the nails, the skin). Write it as plain description, never a list, and say only what is in that photo: if it is not visible it is not written. Name the trade word for what you see when the photo really shows it (a manicure, nail polish, nail art, cosmetics) because that is the same thing by another name. Never write person, people or model when the photo shows a body part. Never start with She, He, They, It, Her or His. No mood words, no brand names, no file names, no words like professional, beauty model or professional makeup."
   "SAY ONLY WHAT IS IN THAT PHOTO. Never add a feature because it is usual for the subject: no teeth unless teeth are visible, no smile unless a smile is visible, no nostrils or cheeks on a lips photo, no clothing or jewellery that is not there. If something is not visible it does not exist for this caption.\n"+
-  "keywords: 25 to 35 short, real search phrases, two or three words each, most important first. Every phrase must name something your own description of that image also says: the visible part, the clothing, the metal or material, the colour together with its thing, the background, the light, the composition, the details of the piece. No single generic word, no colour on its own, the trade word for what the photo shows when the description says it (manicure, nail polish, nail art, cosmetics, beauty), no finish or quality nobody can see, no phrase that would fit any other photo."
+  "keywords: 25 to 35 real search keywords of your own, one to three words each, most important first: the kind of thing, the material, the colour, the shape, the use and the mood of the photo, the way a buyer would search for it. Every phrase must name something your own description of that image also says: the visible part, the clothing, the metal or material, the colour together with its thing, the background, the light, the composition, the details of the piece. No single generic word, no colour on its own, the trade word for what the photo shows when the description says it (manicure, nail polish, nail art, cosmetics, beauty), no finish or quality nobody can see, no phrase that would fit any other photo."
   "categories: an ARRAY of exactly two categories for that image, chosen only from this list: "+SS_CATS.join(", ")+". The first is the main one. A photo with a person or people takes People first, then Beauty/Fashion. Any other subject takes the two categories that fit what the photo actually shows.\n"+
   "Every image gets its own entry even when two images look alike. Return nothing but the JSON array.";
 }
@@ -2563,7 +2563,7 @@ function kwPolish(kw,vis,desc){
       k=k.replace(new RegExp("\\b"+p[0]+"\\b","g"),p[1]);
     });
     if(!k||seen[k])return;
-    if(!k.split(" ").every(function(w){return KW_SOFT[w]||new RegExp("\\b"+w+"\\b").test(t)}))return;
+    if(!k.split(" ").every(function(w){return KW_SOFT[w]||kwSupported(w,t.split(" ").map(function(x){return x.replace(/s$/,"")}))||new RegExp("\\b"+w+"\\b").test(t)}))return;
     seen[k]=1;out.push(k);
   });
   var used={};
@@ -2586,7 +2586,7 @@ function kwPolish(kw,vis,desc){
     return true;
   });
 }
-var KW_BARE=/^(black|white|grey|gray|gold|golden|silver|bronze|copper|brass|steel|beige|brown|red|blue|green|pink|purple|orange|yellow|ivory|cream|navy|long|short|sleeved|stacked|thin|thick|wide|small|large|round|oval|shiny|polished|soft|dark|light|close|up|set|pair|multiple|five|four|three|two|background|shot|detail)$/;
+var KW_BARE=/^(black|white|grey|gray|gold|golden|silver|bronze|copper|brass|steel|beige|brown|red|blue|green|pink|purple|orange|yellow|ivory|cream|navy|long|short|sleeved|stacked|thin|thick|wide|small|large|round|oval|shiny|polished|soft|dark|light|close|up|set|pair|multiple|five|four|three|two|background|shot|detail|top|down|view|clear|plain|side|front|back|edge|full|empty|whole|single|piece|part|type|kind|look|style|shape|colour|color)$/;
 var KW_STOP={of:1,with:1,on:1,a:1,an:1,the:1,and:1,in:1,at:1,for:1,to:1,against:1,from:1,by:1,its:1,is:1,as:1,or:1,
  near:1,over:1,into:1,up:1,while:1,that:1,this:1,her:1,his:1,their:1,some:1,two:1,three:1,four:1,five:1};
 var KW_END_ADJ=/^(long|short|sleeved|stacked|thin|thick|wide|small|large|round|oval|plain|soft|flat|close|shiny|polished|black|white|grey|gray|gold|golden|silver|beige|brown|red|blue|green|pink|vertical|horizontal)$/;
@@ -2651,6 +2651,46 @@ function finishSentence(s){
   s=words.join(" ").replace(/[,;:\-]+$/,"");
   return s.charAt(0).toUpperCase()+s.slice(1)+".";
 }
+var KW_NEAR_GROUPS=[
+ ["nail","fingernail","manicure","nails"],
+ ["polish","lacquer","varnish"],
+ ["gold","golden"],
+ ["silver","platinum","steel"],
+ ["crystal","gem","gemstone","stone","rhinestone","diamond"],
+ ["beige","cream","tan","nude"],
+ ["grey","gray"],
+ ["black","dark"],
+ ["white","ivory"],
+ ["top","shirt","blouse","tee","sweater"],
+ ["bangle","bracelet","cuff","rigid"],
+ ["ring","band"],
+ ["pendant","charm","locket"],
+ ["chain","necklace"],
+ ["background","backdrop"],
+ ["light","lighting","illumination"],
+ ["studio","indoor","tabletop"],
+ ["jewelry","jewellery","accessory","accessories","bracelet","bangle","ring","pendant","necklace","chain","earring","anklet"],
+ ["beauty","cosmetics","makeup"],
+ ["close","closeup","macro","detail","framing"],
+ ["stack","stacked","stacking","layered"],
+ ["texture","surface","finish"],
+ ["coin","medallion"]
+];
+var KW_NEAR={};
+KW_NEAR_GROUPS.forEach(function(g){
+  g.forEach(function(w){
+    KW_NEAR[w]=KW_NEAR[w]||[];
+    g.forEach(function(x){if(x!==w&&KW_NEAR[w].indexOf(x)<0)KW_NEAR[w].push(x)});
+  });
+});
+function kwSupported(w,toks){
+  var s=String(w||"").replace(/s$/,"");
+  if(toks.indexOf(s)>=0)return true;
+  var fam=KW_NEAR[s]||KW_NEAR[String(w||"")];
+  if(!fam)return false;
+  for(var i=0;i<fam.length;i++){if(toks.indexOf(String(fam[i]).replace(/s$/,""))>=0)return true}
+  return false;
+}
 function kwValidate(desc,proposed){
   var D=kwWords(desc);
   var hasJewel=KW_JEWEL.test(D);
@@ -2671,7 +2711,7 @@ function kwValidate(desc,proposed){
       if(/ed$/.test(W[0])&&toks.indexOf(W[0])<0)return;
       if(/ing$/.test(W[0])&&toks.indexOf(W[0])<0)return;
     }
-    var ok=W.every(function(w){return KW_STOP[w]||KW_SOFT[w]||toks.indexOf(w.replace(/s$/,""))>=0});
+    var ok=W.every(function(w){return KW_STOP[w]||kwSupported(w,toks)});   /* meaning, not a literal slice */
     if(!ok)return;                                            /* a word the caption never used */
     if(out.indexOf(t)<0)out.push(t);
   });
@@ -2816,7 +2856,7 @@ function batchPromptRich(n){
 }
 function writeWithRetry(g,st){
   var e=normBatchEntry(g.e);
-  if(e&&(e.keywords||[]).length>=15)return writeBatchItem(g.x,e);
+  if(e&&(e.keywords||[]).length>=20)return writeBatchItem(g.x,e);
   if(g.x.q.descRetry)return writeBatchItem(g.x,e||g.e);
   g.x.q.descRetry=true;                                       /* one retry per photo, never more: quota */
   return callModel([g.x.b64],batchPromptRich(1),BATCH_SCHEMA,ctl.batchLed,"richer caption for one photo").then(function(j3){
