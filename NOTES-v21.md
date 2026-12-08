@@ -140,3 +140,11 @@
 - One photo per request stays (BATCH_MAX=1). Settings has a new field sCap = prefs.dailyCap (default 50); batchWorker stops at the cap. Export floor KW_MIN_OK lowered 15 -> 5, so a thin but honest row still exports.
 - Counts are now caption-bound: 4-15 words for the five sample captions. That is the point; more real words means richer captions, not a top-up.
 - Gotcha hit twice: kwPolish(kw,vis,desc) arg order - passing (out,desc,string) throws "(vis||[]).join is not a function" and every row retries forever, which looks like a hang in metatest. Also emptying an OBJECT var (KW_SYN) with a bracket matcher leaves "};," and kills the whole page; use brace matching.
+
+## v48 (published, commit 5db8501, live md5 8d508f27741865898cbce21d7e6fa48c)
+- Caption prompt now demands 25-40 words, one sentence ending with a full stop, naming: body part/object, garment (type, colour, sleeve, texture), metal/material, background, light + direction + composition, piece details (count, shape, ornament), nails/skin. Only what is visible.
+- Keyword yield is caption-bound by design: 16-word caption -> 12 keywords, 22 -> 18, 35 -> 35. No compensation anywhere.
+- No bare colour or bare modifier as a keyword (KW_BARE); a colour only appears with its thing ("black top"). Bare nouns (hand, wrist, rings) still allowed.
+- Phrases are built inside one clause (caption split at . , ; :) so nothing crosses a comma.
+- Standalone tool for the reviewer: /downloads/keywords.js - extracts KW_BAN/kwBanned/KW_STOP/KW_BARE/KW_END_ADJ/KW_JEWEL/KW_METAL/kwWords/kwMetalOf/KW_PAIR/KW_GROUP/KW_BASE/KW_SOFT/kwPolish/kwDerive/finishSentence out of the built page and wraps a CLI. Regenerate it from the built file after any keyword change (the generator lives inline in the shell history pattern: brace/bracket matching by name).
+- Known noise: chained trigrams like "studio lighting sharp" / "metal natural nails". Next: close phrases at meaning boundaries.
