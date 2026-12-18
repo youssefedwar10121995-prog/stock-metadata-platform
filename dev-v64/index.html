@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-hd0pmloxusngn2t1qL9pn7SBtYyQoy9guHA3gLkNEgA='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-kqK5ozpgWXwvc+pmIDllE7t7kjwHnlSox/SSeWjGzz8='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -528,7 +528,7 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
-var BUILD_STAMP="v64.2";
+var BUILD_STAMP="v64.3";
 function showOldVersion(t){
   try{
     var ar=(typeof lang!=="undefined"&&lang==="ar")||String(navigator.language||"").slice(0,2)==="ar";
@@ -3031,6 +3031,18 @@ var KX_VAGUE={vertical:1,horizontal:1,square:1,illumination:1,gaze:1,look:1,shot
  simple:1,plain:1,large:1,small:1,tall:1,thin:1,peachy:1,product:1,undressed:1,
  raven:1,locks:1,tresses:1,mane:1,complexion:1,physique:1,curves:1,glow:1,radiance:1,aura:1,
  allure:1,charm:1,poise:1,countenance:1,visage:1,silhouette:1,tube:1,top:1,figure:1,beauty:1};
+/* v64.3: the phrases that ARE real stock search terms (his list, 2026-12-18). They pass the body
+   and filler checks, and they are exempt from the one-head rule so long hair / wavy hair / black hair
+   and denim / denim top can stand together when the photo really shows them. */
+var KX_ALLOW={"long hair":1,"short hair":1,"wavy hair":1,"curly hair":1,"straight hair":1,"black hair":1,
+ "brown hair":1,"dark hair":1,"blonde hair":1,"red hair":1,"hair style":1,"hairstyle":1,
+ "denim":1,"denim top":1,"denim jacket":1,"denim shirt":1,"denim fabric":1,"jeans":1,
+ "casual outfit":1,"casual wear":1,"apparel":1,"clothing":1,"fabric":1,
+ "close up":1,"half body":1,"upper body":1,"full body":1,"side view":1,"three quarter view":1,
+ "profile view":1,"front view":1,"waist up":1,"half body shot":1,"upper body shot":1,"full body shot":1,
+ "studio light":1,"soft lighting":1,"natural light":1,"indoor":1,"outdoor":1,
+ "plain background":1,"neutral background":1,"negative space":1,"copy space":1,
+ "portrait":1,"fashion":1,"beauty portrait":1};
 /* one keyword per head noun: portrait / female portrait / studio portrait are one idea */
 function kxHead(t){
   var w=String(t||"").split(" ").filter(function(x){return x&&!FIN_FUNC[x]});
@@ -3045,7 +3057,7 @@ function kxBan(t,ev){
   if(KX_OPINION.test(t))return "opinion";
   if(KX_AGE.test(t))return "age";
   if(KX_VAGUE[t])return "vague";
-  if(KX_BODY_OK[t])return "";
+  if(KX_ALLOW[t]||KX_BODY_OK[t])return "";
   for(var i=0;i<w.length;i++){if(KX_BODY[w[i]])return "body"}
   if(ev&&FIN_NOBODY.test(ev)&&/^(product photography|product photo|still life|table top|flat lay)$/.test(t))return "context";
   return "";
@@ -3101,12 +3113,12 @@ function finAcceptLoose(w,st){
   var roots=finRoots(t),fresh=0;
   var sig=roots.slice().sort().join("+");
   if(st.sig&&st.sig[sig])return false;
-  var head=kxHead(t);
+  var head=KX_ALLOW[t]?"":kxHead(t);
   if(head&&st.head&&st.head[head])return false;
   var f=finNearId(t);
   if(f&&st.near[f])return false;
-  if(toks.length===1&&st.insub&&st.insub[t])return false;
-  if(toks.length>1){for(var ti=0;ti<toks.length;ti++){if(!FIN_FUNC[toks[ti]]&&st.tok&&st.tok[toks[ti]])return false}}
+  if(toks.length===1&&!KX_ALLOW[t]&&st.insub&&st.insub[t])return false;
+  if(toks.length>1&&!KX_ALLOW[t]){for(var ti=0;ti<toks.length;ti++){if(!FIN_FUNC[toks[ti]]&&st.tok&&st.tok[toks[ti]])return false}}
   roots.forEach(function(r){if(!(st.roots[r]||0))fresh++});
   if(fresh<1)return false;
   var used=0;
@@ -3151,13 +3163,13 @@ function finAccept(w,st){
   var roots=finRoots(t);
   var sig=roots.slice().sort().join("+");
   if(st.sig&&st.sig[sig])return false;
-  var head=kxHead(t);
+  var head=KX_ALLOW[t]?"":kxHead(t);
   if(head&&st.head&&st.head[head])return false;            /* one keyword per head noun */
   var f=finNearId(t);
   if(f&&st.near[f])return false;                           /* no near-synonym padding */
   if(toks.length===1&&st.insub&&st.insub[t])return false;  /* the phrase already covers this word */
   if(st.out.length>=FIN_MAX)return false;
-  if(toks.length>1){                                       /* "denim" then "denim top": the fuller phrase wins */
+  if(toks.length>1&&!KX_ALLOW[t]){                          /* a compound does not swallow a plain word */
     for(var ti=0;ti<toks.length;ti++){
       var tk=toks[ti];
       if(FIN_FUNC[tk]||!st.tok||!st.tok[tk])continue;
@@ -3178,17 +3190,33 @@ var FIN_NOBODY=/\b(woman|women|man|men|girl|boy|person|people|hand|hands|finger|
 var FIN_PEOPLE=[
  ["portrait",/\b(portrait|face|profile|headshot|woman|man|girl|boy)\b/],
  ["studio portrait",/\bstudio\b/],
- ["portrait photography",/\bportrait\b/],
+ ["beauty portrait",/\b(beauty|makeup|skin)\b/],
+ ["long hair",/\blong\b/],
+ ["wavy hair",/\bwavy\b/],
+ ["curly hair",/\bcurly\b/],
+ ["black hair",/\bblack\b/],
+ ["dark hair",/\bdark\b/],
+ ["brown hair",/\bbrown\b/],
+ ["blonde hair",/\bblonde?\b/],
+ ["hair style",/\bhair\b/],
+ ["close up",/\b(close|detail|macro)\b/],
+ ["half body",/\b(half|waist)\b/],
+ ["upper body",/\b(upper|waist)\b/],
+ ["full body",/\bfull\b/],
+ ["side view",/\b(side|profile)\b/],
+ ["three quarter view",/\b(three quarter|3\/4)\b/],
+ ["front view",/\bfront\b/],
+ ["waist up",/\bwaist\b/],
  ["casual outfit",/\b(casual|jeans|denim|shirt|top)\b/],
- ["half body shot",/\b(half|upper|waist)\b/],
- ["upper body shot",/\b(upper|waist)\b/],
- ["plain backdrop",/\b(plain|neutral|simple)\b/],
+ ["plain background",/\b(plain|neutral|simple)\b/],
+ ["neutral background",/\b(neutral|grey|gray|beige)\b/],
  ["gray backdrop",/\b(gr[ae]y|neutral)\b/],
  ["studio shot",/\bstudio\b/],
  ["studio light",/\bstudio\b/],
  ["soft lighting",/\b(soft|diffus|natural)\b/],
  ["natural light",/\b(natural|daylight|window)\b/],
  ["copy space",/\b(plain|empty|background|backdrop)\b/],
+ ["negative space",/\b(plain|empty|background|backdrop)\b/],
  ["looking away",/\b(looking away|side|profile)\b/],
  ["indoor",/\b(indoor|studio|inside)\b/],
  ["denim top",/\bdenim\b/],
