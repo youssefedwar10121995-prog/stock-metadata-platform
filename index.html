@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-VuCvUs1kKE8SRx0ZR+yh3r3vksGmITsjASZD33jzS1Y='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-iRvXHBiSPf4w7MmV6o6AaiEH6124n0InV529TI4oJvc='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -528,7 +528,7 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
-var BUILD_STAMP="v66.3";
+var BUILD_STAMP="v66.4";
 function showOldVersion(t){
   try{
     var ar=(typeof lang!=="undefined"&&lang==="ar")||String(navigator.language||"").slice(0,2)==="ar";
@@ -2841,12 +2841,9 @@ function kwReasonLine(dg,nkw){
   dg=dg||{};
   var ar=lang==="ar";
   var inN=dg.in|0, un=dg.unsup|0, gen=(dg.generic|0)+(dg.len|0), dup=dg.dup|0, ss=(dg.sens|0)+(dg.brand|0);
-  var head=ar?("الموديل رجّع "+isoNum(inN)+" كلمة · اترفضت "+isoNum(Math.max(0,inN-(dg.kept|0)))+" · الناتج النهائي "+isoNum(nkw))
-             :("Model returned "+inN+" · rejected "+Math.max(0,inN-(dg.kept|0))+" · final "+nkw);
+  var head=ar?("الموديل رجّع "+isoNum(inN)+" كلمة · الصف فيه "+isoNum(nkw)+" كلمة"+(dg.topup?" (منهم "+isoNum(dg.topup)+" اتكمّلوا)":""))
+             :("Model returned "+inN+" · the row has "+nkw+(dg.topup?" ("+dg.topup+" topped up)":""));
   var why=[];
-  if(un)why.push(ar?(isoNum(un)+" مش مدعومة في الوصف"):(un+" not in the caption"));
-  if(gen)why.push(ar?(isoNum(gen)+" عامة أو كلمة لوحدها"):(gen+" generic or a bare word"));
-  if(ss)why.push(ar?(isoNum(ss)+" علامة تجارية أو حساسة"):(ss+" brand or sensitive"));
   if(dup)why.push(ar?(isoNum(dup)+" مكررة"):(dup+" duplicates"));
   if(dg.topup)why.push(ar?("كمّلت "+isoNum(dg.topup)+" من وصف الصورة"):("topped up "+dg.topup+" from the caption"));
   return head+(why.length?" — "+why.join(" · "):"");
@@ -2945,15 +2942,19 @@ function normBatchEntry(e){
   raw.forEach(function(x){
     var t=String(x==null?"":x).toLowerCase().replace(/[^a-z0-9\s-]/g," ").replace(/-/g," ").replace(/\s+/g," ").trim();
     if(!t||t.length<2)return;
-    if(BRANDS.test(t))return;                     /* a brand or a person's name never ships */
-    if(kwSpam(t))return;                          /* filler that describes no photo */
-    if(kw.indexOf(t)>=0)return;                   /* a repeat */
-    kw.push(t);
+    if(BRANDS.test(t))return;                     /* v66.4: the ONLY thing refused, as he asked */
+    kw.push(t);                                   /* repeats stay and get a flag */
   });
-  if(kw.length>30)kw=kw.slice(0,30);
   var cats=normCats(e.categories||e.category);
-  return {description:d,title:cleanText(e.title||""),keywords:kw,category:cats[0],categories:cats,visible:vis,rebuilt:false,
-    dg:{in:raw.length,unsup:0,sens:0,brand:0,generic:0,len:0,dup:0,kept:kw.length,final:kw.length,topup:0}};
+  /* v66.4: under 50, ask the pool for the missing ones before the row is shown */
+  try{if(kw.length<BATCH_KW){var cleanTop=finalKeywords(kw,vis,d).keywords;cleanTop.forEach(function(w){if(kw.indexOf(w)<0&&kw.length<BATCH_KW)kw.push(w)})}}catch(err){}
+  var tt=cleanText(e.title||"");
+  if(tt.replace(/[.\s]+$/,"").length<60){         /* v66.4: a short title is replaced, not just flagged */
+    var built=String(d||"").replace(/[.\s]+$/,"").slice(0,120);
+    if(built)tt=built.charAt(0).toUpperCase()+built.slice(1);
+  }
+  return {description:d,title:tt,keywords:kw,category:cats[0],categories:cats,visible:vis,rebuilt:false,
+    dg:{in:raw.length,kept:kw.length,final:kw.length,topup:Math.max(0,kw.length-raw.length)}};
 }
 function batchEntryOk(e){return !!normBatchEntry(e)}
 /* ---------- two photos, two captions ----------
