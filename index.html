@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-7rTIGi9liSbpmT2X0OAE/Zo/a+pVNX51pc5LKKddJiE='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-TDovIbadxpO4kNy6bp4xB0hIfnMfDlwQWcmtzJ7b8Hw='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -528,7 +528,7 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
-var BUILD_STAMP="v66.5";
+var BUILD_STAMP="v66.6";
 function showOldVersion(t){
   try{
     var ar=(typeof lang!=="undefined"&&lang==="ar")||String(navigator.language||"").slice(0,2)==="ar";
@@ -3026,9 +3026,46 @@ function uniqDesc(o,used){
   return {description:d,changed:d!==String(o.description||""),dup:true};
 }
 function batchPromptRich(n){return batchPrompt(n)}
+/* ================= v66.6: ask again for the missing keywords =================
+   He wants 50 and never under 40. If the first answer is short, the same photo is asked once more for
+   words that are NOT already in the row, up to three attempts, and the answers are merged. Nothing is
+   invented: the model names only what it can see. */
+var KW_GAP_SCHEMA={type:"object",properties:{keywords:{type:"array",items:{type:"string"}}},required:["keywords"]};
+function promptGapKw(e){
+  var have=(e&&e.keywords||[]).join(", ");
+  var vis=(e&&e.visible||[]).join("; ");
+  return "This photo already has these keywords: "+have+".\n"+
+    "Visible facts recorded for it: "+vis+"\n"+
+    "Caption: "+String((e&&e.description)||"")+"\n\n"+
+    "Add MORE keywords that are true of this photo and not already in that list. Use the standard stock vocabulary: "+
+    "garment and its details, makeup and grooming, pose and expression that are visible, framing and composition, "+
+    "light and setting, real colours, and genre words. Each new keyword must be a phrase a buyer would search, "+
+    "a different idea from the ones already there, and visible in the photo. No people's names, no brands, "+
+    "no mood or opinion, no guessed profession, no race, no age, no anatomy detail.\n"+
+    "Return JSON: {\"keywords\": [\"...\", ...]} with at most "+(KW_CAP-(e&&e.keywords?e.keywords.length:0))+" new ones.";
+}
+function topUpWithModel(g,e,tries){
+  tries=tries||0;
+  if(!e||!e.keywords)return Promise.resolve(e);
+  if(e.keywords.length>=KW_FLOOR||tries>=3)return Promise.resolve(e);
+  return callModel([g.x.b64],promptGapKw(e),KW_GAP_SCHEMA,ctl.batchLed,"more keywords for one photo").then(function(j){
+    var a=null;try{a=modelText(j)}catch(err){a=null}
+    var add=(a&&Array.isArray(a.keywords))?a.keywords:(Array.isArray(a)?a:[]);
+    var seen={};(e.keywords||[]).forEach(function(k){seen[k]=1});
+    var added=0;
+    add.forEach(function(k){
+      var t=String(k==null?"":k).toLowerCase().replace(/[^a-z0-9\s-]/g," ").replace(/\s+/g," ").trim();
+      if(!t||seen[t]||e.keywords.length>=KW_CAP)return;
+      seen[t]=1;e.keywords.push(t);added++;
+    });
+    e.dg=e.dg||{};e.dg.topup=(e.dg.topup||0)+added;e.dg.attempts=tries+1;
+    if(!added)return e;                                     /* nothing new came back: stop asking */
+    return topUpWithModel(g,e,tries+1);
+  },function(){return e});
+}
 function writeWithRetry(g,st){
   var e=normBatchEntry(g.e);
-  if(e)return writeBatchItem(g.x,e);            /* an answer we can read is never re-asked */
+  if(e)return topUpWithModel(g,e,0).then(function(ee){return writeBatchItem(g.x,ee||e)});   /* v66.6: short answer -> ask again */
   if((g.x.q.descRetry||0)>=1)return writeBatchItem(g.x,e||g.e);
   g.x.q.descRetry=(g.x.q.descRetry||0)+1;                                       /* one retry per photo, never more: quota */
   return callModel([g.x.b64],batchPromptRich(1),BATCH_SCHEMA,ctl.batchLed,"richer caption for one photo").then(function(j3){
@@ -3461,6 +3498,18 @@ function kwEngine(kw,vis,desc){
 var KX_WHY={nudity:"كلمة قريبة من العُري",race:"عرق أو جنسية",body:"عضو جسم",opinion:"رأي أو مزاج",
  age:"عمر",vague:"كلمة مبوصفش حاجة",ban:"كلمة حشو",dup:"مكررة",concept:"نفس فكرة كلمة تانية",
  frag:"جزء من عبارة موجودة",extra:"مش من مفردات الستوك المعتادة"};
+function descFlagWords(d){
+  var out=[],seen={},txt=String(d||"").toLowerCase();
+  txt.replace(/[^a-z0-9\s]/g," ").split(/\s+/).forEach(function(w){
+    if(!w||seen[w])return;
+    var bad=false;
+    try{bad=!!(kwBanned(w)||kwSpam(w)||
+      (KX_RACE instanceof RegExp&&KX_RACE.test(w))||(KX_AGE instanceof RegExp&&KX_AGE.test(w))||
+      (KX_NUDITY instanceof RegExp&&KX_NUDITY.test(w))||(KX_OPINION instanceof RegExp&&KX_OPINION.test(w)))}catch(e){bad=false}
+    if(bad){seen[w]=1;out.push(w)}
+  });
+  return out;
+}
 function kwReview(list,vis,desc){
   var ev=String((vis||[]).join(" "))+" "+String(desc||"");
   var clean=kwEngine(list,vis,desc).keywords,keepMap={},seen={},out=[],flags={};
@@ -4270,6 +4319,11 @@ function card(it){
       short?h("div",{class:"chip warn short",text:t("kw_short",{n:nkw})}):null,
       (dgs)?h("div",{class:"muted small",text:kwReasonLine(dgs,nkw)}):null,
       (it.status==="done"&&it.bv!==BUILD_STAMP&&!it.edited)?h("div",{class:"chip warn",text:L2("من نسخة أقدم — أعد اختيار الصورة عشان تتولد من جديد","From an older build — re-pick the photo to regenerate")}):null,
+      (function(){
+        var hits=descFlagWords(it.description||"");
+        if(!hits.length)return null;
+        return h("div",{class:"chip warn",text:L2("الوصف فيه كلمات عليها ملاحظة (مش هتتشال): "+hits.slice(0,6).join(", "),"The description carries flagged words (kept as written): "+hits.slice(0,6).join(", "))});
+      })(),
       (function(){
         if(!it.edited)return null;
         var hits=[];
