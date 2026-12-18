@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-3m14rsi+EIluLclhfLdvmhQDozIUS6X1VlBoHYSxShI='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-HtrVxU1vRX9nYcM+IWE79Q5eGSp8nk1uiq+RGAJShFY='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -528,7 +528,7 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
-var BUILD_STAMP="v64.9";
+var BUILD_STAMP="v66.1";
 function showOldVersion(t){
   try{
     var ar=(typeof lang!=="undefined"&&lang==="ar")||String(navigator.language||"").slice(0,2)==="ar";
@@ -2624,7 +2624,12 @@ var KW_BAN={};
  "menswear","ensemble","wardrobe","fashion outfit","fashion trend","denim garment","denim clothing",
  /* nonsense */
  "depiction","representation","presentation","care","edge","contemporary","halfsleeve","half length",
- "studio setting","pastel tones","tones","waistline","textile"].forEach(function(w){KW_BAN[w]=1});
+ "studio setting","pastel tones","tones","waistline","textile",
+ /* v65.0: from his nine rows */
+ "complexion","daylight","lit","strand","strands","hair strand","hair strands","parted hair","apparels",
+ "half half","tailored","production","commercial use","color image","colour image","expression","calm",
+ "clean background","solid color","solid colour","studio lighting","indoor lighting","neutral lighting",
+ "soft studio light","bright lighting"].forEach(function(w){KW_BAN[w]=1});
 var KW_OK={};
 function kwBanned(t){return !!KW_BAN[String(t||"").toLowerCase().replace(/\s+/g," ").trim()]}
 var KW_COLOR=/\b(gold|golden|silver|rose gold|bronze|copper|black|white|grey|gray|beige|brown|red|pink|blue|green|yellow|purple|orange|ivory|cream|navy)\b/;
@@ -3141,6 +3146,7 @@ function kxCheck(t,st,toks,loose){
   if(kwBanned(t)||kwSpam(t)||BRANDS.test(t)||GENERIC.test(t)||isSensitive(t))return "ban";
   if(ABSTRACT.test(t)||BATCH_BAN.test(t)||FIN_BAD.test(t)||FIN_MOOD.test(t)||FIN_OPINION.test(t))return "mood";
   if(kxBan(t,st.ev))return "kx";
+  if(st.frag&&st.frag[t])return "frag";                 /* a bare word that is part of a phrase already used */
   if(!finRoots(t).length)return "root";
   return "";
 }
@@ -3246,6 +3252,7 @@ function finAccept(w,st){
   var ck=kxConcept(t);
   if(ck&&st.concept&&st.concept[ck])return false;          /* one background, one light, one framing */
   if(st.out.length>=FIN_MAX)return false;
+  if(toks.length>1){toks.forEach(function(x){if(!FIN_FUNC[x]&&st.frag)st.frag[x]=1})}
   if(toks.length>1&&!KX_ALLOW[t]){                          /* a compound does not swallow a plain word */
     for(var ti=0;ti<toks.length;ti++){
       var tk=toks[ti];
@@ -3376,7 +3383,7 @@ function finCandidates(vis,desc){
   return list;
 }
 function finalKeywords(kw,vis,desc){
-  var st={roots:{},near:{},out:[],sig:{},head:{},tok:{},insub:{},concept:{},ev:String((vis||[]).join(" "))+" "+String(desc||"")},dropped=[];
+  var st={roots:{},near:{},out:[],sig:{},head:{},tok:{},insub:{},concept:{},frag:{},ev:String((vis||[]).join(" "))+" "+String(desc||"")},dropped=[];
   (kw||[]).forEach(function(w){
     if(st.out.length>=FIN_MAX){dropped.push(String(w));return}
     if(!finAccept(w,st))dropped.push(String(w));
@@ -3414,11 +3421,55 @@ function finalKeywords(kw,vis,desc){
     if(FIN_TRADEW.test(w))return 5;
     return 1;
   }
+  /* v65.0: the concept sweep runs last, after every other filter, so no path can put a second word
+     for the same idea back in the list */
+  (function(){
+    var seenC={},keep=[];
+    st.out.forEach(function(w){
+      var ck=kxConcept(w);
+      if(ck&&seenC[ck])return;
+      if(ck)seenC[ck]=1;
+      keep.push(w);
+    });
+    st.out=keep;
+  })();
   var dec=st.out.slice(0,FIN_MAX).map(function(w,i){return {w:w,i:i,r:rank(w)}});
   dec.sort(function(a,b){return a.r-b.r||a.i-b.i});
   var out=dec.map(function(x){return x.w});
   out.forEach(function(w){FIN_USE[w]=(FIN_USE[w]||0)+1});
   return {keywords:out,inN:inN,dropped:dropped};
+}
+/* ================= v66.0: the filter advises, it does not remove =================
+   His rule (2026-12-18): nothing he or the model wrote is deleted. Every keyword the model produced
+   stays in the row and in the CSV; a risky one gets a red flag and a reason in Arabic. He removes
+   them himself with one tap, or keeps them all. Only a broken row (no keywords, no description,
+   bad category) still stops. */
+var KX_WHY={nudity:"كلمة قريبة من العُري",race:"عرق أو جنسية",body:"عضو جسم",opinion:"رأي أو مزاج",
+ age:"عمر",vague:"كلمة مبوصفش حاجة",ban:"كلمة حشو",dup:"مكررة",concept:"نفس فكرة كلمة تانية",
+ frag:"جزء من عبارة موجودة",extra:"مش من مفردات الستوك المعتادة"};
+function kwReview(list,vis,desc){
+  var ev=String((vis||[]).join(" "))+" "+String(desc||"");
+  var clean=finalKeywords(list,vis,desc).keywords,keepMap={},seen={},out=[],flags={};
+  clean.forEach(function(k){keepMap[k]=1});
+  (list||[]).forEach(function(raw){
+    var t=String(raw==null?"":raw).toLowerCase().replace(/[^a-z0-9\s-]/g," ").replace(/-/g," ").replace(/\s+/g," ").trim();
+    if(!t)return;
+    if(BRANDS.test(t))return;                 /* a brand name never goes in, he asked for that himself */
+    var why="";
+    if(seen[t])why="dup";
+    else if(!keepMap[t]){
+      why=kxBan(t,ev)||"";
+      if(!why&&!(KX_ALLOW[t]||KX_BODY_OK[t])){
+        if(kwBanned(t)||kwSpam(t)||GENERIC.test(t))why="ban";
+        else if(FIN_OPINION.test(t)||FIN_MOOD.test(t))why="opinion";
+        else if(KX_VAGUE[t])why="vague";
+      }
+      if(!why)why="concept";     /* kept out only because another word already covers the idea */
+    }
+    seen[t]=1;out.push(t);
+    if(why)flags[t]=why;
+  });
+  return {keywords:out,flags:flags,clean:clean.length};
 }
 function finDupClause(d){
   var w=finWords(d),n=w.length;
@@ -3505,13 +3556,13 @@ function writeBatchItem(x,e0){
   var d=e.description;
   var uq=uniqDesc({description:d,visible:e.visible||[]},descUsed(x.hash));   /* never the same caption twice */
   if(uq.changed)d=uq.description;
-  var pol=finalKeywords(e.keywords||[],e.visible||[],d);                     /* v62: his 20-23 rule, applied here */
-  e.keywords=pol.keywords;d=finDesc(d,e.title||"");
-  e.dg=e.dg||{};e.dg.polish=Math.max(0,pol.inN-pol.keywords.length);e.dg.kept=pol.keywords.length;e.dg.final=pol.keywords.length;
+  var pol=kwReview(e.keywords||[],e.visible||[],d);                          /* v66.0: advise, never remove */
+  e.keywords=pol.keywords;e.kwflags=pol.flags;d=finDesc(d,e.title||"");
+  e.dg=e.dg||{};e.dg.polish=0;e.dg.kept=pol.keywords.length;e.dg.final=pol.keywords.length;e.dg.flagged=Object.keys(pol.flags).length;
   /* batch rows carry no separate title: the card was printing the description twice (once as the title
      line, once as the description). The CSV export never used the title either. */
   var it={hash:x.hash,name:x.q.file.name,names:[x.q.file.name],size:x.q.file.size,status:"done",noTitle:false,
-    title:(e.title||""),titleShort:(e.title||""),titleBuilt:(e.title||""),description:d,keywords:e.keywords,visible:(e.visible||[]).slice(0,40),
+    title:(e.title||""),titleShort:(e.title||""),titleBuilt:(e.title||""),description:d,keywords:e.keywords,kwflags:(e.kwflags||{}),visible:(e.visible||[]).slice(0,40),
     category:(e.categories&&e.categories[0])||e.category||"Miscellaneous",categories:normCats(e.categories||e.category),imageType:"photo",error:"",flags:(e.rebuilt?["desc_fixed"]:[]).concat(descSuspect(d)?["desc_review"]:[]),ts:Date.now(),bv:BUILD_STAMP,req:1+((x.q&&x.q.descRetry)||0),diag:{stages:[e.dg||{}],final:(e.keywords||[]).length}};
   if(uq.dup){it.flags=(it.flags||[]).filter(function(f){return f!=="dup_title"});it.flags.push("dup_title")}
   if(x.thumb instanceof Blob)it.thumb=x.thumb;                 /* the preview built from the same photo, carried into the row */
@@ -3764,6 +3815,7 @@ function repairRow(it){
   /* v56: the caption stays the one the model wrote. This pass only cleans it. */
   it.description=fixCaptionSafe(it.description||"");
   it.keywords=repairRowKw(it);
+  if(!it.edited){var rv=kwReview(it.keywords,it.visible||[],it.description||"");it.keywords=rv.keywords;it.kwflags=rv.flags}
   var fl=(it.flags||[]).filter(function(f){return ["desc_review","kw_short","kw_dup","dup_title"].indexOf(f)<0});
   if(descSuspect(it.description))fl.push("desc_review");
   if((it.keywords||[]).length<BATCH_KW)fl.push("kw_short");
@@ -3910,8 +3962,7 @@ function validate(it){
      is a "kw" failure, and the count note reads its numbers from the same constants the generator uses. */
   if(it.title&&String(it.title).replace(/[.\s]+$/,"").length<60)p.push("title");
   var n=(it.keywords||[]).length;
-  if(!n)p.push("kw");                                   /* no keywords at all is the only hard stop */
-  else if(n<KW_FLOOR||n>KW_CAP)p.push("kwnote");        /* v64.9: short row exports, with a warning */
+  if(!n)p.push("kw");                                   /* v66.0: a broken row is the only stop */
   if(SS_CATS.indexOf(it.category)<0)p.push("cat");
   return p;
 }
@@ -4092,10 +4143,13 @@ function exportShutterCsv(){
   arr.sort(function(a,b){return (a.names||[a.name])[0]<(b.names||[b.name])[0]?-1:1});
   arr.forEach(function(it){
     var d=fixCaptionSafe(it.description||"");
+    /* v65.1: HIS OWN TEXT IS NEVER TOUCHED. A row he edited goes out exactly as he wrote it - no
+       filter, no trim, no de-duplication, no re-ordering. Only model-generated rows pass the gate. */
+    if(it.edited){it.holdWhy="";n++;rows.push([(it.names||[it.name])[0],it.description||"",(it.keywords||[]).join(", "),((it.categories&&it.categories.length?it.categories:[it.category]).slice(0,2).join(", ")),"No","No","No"]);return}
     var why=holdReason(it,d);
     if(why){skipped++;whyCount[why]=(whyCount[why]||0)+1;it.holdWhy=why;return}
     d=d.replace(/[.\s]+$/,"");                          /* a stock description carries no full stop */
-    if(seenD[descKey(d)]){skipped++;whyCount.dup=(whyCount.dup||0)+1;it.holdWhy="dup";return}   /* the same caption twice in one upload reads as duplicate */
+    if(seenD[descKey(d)]){it.holdWhy="dup"}   /* flagged, never dropped */
     seenD[descKey(d)]=1;
     var cats=(it.categories&&it.categories.length?it.categories:[it.category]).slice(0,2).join(", ");
     rows.push([(it.names||[it.name])[0],d,(it.keywords||[]).join(", "),cats,"No","No","No"]);
@@ -4116,8 +4170,9 @@ function exportShutterCsv(){
   }
   var txt=""+rows.map(function(r){return r.map(csvCell).join(",")}).join("\r\n")+"\r\n";
   download("shutterstock-upload-"+stamp()+".csv",txt,"text/csv;charset=utf-8");
-  banner(L2("اتصدّر "+n+" صف جاهز للرفع"+(shortN?"، منهم "+shortN+" صف أقل من "+KW_FLOOR+" كلمة":"")+(skipped?"، و"+skipped+" صف متوقف السبب مكتوب جنبه":""),
-            "Exported "+n+" upload-ready rows"+(shortN?", "+shortN+" under "+KW_FLOOR+" keywords":"")+(skipped?", "+skipped+" held back with a reason on the row":"")),"exp",!skipped);
+  var editedN=0;items.forEach(function(x){if(x.edited&&x.status==="done"&&!x.trash)editedN++});
+  banner(L2("اتصدّر "+n+" صف جاهز للرفع"+(editedN?"، منهم "+editedN+" صف بكلامك زي ما كتبته":"")+(shortN?"، منهم "+shortN+" صف أقل من "+KW_FLOOR+" كلمة":"")+(skipped?"، و"+skipped+" صف متوقف السبب مكتوب جنبه":""),
+            "Exported "+n+" upload-ready rows"+(editedN?", "+editedN+" with your own text untouched":"")+(shortN?", "+shortN+" under "+KW_FLOOR+" keywords":"")+(skipped?", "+skipped+" held back with a reason on the row":"")),"exp",!skipped);
 }
 function exportAllCsv(){
   var r=exportAllRows();
@@ -4175,9 +4230,24 @@ function card(it){
       h("div",{class:"kw en",text:((it.categories&&it.categories.length?it.categories:[it.category||"-"]).join(" · "))+" | "+nkw+" "+t("lbl_keywords_short")+" | "+it.description.length+" "+t("lbl_chars")}),
       short?h("div",{class:"chip warn short",text:t("kw_short",{n:nkw})}):null,
       (dgs)?h("div",{class:"muted small",text:kwReasonLine(dgs,nkw)}):null,
-      (it.status==="done"&&it.bv!==BUILD_STAMP)?h("div",{class:"chip warn",text:L2("من نسخة أقدم — أعد اختيار الصورة عشان تتولد من جديد","From an older build — re-pick the photo to regenerate")}):null,
+      (it.status==="done"&&it.bv!==BUILD_STAMP&&!it.edited)?h("div",{class:"chip warn",text:L2("من نسخة أقدم — أعد اختيار الصورة عشان تتولد من جديد","From an older build — re-pick the photo to regenerate")}):null,
+      (function(){
+        if(!it.edited)return null;
+        var hits=[];
+        (it.keywords||[]).forEach(function(k){var w=String(k).toLowerCase().trim();if(kxBan(w,it.description||"")||kwBanned(w))hits.push(k)});
+        if(!hits.length)return null;
+        return h("div",{class:"chip warn",text:L2("كلامك متساب زي ما هو — فيه كلمات ممنوعة: "+hits.slice(0,6).join(", "),"Your text is kept as typed - it contains blocked words: "+hits.slice(0,6).join(", "))});
+      })(),
       (it.status==="done"&&it.req)?h("div",{class:"muted small",text:L2("طلبات جوجل للصورة دي: "+isoNum(it.req),"Google requests for this photo: "+it.req)}):null,
-      h("div",{class:"kw en",text:(it.keywords||[]).join(", ")}),
+      h("div",{class:"kw en"},(function(){
+        var fl=it.kwflags||{},frag=[];
+        (it.keywords||[]).forEach(function(k,i){
+          if(i)frag.push(document.createTextNode(", "));
+          if(fl[k]){var sp=h("span",{text:k,title:L2(KX_WHY[fl[k]]||"كلمة عليها ملاحظة",KX_WHY[fl[k]]||"flagged")});sp.style.color="#c0392b";sp.style.textDecoration="underline dotted";frag.push(sp)}
+          else frag.push(document.createTextNode(k));
+        });
+        return frag;
+      })()),
       relBadge(it),
       (function(){var parts=probs.map(function(f){return t("prob_"+f)});(it.flags||[]).forEach(function(f){var v=(EXTRA_FLAGS[f]?EXTRA_FLAGS[f][lang==="ar"?"ar":"en"]:t("flag_"+f));if(v&&v!=="flag_"+f&&parts.indexOf(v)<0)parts.push(v)});return parts.length?h("div",{class:"chip warn",text:parts.join(" · ")}):null})()
     )):(it.status==="failed"?h("div",{class:"muted bad",text:t("err_"+(it.error||"generic"))==="err_"+(it.error||"generic")?t("err_generic"):t("err_"+it.error)}):h("div",{class:"muted",text:t("pending_hint")})),
@@ -4185,6 +4255,10 @@ function card(it){
       it.status==="done"?h("button",{class:"pri",text:L2("نسخ العنوان والوصف والكلمات","Copy all three"),onclick:function(){copyText(copyBlockOf(it),L2("اتنسخ: العنوان + الوصف + الكلمات","Copied: title, caption and keywords"))}}):null,
       it.status==="done"?h("button",{text:L2("نسخ الكلمات بس","Copy keywords only"),onclick:function(){copyText(copyKeywordsOf(it),L2("اتنسخت الكلمات","Keywords copied"))}}):null,
       it.status==="done"?h("button",{class:"sm",text:t("btn_edit"),onclick:function(){editDialog(it)}}):null,
+      (it.status==="done"&&it.kwflags&&Object.keys(it.kwflags).length)?h("button",{class:"sm",text:L2("امسح المعلَّم ("+Object.keys(it.kwflags).length+")","Remove flagged ("+Object.keys(it.kwflags).length+")"),onclick:function(){
+        var fl=it.kwflags||{};it.keywords=(it.keywords||[]).filter(function(k){return !fl[k]});it.kwflags={};putItem(it);renderAll();renderList();
+      }}):null,
+      (it.status==="done"&&it.kwflags&&Object.keys(it.kwflags).length)?h("button",{class:"sm",text:L2("سيب الكل","Keep all"),onclick:function(){it.kwflags={};putItem(it);renderAll();renderList()}}):null,
       it.trash?h("button",{class:"sm",text:L2("استرجاع","Restore"),onclick:function(){restoreOne(it)}}):null,
       it.trash?h("button",{class:"sm danger",text:L2("حذف نهائي","Delete forever"),onclick:function(){confirmBox(L2("حذف نهائي لـ"+((it.names||[it.name]).join(" | "))+"؟ مش هيرجع.","Delete "+((it.names||[it.name]).join(" | "))+" for good? This cannot be undone."),function(){sel.delete(it.hash);delItems([it.hash]);renderAll()})}}):null,
       !it.trash?h("button",{class:"sm danger",text:t("btn_delete"),onclick:function(){trashOne(it)}}):null
@@ -4455,7 +4529,11 @@ function editDialog(it){
     h("div",{class:"row"},h("button",{class:"pri grow",text:t("btn_save"),onclick:function(){
       var desc=cleanText(d.value),ks=parseKw(k.value);
       if(desc.length>prefs.descMax){info.textContent=t("edit_too_long",{max:prefs.descMax});info.className="bad";return}
-      it.description=desc;it.keywords=ks;it.category=c.value;if(cleanText(ti.value)!==(it.title||"")){it.titleShort="";it.titleBuilt=""}it.title=cleanText(ti.value).slice(0,120);it.edited=true;it.flags=(it.flags||[]).filter(function(f){return f!=="brand"}).concat(BRANDS.test(desc)?["brand"]:[]);
+      var ed=it.edited||{};
+      if(desc!==it.description)ed.desc=1;
+      if(ks.join(", ")!==(it.keywords||[]).join(", "))ed.kw=1;
+      if(cleanText(ti.value)!==(it.title||""))ed.title=1;
+      it.edited=ed;if(cleanText(ti.value)!==(it.title||"")){it.titleShort="";it.titleBuilt=""}it.title=cleanText(ti.value).slice(0,120);it.edited=true;it.flags=(it.flags||[]).filter(function(f){return f!=="brand"}).concat(BRANDS.test(desc)?["brand"]:[]);
       putItem(it);closeModal();renderAll();
     }}),h("button",{class:"grow",text:t("btn_cancel"),onclick:closeModal}))]);
 }
