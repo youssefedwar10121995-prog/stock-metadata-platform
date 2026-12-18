@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-cLYTnPlwwzlLAUh2kQvRLs+AIugQmxTMC12JU1U8BQQ='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-VuCvUs1kKE8SRx0ZR+yh3r3vksGmITsjASZD33jzS1Y='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -528,7 +528,7 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
-var BUILD_STAMP="v66.2";
+var BUILD_STAMP="v66.3";
 function showOldVersion(t){
   try{
     var ar=(typeof lang!=="undefined"&&lang==="ar")||String(navigator.language||"").slice(0,2)==="ar";
@@ -3552,11 +3552,14 @@ function titleEchoes(it){
 function polishRow(it){
   if(!it||it.status!=="done")return it;
   var bdesc=it.description||"";
-  var res=finalKeywords(it.keywords||[],Array.isArray(it.visible)?it.visible:[],it.description||"");
-  it.keywords=res.keywords;
+  if(it.edited){it.kwpol=2;it.bv=BUILD_STAMP;return it}   /* v66.3: his own text is never touched */
+  var res=kwReview(it.keywords||[],Array.isArray(it.visible)?it.visible:[],it.description||"");
+  it.keywords=res.keywords;                                /* everything stays, risky words are only flagged */
+  it.kwflags=res.flags;
   it.description=finDesc(it.description||"",it.title||"");
+  it.description=fullerDesc(it.title||"",it.description,it.visible||[]);
   it.kwpol=2;it.bv=BUILD_STAMP;
-  it.kwfix={in:res.inN,out:it.keywords.length,dropped:res.dropped.slice(0,12),desc:it.description!==bdesc};
+  it.kwfix={in:(it.keywords||[]).length,out:(it.keywords||[]).length,flagged:Object.keys(res.flags).length,desc:it.description!==bdesc};
   return it;
 }
 /* rows saved before this rule existed are put through it once, here, so his 400 photos do not have to be
@@ -3821,11 +3824,12 @@ var fState={status:"all",sort:"new",q:"",shown:40},sel=new Set(),view="home",tra
    and topped up to exactly fifty, and a caption another photo already uses is described from another angle. */
 var REPAIR_TAIL=[];
 function repairRowKw(it){
-  /* v56: the model's own list is kept. Only repeats, punctuation and a brand name go. */
-  var out=[],seen={};
+  /* v66.3: nothing is dropped but a brand name (his own rule). Repeats stay and get a flag. */
+  var out=[];
   (it.keywords||[]).forEach(function(x){
     var t=String(x==null?"":x).toLowerCase().replace(/[^a-z0-9\s-]/g," ").replace(/-/g," ").replace(/\s+/g," ").trim();
-    if(!t||seen[t]||BRANDS.test(t)||kwSpam(t))return;seen[t]=1;out.push(t);
+    if(!t||BRANDS.test(t))return;
+    out.push(t);
   });
   return out;
 }
