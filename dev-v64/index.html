@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-XrXEFs/E114HTCD6r+w3ZlJckKuyC6fF99SAJB4sL1c='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-hd0pmloxusngn2t1qL9pn7SBtYyQoy9guHA3gLkNEgA='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -528,7 +528,7 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
-var BUILD_STAMP="v64";
+var BUILD_STAMP="v64.2";
 function showOldVersion(t){
   try{
     var ar=(typeof lang!=="undefined"&&lang==="ar")||String(navigator.language||"").slice(0,2)==="ar";
@@ -3006,10 +3006,64 @@ function writeWithRetry(g,st){
    under 200 characters with no repeated clause; nothing that is not visible in that photo; and no
    fixed keyword skeleton carried from one photo to the next. This runs on every row whatever the
    model returned, so the repetition he saw on the gold-ring sample cannot reach the CSV again. */
+/* ================= v65: the keyword gate =================
+   His three samples (2026-12-18) showed what still got through: "undressed", body parts
+   (skin, eye, ear, clavicle, jawline, chest, elbow, bare shoulders, smooth skin), a guessed race
+   ("asian"), spelling and concept duplicates (grey/gray, portrait / female portrait / studio
+   portrait, woman/female, hair/face/skin) and words that describe nothing ("gaze", "illumination",
+   "vertical", "product photography" on a model). Every one of them is refused by name before any
+   count is reached, and the top-up list no longer carries a human-body vocabulary. */
+var KX_BODY={skin:1,face:1,eye:1,eyes:1,ear:1,ears:1,nose:1,lips:1,mouth:1,neck:1,clavicle:1,collarbone:1,
+ jawline:1,jaw:1,chest:1,elbow:1,elbows:1,arm:1,arms:1,hand:1,hands:1,finger:1,fingers:1,shoulder:1,shoulders:1,
+ back:1,waist:1,leg:1,legs:1,foot:1,feet:1,knee:1,knees:1,chin:1,forehead:1,cheek:1,cheeks:1,eyebrow:1,eyebrows:1,
+ hair:1,head:1,body:1,torso:1,abdomen:1,stomach:1,hip:1,hips:1,thigh:1,thighs:1,wrist:1,ankle:1,navel:1,
+ lashes:1,eyelash:1,eyelashes:1,teeth:1,tooth:1,tongue:1,palm:1,thumb:1,knuckle:1,spine:1,bone:1,bones:1};
+/* the only body words that are real search terms on their own */
+var KX_BODY_OK={"long hair":1,"short hair":1,"wavy hair":1,"curly hair":1,"straight hair":1,"black hair":1,
+ "dark hair":1,"brown hair":1,"blonde hair":1,"red hair":1,"gray hair":1,"grey hair":1,"hair style":1,
+ "hairstyle":1,"haircut":1,"makeup":1,"eye makeup":1,"lipstick":1,"beard":1};
+var KX_RACE=/\b(asian|african|african american|caucasian|hispanic|latina|latino|arab|arabic|middle eastern|indian|european|oriental|ethnic|ethnicity|race|mixed race|dark skinned|light skinned|fair skinned|white woman|white man|black woman|black man)\b/;
+var KX_NUDITY=/\b(undress|undressed|undressing|nude|naked|nudity|topless|semi nude|lingerie|erotic|erotica|seductive|provocative|exposed|cleavage|stripping|intimate|see through)\b/;
+var KX_OPINION=/\b(attractive|gorgeous|pretty|beautiful|stunning|charming|cute|sexy|sensual|glamour|glamorous|chic|aesthetic|elegant|elegance|grace|graceful|stylish|style|trendy|lovely|adorable|perfect|ideal|confident|happy|emotion|emotional|mood|vibe|gaze|illumination|blush|flawless)\b/;
+var KX_AGE=/\b(youth|youthful|aged|middle aged|years old|twenties|thirties|forties|teenage)\b/;
+var KX_VAGUE={vertical:1,horizontal:1,square:1,illumination:1,gaze:1,look:1,shot:1,image:1,photo:1,picture:1,
+ long:1,short:1,wavy:1,curly:1,straight:1,dark:1,light:1,bright:1,soft:1,smooth:1,clear:1,natural:1,modern:1,
+ simple:1,plain:1,large:1,small:1,tall:1,thin:1,peachy:1,product:1,undressed:1,
+ raven:1,locks:1,tresses:1,mane:1,complexion:1,physique:1,curves:1,glow:1,radiance:1,aura:1,
+ allure:1,charm:1,poise:1,countenance:1,visage:1,silhouette:1,tube:1,top:1,figure:1,beauty:1};
+/* one keyword per head noun: portrait / female portrait / studio portrait are one idea */
+function kxHead(t){
+  var w=String(t||"").split(" ").filter(function(x){return x&&!FIN_FUNC[x]});
+  if(!w.length)return "";
+  var h=w[w.length-1];
+  return stem(FIN_ALIAS[h]||h);
+}
+function kxBan(t,ev){
+  var w=String(t||"").split(" ");
+  if(KX_NUDITY.test(t))return "nudity";
+  if(KX_RACE.test(t))return "race";
+  if(KX_OPINION.test(t))return "opinion";
+  if(KX_AGE.test(t))return "age";
+  if(KX_VAGUE[t])return "vague";
+  if(KX_BODY_OK[t])return "";
+  for(var i=0;i<w.length;i++){if(KX_BODY[w[i]])return "body"}
+  if(ev&&FIN_NOBODY.test(ev)&&/^(product photography|product photo|still life|table top|flat lay)$/.test(t))return "context";
+  return "";
+}
+/* the whole gate in one place, so the two accept paths cannot drift apart */
+function kxCheck(t,st,toks,loose){
+  if(!t||t.length<3||t.length>40)return "len";
+  if(toks.length>3)return "words";
+  if(kwBanned(t)||kwSpam(t)||BRANDS.test(t)||GENERIC.test(t)||isSensitive(t))return "ban";
+  if(ABSTRACT.test(t)||BATCH_BAN.test(t)||FIN_BAD.test(t)||FIN_MOOD.test(t)||FIN_OPINION.test(t))return "mood";
+  if(kxBan(t,st.ev))return "kx";
+  if(!finRoots(t).length)return "root";
+  return "";
+}
 var KW_FLOOR=40,KW_TARGET=50,KW_CAP=50;   /* his rule: aim for 50, never under 40, never over 50 */
 var FIN_MIN=KW_FLOOR,FIN_MAX=KW_CAP,FIN_TARGET=KW_TARGET,FIN_DESC=200;
 var FIN_FUNC={a:1,an:1,the:1,of:1,in:1,on:1,at:1,and:1,with:1,for:1,to:1,by:1,from:1,into:1,over:1,under:1,near:1,as:1};
-var FIN_ALIAS={metallic:"metal",metalic:"metal",golden:"gold",gilded:"gold",jewellery:"jewelry",jewels:"jewelry",colours:"color",colour:"color",colors:"color",grey:"gray",glossy:"gloss",shiny:"shine",shining:"shine",sheen:"shine",polished:"polish",hoops:"loop",hoop:"loop",circular:"circle",circlets:"circle",stackable:"stack",stacking:"stack",stacked:"stack",minimalist:"minimal",minimalism:"minimal"};
+var FIN_ALIAS={metallic:"metal",metalic:"metal",golden:"gold",gilded:"gold",jewellery:"jewelry",jewels:"jewelry",colours:"color",colour:"color",colors:"color",grey:"gray",glossy:"gloss",shiny:"shine",shining:"shine",sheen:"shine",polished:"polish",hoops:"loop",hoop:"loop",circular:"circle",circlets:"circle",stackable:"stack",stacking:"stack",stacked:"stack",minimalist:"minimal",minimalism:"minimal",blond:"blonde",centre:"center",theatre:"theater",metre:"meter",litre:"liter",catalogue:"catalog",ageing:"aging",aluminium:"aluminum"};
 var FIN_NEAR=[
  ["loop","circle","hoop"],
  ["shine","gloss","sheen","lustre","luster","sparkle"],
@@ -3024,7 +3078,13 @@ var FIN_NEAR=[
  ["outdoor","outside","exterior"],
  ["profile","side view","side profile","profile view"],
  ["upper body","half body","waist up","torso"],
- ["soft light","soft lighting","diffused light"]
+ ["soft light","soft lighting","diffused light"],
+ ["woman","female","lady","girl"],
+ ["man","male","guy","boy"],
+ ["portrait","headshot","head shot"],
+ ["blonde","blond"],
+ ["color","colour"],
+ ["backdrop","background"]
 ];
 var FIN_NEARIDX={};
 FIN_NEAR.forEach(function(g,i){g.forEach(function(w){if(FIN_NEARIDX[w]==null)FIN_NEARIDX[w]=i})});
@@ -3034,16 +3094,19 @@ var FIN_BAD=/^(no|without|non)\s|^(small|large|tiny|single|several|many|few)\s+(
 var FIN_BG=/\b(background|backdrop|surface|table|wall|floor|plain|neutral|studio|light|lighting|shadow|shadows|daylight|sunlight|indoor|outdoor|interior|beige|white|grey|gray)\b/;
 var FIN_COMP=/\b(close up|macro|copy space|negative space|still life|product photography|product photo|flat lay|sharp focus|composition|framing|angle|view|shot|overhead|top view|detail shot)\b/;
 function finAcceptLoose(w,st){
-  /* the same checks, but one new word is enough: only used to reach his floor of forty */
+  /* same gate, one new root is enough: only used to reach the target */
   var t=String(w==null?"":w).toLowerCase().replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
-  if(!t||t.length<3||t.length>40)return false;
-  if(t.split(" ").length>3)return false;
-  if(kwBanned(t)||kwSpam(t)||BRANDS.test(t)||GENERIC.test(t)||isSensitive(t))return false;
-  if(ABSTRACT.test(t)||BATCH_BAN.test(t)||FIN_BAD.test(t)||FIN_MOOD.test(t)||FIN_OPINION.test(t))return false;
+  var toks=t.split(" ");
+  if(kxCheck(t,st,toks))return false;
   var roots=finRoots(t),fresh=0;
-  if(!roots.length)return false;
   var sig=roots.slice().sort().join("+");
   if(st.sig&&st.sig[sig])return false;
+  var head=kxHead(t);
+  if(head&&st.head&&st.head[head])return false;
+  var f=finNearId(t);
+  if(f&&st.near[f])return false;
+  if(toks.length===1&&st.insub&&st.insub[t])return false;
+  if(toks.length>1){for(var ti=0;ti<toks.length;ti++){if(!FIN_FUNC[toks[ti]]&&st.tok&&st.tok[toks[ti]])return false}}
   roots.forEach(function(r){if(!(st.roots[r]||0))fresh++});
   if(fresh<1)return false;
   var used=0;
@@ -3051,7 +3114,9 @@ function finAcceptLoose(w,st){
   if(used>=3)return false;
   if(st.out.length>=FIN_MAX)return false;
   roots.forEach(function(r){st.roots[r]=(st.roots[r]||0)+1});
-  var f=finNearId(t);if(f)st.near[f]=1;
+  if(head&&st.head)st.head[head]=1;
+  if(toks.length===1){if(st.tok)st.tok[t]=1}else{toks.forEach(function(x){if(!FIN_FUNC[x]&&st.insub)st.insub[x]=1})}
+  if(f)st.near[f]=1;
   if(st.sig)st.sig[sig]=1;
   st.out.push(t);
   return true;
@@ -3081,25 +3146,29 @@ function finNearId(w){
 }
 function finAccept(w,st){
   var t=String(w==null?"":w).toLowerCase().replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
-  if(!t||t.length<3||t.length>40)return false;
   var toks=t.split(" ");
-  if(toks.length>3)return false;
-  if(kwBanned(t)||kwSpam(t)||BRANDS.test(t)||GENERIC.test(t)||isSensitive(t))return false;
-  if(ABSTRACT.test(t)||BATCH_BAN.test(t))return false;
-  if(FIN_BAD.test(t)||FIN_MOOD.test(t)||FIN_OPINION.test(t))return false;
+  if(kxCheck(t,st,toks))return false;
   var roots=finRoots(t);
-  if(!roots.length)return false;
   var sig=roots.slice().sort().join("+");
   if(st.sig&&st.sig[sig])return false;
-  /* v63: up to three DIFFERENT phrases may share one root word (long hair / wavy hair / black hair),
-     because each is a different search term; the same phrase twice and near-synonyms are still refused */
-  var used=0;
-  roots.forEach(function(r){used=Math.max(used,st.roots[r]||0)});
-  if(used>=3)return false;
+  var head=kxHead(t);
+  if(head&&st.head&&st.head[head])return false;            /* one keyword per head noun */
   var f=finNearId(t);
-  if(f&&st.near[f])return false;
+  if(f&&st.near[f])return false;                           /* no near-synonym padding */
+  if(toks.length===1&&st.insub&&st.insub[t])return false;  /* the phrase already covers this word */
   if(st.out.length>=FIN_MAX)return false;
+  if(toks.length>1){                                       /* "denim" then "denim top": the fuller phrase wins */
+    for(var ti=0;ti<toks.length;ti++){
+      var tk=toks[ti];
+      if(FIN_FUNC[tk]||!st.tok||!st.tok[tk])continue;
+      var ix=st.out.indexOf(tk);
+      if(ix>=0)st.out.splice(ix,1);
+      delete st.tok[tk];
+    }
+  }
   roots.forEach(function(r){st.roots[r]=(st.roots[r]||0)+1});
+  if(head&&st.head)st.head[head]=1;
+  if(toks.length===1){if(st.tok)st.tok[t]=1}else{toks.forEach(function(x){if(!FIN_FUNC[x]&&st.insub)st.insub[x]=1})}
   if(f)st.near[f]=1;
   if(st.sig)st.sig[sig]=1;
   st.out.push(t);
@@ -3110,25 +3179,18 @@ var FIN_PEOPLE=[
  ["portrait",/\b(portrait|face|profile|headshot|woman|man|girl|boy)\b/],
  ["studio portrait",/\bstudio\b/],
  ["portrait photography",/\bportrait\b/],
- ["female portrait",/\b(woman|girl|lady)\b/],
- ["male portrait",/\b(man|boy|guy)\b/],
- ["beauty portrait",/\b(beauty|makeup|skin)\b/],
- ["fashion portrait",/\b(fashion|denim|top|dress|outfit|wearing)\b/],
  ["casual outfit",/\b(casual|jeans|denim|shirt|top)\b/],
- ["hair style",/\bhair\b/],
- ["long hair",/\blong\b[\s\S]*\bhair\b/],
- ["wavy hair",/\bwavy\b/],
- ["dark hair",/\bdark\b/],
- ["black hair",/\bblack\b/],
- ["vertical portrait",/\bvertical\b/],
  ["half body shot",/\b(half|upper|waist)\b/],
+ ["upper body shot",/\b(upper|waist)\b/],
  ["plain backdrop",/\b(plain|neutral|simple)\b/],
  ["gray backdrop",/\b(gr[ae]y|neutral)\b/],
+ ["studio shot",/\bstudio\b/],
+ ["studio light",/\bstudio\b/],
+ ["soft lighting",/\b(soft|diffus|natural)\b/],
+ ["natural light",/\b(natural|daylight|window)\b/],
+ ["copy space",/\b(plain|empty|background|backdrop)\b/],
  ["looking away",/\b(looking away|side|profile)\b/],
- ["bare shoulders",/\bshoulders?\b/],
- ["smooth skin",/\bskin\b/],
- ["natural makeup",/\bmakeup\b/],
- ["young adult",/\b(young|adult)\b/],
+ ["indoor",/\b(indoor|studio|inside)\b/],
  ["denim top",/\bdenim\b/],
  ["strapless top",/\bstrapless\b/],
  ["casual wear",/\bcasual\b/]
@@ -3159,15 +3221,13 @@ function finVisPhrases(vis){
     var w=finWords(v);
     if(!w.length)return;
     if(w.length===2)out.push(w.join(" "));
+    var last="";
+    for(var q=w.length-1;q>=0;q--){if(!FIN_FUNC[w[q]]&&w[q].length>=3){last=w[q];break}}
     for(var i=0;i<w.length;i++){
       var a=w[i];
       if(FIN_FUNC[a]||a.length<3)continue;
       if(!(KW_COLOR.test(a)||KW_MATERIAL.test(a)))continue;
-      for(var j=i+1;j<w.length;j++){
-        var b=w[j];
-        if(FIN_FUNC[b]||b.length<3)continue;
-        out.push(a+" "+b);
-      }
+      if(last&&last!==a)out.push(a+" "+last);
     }
   });
   return out;
@@ -3193,7 +3253,7 @@ function finCandidates(vis,desc){
   return list;
 }
 function finalKeywords(kw,vis,desc){
-  var st={roots:{},near:{},out:[],sig:{}},dropped=[];
+  var st={roots:{},near:{},out:[],sig:{},head:{},tok:{},insub:{},ev:String((vis||[]).join(" "))+" "+String(desc||"")},dropped=[];
   (kw||[]).forEach(function(w){
     if(st.out.length>=FIN_MAX){dropped.push(String(w));return}
     if(!finAccept(w,st))dropped.push(String(w));
