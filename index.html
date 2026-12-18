@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-iRvXHBiSPf4w7MmV6o6AaiEH6124n0InV529TI4oJvc='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-7rTIGi9liSbpmT2X0OAE/Zo/a+pVNX51pc5LKKddJiE='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -528,7 +528,7 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
-var BUILD_STAMP="v66.4";
+var BUILD_STAMP="v66.5";
 function showOldVersion(t){
   try{
     var ar=(typeof lang!=="undefined"&&lang==="ar")||String(navigator.language||"").slice(0,2)==="ar";
@@ -2834,7 +2834,7 @@ function kwCatTerms(desc){
   });
   return out;
 }
-var KW_TARGET=20;
+var KW_TARGET=KW_CAP;   /* v66.5: one target, 50, shared with the gate */
 var KWDIAG={in:0,unsup:0,sens:0,brand:0,generic:0,len:0,dup:0};
 function isoNum(n){return "\u2066"+n+"\u2069"}
 function kwReasonLine(dg,nkw){
@@ -3383,7 +3383,20 @@ function finCandidates(vis,desc){
   kwCatTerms(desc).forEach(function(w){list.push(w)});
   return list;
 }
-function finalKeywords(kw,vis,desc){
+/* v66.5: the only function a row goes through now. It drops exactly one thing: an exact duplicate
+   of a word already in the row. Everything else the model wrote is kept and exported; risky words are
+   flagged for display by kwReview, never removed. */
+function finalKeywords(list,vis,desc){
+  var out=[],seen={},dup=0,raw=(Array.isArray(list)?list:[]);
+  raw.forEach(function(x){
+    var t=String(x==null?"":x).toLowerCase().replace(/[^a-z0-9\s-]/g," ").replace(/-/g," ").replace(/\s+/g," ").trim();
+    if(!t)return;
+    if(seen[t]){dup++;return}
+    seen[t]=1;out.push(t);
+  });
+  return {keywords:out,inN:raw.length,dropped:[],dup:dup};
+}
+function kwEngine(kw,vis,desc){
   var st={roots:{},near:{},out:[],sig:{},head:{},tok:{},insub:{},concept:{},frag:{},ev:String((vis||[]).join(" "))+" "+String(desc||"")},dropped=[];
   (kw||[]).forEach(function(w){
     if(st.out.length>=FIN_MAX){dropped.push(String(w));return}
@@ -3450,7 +3463,7 @@ var KX_WHY={nudity:"كلمة قريبة من العُري",race:"عرق أو ج�
  frag:"جزء من عبارة موجودة",extra:"مش من مفردات الستوك المعتادة"};
 function kwReview(list,vis,desc){
   var ev=String((vis||[]).join(" "))+" "+String(desc||"");
-  var clean=finalKeywords(list,vis,desc).keywords,keepMap={},seen={},out=[],flags={};
+  var clean=kwEngine(list,vis,desc).keywords,keepMap={},seen={},out=[],flags={};
   clean.forEach(function(k){keepMap[k]=1});
   (list||[]).forEach(function(raw){
     var t=String(raw==null?"":raw).toLowerCase().replace(/[^a-z0-9\s-]/g," ").replace(/-/g," ").replace(/\s+/g," ").trim();
