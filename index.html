@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-WdduNqhPUKKfWCMYHa4gT5V9K2UaRsyoR9ubjt4bYO8='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-iQw3eS1TMEj4qyU1/7UdEMd49tobQiK6gUogVhvE7fg='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -528,7 +528,7 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
-var BUILD_STAMP="v66.7";
+var BUILD_STAMP="v67.0";
 function showOldVersion(t){
   try{
     var ar=(typeof lang!=="undefined"&&lang==="ar")||String(navigator.language||"").slice(0,2)==="ar";
@@ -2004,16 +2004,7 @@ function processOne(q){
    Up to BATCH_MAX photos travel in ONE request and come back as one JSON array, one entry per
    photo in the same order. Each entry is validated on its own; an entry that fails is retried as a
    normal single-photo request for that photo only. A batch that fails twice is not tried again. */
-function batchPrompt(n){
-  return "Describe each attached photo for Shutterstock. Reply with JSON only: an array of exactly "+n+" objects, in the same order as the photos, each with the keys title, description, keywords, category.\n"+
-  "title: a complete descriptive phrase of 60 to 120 characters in English, starting with a capital letter and with no full stop at the end: the subject first, then the clothing or the action, then the setting, for example \"Close-up portrait of a young woman in a blue denim top against a plain gray background\". A title under 60 characters is rejected.\n"+
-  "description: ONE plain sentence, 40 to 190 characters, only what is visible in THIS photo: lead with what the object is, then its colour, material, arrangement, background and light. Never repeat a clause, never say the same thing twice, never reuse a sentence shape from another photo.\n"+
-  "keywords: EXACTLY 50 keywords in English, lowercase, the most important first, and never fewer than 40. Every keyword must point at something you can SEE in that photo: the object, its shape, its material, its colour, the body part it sits on, the background, the light, the way it is arranged. Every keyword must add a DIFFERENT idea: never use a word that another keyword already uses (if you write gold ring, no other keyword may contain gold or ring), never write a synonym or a rewording of a keyword you already have, and never pad the list to reach a number. Cover different facets instead: the object, its shape, its material, its colour, the arrangement, the background, the light, the shot type. No sentences, no brand names, no people's names, no camera settings.\n"+
-  "Prefer the words a buyer actually types into the search box: the subject, the garment and its details, the makeup, the pose, the framing, the light, the setting, the real colours, and the genre. NEVER write these, they are filler that describes no photo: detail shot, simple design, adornment, refined, composition, concept, background texture, production words, anatomy details, mood or opinion, guessed professions, race, age.\n"+
-  "Write \"copy space\" only if a large empty area really is visible in that photo. Write \"macro\" only if the photo really is an extreme close-up. Otherwise leave both out.\n"+
-  "category: exactly one of: "+SS_CATS.join(", ")+".\n"+
-  "English only. Nothing outside the JSON.";
-}
+function batchPrompt(n){return "Look at this photo carefully, then write its Shutterstock metadata.\n\ntitle: a complete descriptive phrase of 60 to 120 characters, not a fragment and not two words. It names the subject first, then what the subject is wearing or doing, then the setting, for example \\\"Close-up portrait of a young woman in a blue denim top against a gray background\\\". Start with a capital letter, never end with a period, no keyword stuffing and no lists of words. No opinion adjectives.\n\ndescription: ONE separate sentence of English, 80 to 190 characters, fuller than the title and never repeating the title word for word and never starting with the same words as the title. It must add at least one visible detail the title does not have: the light, the angle, the time of day, or a small object in the frame. Start with the shot type and the subject. Say only what is visible: subject, clothing and its colours, hair, pose, setting, background, light. Never write \\\"She has\\\" or \\\"He has\\\", never tell a story, never add emotion that is not obvious, never name brands, products, places or people, never add camera or technical data, never write a second sentence, never end with a list of keywords.\n\nNever write a body part or a person's features as a keyword. Never guess race, nationality or age.\n\nEvery keyword is a phrase of one to three words, never a word split out of a phrase: \\\"denim top\\\", \\\"long hair\\\", \\\"wavy hair\\\", \\\"black hair\\\", \\\"pink lipstick\\\", \\\"studio light\\\", \\\"gray background\\\", \\\"copy space\\\", \\\"close up\\\", \\\"half body\\\". If a thing is described by two words, keep them together.\n\nkeywords: aim for exactly 50 distinct keywords, and 40 is the floor. Every one must be visible in this photo or directly implied by it. Order them from most important to least important, one concept each, and use as many real facets as this photo actually has. Never split a phrase into single words and never use anatomy to reach a number: if only 42 real phrases exist, return 42. Use the subject; the garment and its details (collar, lapel, sleeve, long sleeve, button, pocket, zip, seam, fabric texture, fit); makeup and grooming when visible (makeup, lipstick, eyeliner, mascara, eyeshadow, blush, natural makeup, hairstyle, hair colour, hair length, hair texture); pose and view (standing, front view, side view, three quarter view, profile, looking at camera, looking away); framing (close up, medium shot, half body, upper body, full body, waist up, copy space, negative space, centred); light and setting (studio, studio light, soft light, natural light, indoor, plain background); the real colours; and genre words (portrait, fashion, beauty, headshot). Use woman, man, girl or boy only when the photo clearly shows it. Banned and never used: nudity and anything near it, anatomy of any kind, race, ethnicity and nationality words, age words, opinion and mood words, guessed professions, filler words, and a second word for a concept already used. Colours must be exact.\n\ncategories: exactly two names from the 26 official Shutterstock names, spelled exactly as written.\n\nAnswer with this JSON shape only: {\\\"title\\\":\\\"...\\\",\\\"description\\\":\\\"...\\\",\\\"keywords\\\":[\\\"kw1\\\",\\\"kw2\\\"],\\\"categories\\\":[\\\"...\\\",\\\"...\\\"]}";}
 var BATCH_SCHEMA={type:"ARRAY",items:{type:"OBJECT",properties:{
   title:{type:"STRING"},
   description:{type:"STRING"},
@@ -3033,16 +3024,17 @@ function batchPromptRich(n){return batchPrompt(n)}
 var KW_GAP_SCHEMA={type:"object",properties:{keywords:{type:"array",items:{type:"string"}}},required:["keywords"]};
 function promptGapKw(e){
   var have=(e&&e.keywords||[]).join(", ");
-  var vis=(e&&e.visible||[]).join("; ");
-  return "This photo already has these keywords: "+have+".\n"+
-    "Visible facts recorded for it: "+vis+"\n"+
-    "Caption: "+String((e&&e.description)||"")+"\n\n"+
-    "Add MORE keywords that are true of this photo and not already in that list. Use the standard stock vocabulary: "+
-    "garment and its details, makeup and grooming, pose and expression that are visible, framing and composition, "+
-    "light and setting, real colours, and genre words. Each new keyword must be a phrase a buyer would search, "+
-    "a different idea from the ones already there, and visible in the photo. No people's names, no brands, "+
-    "no mood or opinion, no guessed profession, no race, no age, no anatomy detail.\n"+
-    "Return JSON: {\"keywords\": [\"...\", ...]} with at most "+(KW_CAP-(e&&e.keywords?e.keywords.length:0))+" new ones.";
+  var need=Math.max(1,KW_TARGET-((e&&e.keywords)?e.keywords.length:0));
+  var t="This is the same photo again. It already has these keywords:\n"+have+"\n\n"+
+    "Add "+need+" more distinct keywords so the list reaches exactly 50, that are clearly visible in this photo and are not already covered by the list above. "+
+    "Same rules: lowercase, no duplicates, no variants (smile and smiles count as one), no opinion words, no filler words, no race or ethnicity words, no age guesses, no object that is not in the photo, exact colours only.";
+  var d=String((e&&e.description)||"");
+  if(d.length<80||d.length>190||!d)t+="\n\nAlso rewrite the description as ONE stock-caption sentence of 80 to 190 characters that starts with the shot type and the subject and states only what is visible. The current one is: \""+d+"\"";
+  var ti=String((e&&e.title)||"");
+  if(ti.replace(/[.\s]+$/,"").length<60||ti.replace(/[.\s]+$/,"").length>120||!ti)t+="\n\nAlso give a new title: a complete descriptive phrase of 60 to 120 characters that names the subject, then what it is wearing or doing, then the setting. Capital first letter, no period at the end, and not the same words as the description.";
+  if(!(e&&e.categories&&e.categories.length>=2))t+="\n\nAlso give exactly two categories for this photo from the official list, spelled exactly as written, and make sure the two names are different.";
+  t+="\n\nAnswer with JSON only: {\"keywords\":[\"...\"],\"description\":\"...\",\"title\":\"...\",\"categories\":[\"...\",\"...\"]}";
+  return t;
 }
 function topUpWithModel(g,e,tries){
   tries=tries||0;
@@ -3498,6 +3490,32 @@ function kwEngine(kw,vis,desc){
 var KX_WHY={nudity:"كلمة قريبة من العُري",race:"عرق أو جنسية",body:"عضو جسم",opinion:"رأي أو مزاج",
  age:"عمر",vague:"كلمة مبوصفش حاجة",ban:"كلمة حشو",dup:"مكررة",concept:"نفس فكرة كلمة تانية",
  frag:"جزء من عبارة موجودة",extra:"مش من مفردات الستوك المعتادة"};
+
+/* v67.0: the app's word lists, verbatim, used here to FLAG a word (never to remove it) */
+var APP_OPINION="adorable alluring amazing appealing appealingly attractive attractively beautiful beautifully calm charming cheerful chic confident contemplative cute delicate desirable dreamy elegance elegant emotion expressionless exquisite fashionable flawless glamorous glamour good-looking gorgeous grace graceful handsome happiness happy ideal joyful lovely magnificent melancholy moody nice peaceful pensive perfect pretty romantic sad sadness sensual sensuality serene sexy smiling stunning stylish thoughtful trendy wonderful youth youthful".split(" ");
+var APP_AGE="20s 30s 40s 50s 60s adult aged baby child elderly fifties forties kid kids middle-aged middleaged old senior sixties teen teenage teenager thirties twenties young youth".split(" ");
+var APP_NUDITY="bare barefoot bikini bra bras erotic exposed intimate lingerie naked nude nudity panties panty provocative revealing seductive sensuality strip stripping suggestive thong topless underwear undress undressed undressing".split(" ");
+var APP_BODY="abdomen ankle ankles arm arms back backs belly bodies body breast breasts cheek cheekbone cheekbones cheeks chest chin clavicle cleavage collarbone collarbones ear earlobe earlobes ears elbow elbows eye eyebrow eyebrows eyelash eyelashes eyes face faces feet finger fingers foot forehead hand hands hip hips jaw jawline jaws knee knees knuckle knuckles lash lashes leg legs lip lips locks mouth muscle muscles navel neck nose nostril nostrils pore pores pupil pupils shoulder shoulders skin spine stomach strands teeth thigh thighs throat toe toes tongue tooth torso torsos tresses waist wrist wrists".split(" ");
+var APP_ETHNIC="aboriginal african african-american american arab arabic asian brazilian british caucasian chinese dutch egyptian english ethnic ethnicity european expat filipino foreigner french german greek hispanic immigrant indian irish italian japanese korean latina latino mexican nationality native nigerian oriental pakistani polish race racial russian spanish swedish thai tribal turkish vietnamese".split(" ");
+var APP_FILLER="aesthetic ambiance ambience atmosphere candid composition concept copy detail details essence female frame framing gaze human humans idea illumination image images individual individuals lifestyle look macro male model models mood peachy people person persons photo photograph photographs photography photos picture pictures portraiture raven scene selfie shoot shot space stock style styles subject tube vibe view".split(" ");
+var APP_BANNED_PHRASES=["bare shoulder","bare shoulders","bare skin","blank space","close-up shot","commercial photography","fashion photography","female portrait","high quality","high resolution","male portrait","no people","one person","portrait photography","product photography","professional photography","smooth skin","stock image","stock photo","stock photography"];
+var APP_ALLOWED=["close up","copy space","denim top","eye level","front view","full body","hair color","hair colour","hair length","hair texture","half body","long sleeve","looking at camera","looking away","medium shot","natural light","natural makeup","negative space","plain background","short sleeve","side view","soft light","studio light","three quarter view","upper body","waist up","white shirt"];
+var APP_SET={};
+APP_OPINION.forEach(function(w){APP_SET[w]="opinion"});
+APP_AGE.forEach(function(w){APP_SET[w]="age"});
+APP_NUDITY.forEach(function(w){APP_SET[w]="nudity"});
+APP_BODY.forEach(function(w){APP_SET[w]="body"});
+APP_ETHNIC.forEach(function(w){APP_SET[w]="race"});
+APP_FILLER.forEach(function(w){APP_SET[w]="ban"});
+APP_BANNED_PHRASES.forEach(function(w){APP_SET[w]="ban"});
+function appWhy(t){
+  if(!t)return "";
+  if(APP_ALLOWED.indexOf(t)>=0)return "";
+  if(APP_SET[t])return APP_SET[t];
+  var toks=String(t).split(" ");
+  for(var i=0;i<toks.length;i++){if(APP_SET[toks[i]])return APP_SET[toks[i]]}
+  return "";
+}
 function descFlagWords(d){
   var out=[],seen={},txt=String(d||"").toLowerCase();
   txt.replace(/[^a-z0-9\s]/g," ").split(/\s+/).forEach(function(w){
@@ -3521,7 +3539,7 @@ function kwReview(list,vis,desc){
     var why="";
     if(seen[t])why="dup";
     else if(!keepMap[t]){
-      why=kxBan(t,ev)||"";
+      why=appWhy(t)||kxBan(t,ev)||"";
       if(!why&&!(KX_ALLOW[t]||KX_BODY_OK[t])){
         if(kwBanned(t)||kwSpam(t)||GENERIC.test(t))why="ban";
         else if(FIN_OPINION.test(t)||FIN_MOOD.test(t))why="opinion";
