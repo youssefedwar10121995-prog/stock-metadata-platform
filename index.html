@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-TDovIbadxpO4kNy6bp4xB0hIfnMfDlwQWcmtzJ7b8Hw='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-WdduNqhPUKKfWCMYHa4gT5V9K2UaRsyoR9ubjt4bYO8='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -528,7 +528,7 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
-var BUILD_STAMP="v66.6";
+var BUILD_STAMP="v66.7";
 function showOldVersion(t){
   try{
     var ar=(typeof lang!=="undefined"&&lang==="ar")||String(navigator.language||"").slice(0,2)==="ar";
@@ -2006,10 +2006,10 @@ function processOne(q){
    normal single-photo request for that photo only. A batch that fails twice is not tried again. */
 function batchPrompt(n){
   return "Describe each attached photo for Shutterstock. Reply with JSON only: an array of exactly "+n+" objects, in the same order as the photos, each with the keys title, description, keywords, category.\n"+
-  "title: 5 to 8 words in English, what the photo shows.\n"+
+  "title: a complete descriptive phrase of 60 to 120 characters in English, starting with a capital letter and with no full stop at the end: the subject first, then the clothing or the action, then the setting, for example \"Close-up portrait of a young woman in a blue denim top against a plain gray background\". A title under 60 characters is rejected.\n"+
   "description: ONE plain sentence, 40 to 190 characters, only what is visible in THIS photo: lead with what the object is, then its colour, material, arrangement, background and light. Never repeat a clause, never say the same thing twice, never reuse a sentence shape from another photo.\n"+
-  "keywords: 20 to 23 keywords in English, lowercase, the most important first. Every keyword must point at something you can SEE in that photo: the object, its shape, its material, its colour, the body part it sits on, the background, the light, the way it is arranged. Every keyword must add a DIFFERENT idea: never use a word that another keyword already uses (if you write gold ring, no other keyword may contain gold or ring), never write a synonym or a rewording of a keyword you already have, and never pad the list to reach a number. Cover different facets instead: the object, its shape, its material, its colour, the arrangement, the background, the light, the shot type. No sentences, no brand names, no people's names, no camera settings.\n"+
-  "NEVER write these, they are filler that describes no photo: no people, detail shot, simple design, style, adornment, refined, simple, elegant, beautiful, composition, lighting, concept, background texture.\n"+
+  "keywords: EXACTLY 50 keywords in English, lowercase, the most important first, and never fewer than 40. Every keyword must point at something you can SEE in that photo: the object, its shape, its material, its colour, the body part it sits on, the background, the light, the way it is arranged. Every keyword must add a DIFFERENT idea: never use a word that another keyword already uses (if you write gold ring, no other keyword may contain gold or ring), never write a synonym or a rewording of a keyword you already have, and never pad the list to reach a number. Cover different facets instead: the object, its shape, its material, its colour, the arrangement, the background, the light, the shot type. No sentences, no brand names, no people's names, no camera settings.\n"+
+  "Prefer the words a buyer actually types into the search box: the subject, the garment and its details, the makeup, the pose, the framing, the light, the setting, the real colours, and the genre. NEVER write these, they are filler that describes no photo: detail shot, simple design, adornment, refined, composition, concept, background texture, production words, anatomy details, mood or opinion, guessed professions, race, age.\n"+
   "Write \"copy space\" only if a large empty area really is visible in that photo. Write \"macro\" only if the photo really is an extreme close-up. Otherwise leave both out.\n"+
   "category: exactly one of: "+SS_CATS.join(", ")+".\n"+
   "English only. Nothing outside the JSON.";
