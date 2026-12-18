@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-kqK5ozpgWXwvc+pmIDllE7t7kjwHnlSox/SSeWjGzz8='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-cHVBMBwhs2qaPAINgVMK+GXKqLuxvor128knF/OBJWo='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
-<link rel="manifest" href="manifest.webmanifest?v=v64.3">
+<link rel="manifest" href="manifest.webmanifest?v=v64">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
@@ -528,7 +528,7 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
-var BUILD_STAMP="v64.3";
+var BUILD_STAMP="v64.4";
 function showOldVersion(t){
   try{
     var ar=(typeof lang!=="undefined"&&lang==="ar")||String(navigator.language||"").slice(0,2)==="ar";
@@ -821,7 +821,7 @@ function promptFacts(){
   "objects: every clearly visible object or prop with colour, material and one detail when visible, each with basis. setting: place (one or two words, only if identifiable), indoors or outdoors, time of day, basis. light: the visible light (for example soft daylight, golden hour, studio light), basis. camera: shot (for example close up, half body, full length, wide angle, macro) and orientation, basis.\n"+
   "concepts: at most 6 ideas the image truly shows, basis \"visible\" only when the image clearly shows it (for example teamwork only when people are visibly working together), otherwise \"inferred\".\n"+
   "GARMENTS RULE: when a person wears anything visible, garments MUST list every piece (item, colour, material, pattern, details); never leave garments empty when your title or description names clothing. Every person who is clearly visible MUST have an entry in people.\n"+
-  "keywords: propose 80 to 95 DIFFERENT candidate search keywords (one to three words each), each as {text, basis}. A filter afterwards removes repeats, same-meaning words and unsuitable terms and keeps the best 40 to 50, so give more distinct, useful, image-related candidates than you need, best ones first. basis \"visible\" ONLY when that thing is clearly visible in the image, otherwise \"inferred\". Make them all different. NEVER use these words in a keyword: person, individual, human, people, model, brunette, attractive, gorgeous, pretty, beautiful, youth, youthful, elegance, grace, style, trendy, emotion, mood, and never a bare body part on its own (lips, nose, neck, arm, shoulder, collarbone, chin, cheek). At least 10 about composition, camera angle, light and background, and at least 8 about colours, materials and garment details when visible. Cover every visible subject, hair, each garment with colour and material, accessories, pose, objects with colour, background and setting elements, light, camera view and visible concepts. No synonyms of the same thing, no repeated words inside one keyword, no guesses, no mood words, no marketing labels such as lookbook, bridal style or fitness model, no brand names. Keep woman or man when clearly visible. Name each garment with ONE precise word (for example bra, thong, bikini, tank top, heels, sandals) and never list the same garment or shoe under several different words. Never use placeholder words such as unknown or none. Do not list body parts alone (neck, legs, arms, floor).\n"+
+  "keywords: propose 80 to 95 DIFFERENT candidate search keywords (one to three words each), each as {text, basis}. A filter afterwards removes repeats, same-meaning words and unsuitable terms and keeps the best 40 to 50, so give more distinct, useful, image-related candidates than you need, best ones first. basis \"visible\" ONLY when that thing is clearly visible in the image, otherwise \"inferred\". Make them all different. NEVER use: nudity words (nude, naked, topless, lingerie, undressed, erotic, seductive, exposed); race, nationality or ethnicity words; age words or numbers of years; and these anatomy words: clavicle, collarbone, jawline, elbow, chest, torso, abdomen, thigh, ankle, wrist, knuckle, armpit, navel, neck, arm, hand, finger, shoulder, leg, foot, knee, chin, cheek, forehead, eyebrow, head, back, waist, hip. Still never use: gorgeous, pretty, stunning, sexy, sensual, chic, elegant, style, trendy, mood, emotion. DO use the standard stock vocabulary when it is true of the photo: woman or man, girl or boy, person, model, face, hair, hairstyle, long hair, short hair, wavy hair, curly hair, straight hair, black hair, brown hair, blonde hair, red hair, dark hair, makeup, smile, smiling, lips, eyes, looking at camera, eye contact, skin, beautiful, beauty, attractive, glamour, fashion, portrait, headshot, close up, half body, upper body, full body, waist up, side view, three quarter view, profile view, front view, denim, denim top, denim jacket, jeans, shirt, dress, top, jewellery, earrings, necklace, watch, casual outfit, clothing, apparel, fabric, studio, studio light, soft lighting, natural light, indoor, outdoor, plain background, neutral background, negative space, copy space, and the real colours and real garments in the photo. Aim for 50 different valid keywords. At least 10 about composition, camera angle, light and background, and at least 8 about colours, materials and garment details when visible. Cover every visible subject, hair, each garment with colour and material, accessories, pose, objects with colour, background and setting elements, light, camera view and visible concepts. No synonyms of the same thing, no repeated words inside one keyword, no guesses, no mood words, no marketing labels such as lookbook, bridal style or fitness model, no brand names. Keep woman or man when clearly visible. Name each garment with ONE precise word (for example bra, thong, bikini, tank top, heels, sandals) and never list the same garment or shoe under several different words. Never use placeholder words such as unknown or none. Do not list body parts alone (neck, legs, arms, floor).\n"+
   "related: up to 40 extra search terms that real stock buyers use for exactly this subject: close synonyms, the concept or theme the image shows, and the usual search term for what is visible. GOAL: your keywords plus related together should reach 40 to 50 different, valid terms whenever the image allows it, covering colours, materials, garment details, pose, expression, hair, light, background, composition, camera angle, and the subject, style and image type buyers search. Each as {text, anchor, visible, kind}: visible=true only if you can see what it names, kind is \"visible\" for visible things, \"category\" for subject/style/image type (fashion, portrait, studio shot), \"mood\" for a plain mood really shown (calm, minimalist, bright), or \"use\" for a clear commercial use (fashion catalog, e-commerce); at most 3 of kind use or mood. Anchor is the visible thing in THIS image that justifies it (for example text \"portrait\" anchor \"woman face close up\"). One to three words each, and different from your own keywords above (no repeats or rewordings). Nothing that is not shown, no brand names, no marketing words, no body-part words (nose, lips, neck, head, stomach, skin) and no skin texture or pigment words, no website, banner, social media or portfolio words, no placeholder words. Leave it empty rather than invent.\n"+
   "title: a natural, complete, informative English title in plain words: who or what is shown, key garments with their colours, notable objects and the setting. At most 120 characters, no commas, no colons, no brand names, never cut mid-phrase, no filler. Start with the main subject.\n"+
   "title_short: the same idea as a complete phrase of at most 70 characters (for platforms with a 70 character title limit); also never cut mid-phrase.\n"+
@@ -2577,22 +2577,30 @@ function batchTopUp(kw,vis,desc,cat){
    search for, and a coverage rule keeps only words that trace back to what the photo shows. The rest of the
    fifty comes from synonyms and variants of those same visible things, never from filler. */
 var KW_BAN={};
+/* v64.4: filler only, plus the words he still refuses. Everything he named as standard stock
+   vocabulary (person, model, face, skin, lips, eyes, beautiful, beauty, attractive, glamour, top,
+   denim, colours...) is no longer here - it is allowed by name in KX_ALLOW below. */
 ["picture","pictures","image","images","high resolution","resolution","color image","colour image","editorial",
  "advertising","commercial","composition","full frame","frame","detail shot","macro detail","digital photography",
  "commercial photography","design object","craft","material","simple","clean","modern","design","item","items",
  "object","objects","background","photo shoot","photo studio","photography","artificial light","unknown","none","n a",
  "beauty industry","beauty care","beauty routine","beauty product","beauty treatment","beauty concept",
  "natural beauty","skincare","skin care","body care","cosmetic industry","wellness","wellbeing",
- "well-being","human body part","body","body part","people","human","human being","lifestyle","fashion model",
+ "well-being","human body part","body","body part","human","human being","lifestyle",
  "pedicure","skin texture","fabric texture","clothing detail","texture","close up shot",
  "photography of","stock photo","stock image","high quality","professional","concept","closeup",
  "advertising image","commercial portrait","professional photography","photoshoot","photo shoot","commercial use","royalty free",
- /* his banned words, 2026-12-18: opinion, identity and filler he never wants in a keyword */
- "brunette","brunettes","attractive","gorgeous","pretty","beautiful","stunning","charming","cute","sexy","sensual",
- "glamour","glamorous","chic","aesthetic","youth","youthful","person","persons","individual","individuals",
- "model","models","elegance","grace","graceful","style","stylish","trendy","facial features","emotion","mood","vibe",
- /* a body part on its own is not a search term */
- "lips","nose","neck","collarbone","arm","arms","shoulder","shoulders","chin","forehead","cheek","cheeks"].forEach(function(w){KW_BAN[w]=1});
+ /* still refused: opinion he named before and did not put back on the list */
+ "gorgeous","pretty","stunning","charming","cute","sexy","sensual","chic","aesthetic","elegance","elegant",
+ "grace","graceful","style","stylish","trendy","facial features","emotion","mood","vibe","flawless",
+ /* age */
+ "youth","youthful","aged","middle aged","years old",
+ /* nudity */
+ "undressed","undress","undressing","nude","naked","nudity","topless","lingerie","erotic","seductive",
+ "provocative","exposed","cleavage","stripping","intimate",
+ /* race and nationality */
+ "asian","african","caucasian","hispanic","latina","latino","arab","arabic","middle eastern","indian",
+ "european","oriental","ethnic","ethnicity","race","mixed race"].forEach(function(w){KW_BAN[w]=1});
 var KW_OK={};
 function kwBanned(t){return !!KW_BAN[String(t||"").toLowerCase().replace(/\s+/g," ").trim()]}
 var KW_COLOR=/\b(gold|golden|silver|rose gold|bronze|copper|black|white|grey|gray|beige|brown|red|pink|blue|green|yellow|purple|orange|ivory|cream|navy)\b/;
@@ -3013,36 +3021,50 @@ function writeWithRetry(g,st){
    portrait, woman/female, hair/face/skin) and words that describe nothing ("gaze", "illumination",
    "vertical", "product photography" on a model). Every one of them is refused by name before any
    count is reached, and the top-up list no longer carries a human-body vocabulary. */
-var KX_BODY={skin:1,face:1,eye:1,eyes:1,ear:1,ears:1,nose:1,lips:1,mouth:1,neck:1,clavicle:1,collarbone:1,
- jawline:1,jaw:1,chest:1,elbow:1,elbows:1,arm:1,arms:1,hand:1,hands:1,finger:1,fingers:1,shoulder:1,shoulders:1,
+var KX_BODY={nose:1,ear:1,ears:1,mouth:1,neck:1,clavicle:1,collarbone:1,jawline:1,jaw:1,chest:1,torso:1,
+ abdomen:1,stomach:1,elbow:1,elbows:1,arm:1,arms:1,hand:1,hands:1,finger:1,fingers:1,shoulder:1,shoulders:1,
  back:1,waist:1,leg:1,legs:1,foot:1,feet:1,knee:1,knees:1,chin:1,forehead:1,cheek:1,cheeks:1,eyebrow:1,eyebrows:1,
- hair:1,head:1,body:1,torso:1,abdomen:1,stomach:1,hip:1,hips:1,thigh:1,thighs:1,wrist:1,ankle:1,navel:1,
- lashes:1,eyelash:1,eyelashes:1,teeth:1,tooth:1,tongue:1,palm:1,thumb:1,knuckle:1,spine:1,bone:1,bones:1};
+ head:1,body:1,hip:1,hips:1,thigh:1,thighs:1,wrist:1,wrist:1,ankle:1,ankles:1,navel:1,armpit:1,armpits:1,
+ knuckle:1,knuckles:1,lashes:1,eyelash:1,eyelashes:1,teeth:1,tooth:1,tongue:1,palm:1,thumb:1,spine:1,bone:1,bones:1};
 /* the only body words that are real search terms on their own */
 var KX_BODY_OK={"long hair":1,"short hair":1,"wavy hair":1,"curly hair":1,"straight hair":1,"black hair":1,
  "dark hair":1,"brown hair":1,"blonde hair":1,"red hair":1,"gray hair":1,"grey hair":1,"hair style":1,
  "hairstyle":1,"haircut":1,"makeup":1,"eye makeup":1,"lipstick":1,"beard":1};
 var KX_RACE=/\b(asian|african|african american|caucasian|hispanic|latina|latino|arab|arabic|middle eastern|indian|european|oriental|ethnic|ethnicity|race|mixed race|dark skinned|light skinned|fair skinned|white woman|white man|black woman|black man)\b/;
 var KX_NUDITY=/\b(undress|undressed|undressing|nude|naked|nudity|topless|semi nude|lingerie|erotic|erotica|seductive|provocative|exposed|cleavage|stripping|intimate|see through)\b/;
-var KX_OPINION=/\b(attractive|gorgeous|pretty|beautiful|stunning|charming|cute|sexy|sensual|glamour|glamorous|chic|aesthetic|elegant|elegance|grace|graceful|stylish|style|trendy|lovely|adorable|perfect|ideal|confident|happy|emotion|emotional|mood|vibe|gaze|illumination|blush|flawless)\b/;
+var KX_OPINION=/\b(gorgeous|pretty|stunning|charming|cute|sexy|sensual|chic|aesthetic|elegant|elegance|grace|graceful|stylish|style|trendy|lovely|adorable|perfect|ideal|confident|happy|emotion|emotional|mood|vibe|gaze|illumination|blush|flawless)\b/;
 var KX_AGE=/\b(youth|youthful|aged|middle aged|years old|twenties|thirties|forties|teenage)\b/;
 var KX_VAGUE={vertical:1,horizontal:1,square:1,illumination:1,gaze:1,look:1,shot:1,image:1,photo:1,picture:1,
  long:1,short:1,wavy:1,curly:1,straight:1,dark:1,light:1,bright:1,soft:1,smooth:1,clear:1,natural:1,modern:1,
  simple:1,plain:1,large:1,small:1,tall:1,thin:1,peachy:1,product:1,undressed:1,
  raven:1,locks:1,tresses:1,mane:1,complexion:1,physique:1,curves:1,glow:1,radiance:1,aura:1,
- allure:1,charm:1,poise:1,countenance:1,visage:1,silhouette:1,tube:1,top:1,figure:1,beauty:1};
+ allure:1,charm:1,poise:1,countenance:1,visage:1,silhouette:1,figure:1,tube:1};
 /* v64.3: the phrases that ARE real stock search terms (his list, 2026-12-18). They pass the body
    and filler checks, and they are exempt from the one-head rule so long hair / wavy hair / black hair
    and denim / denim top can stand together when the photo really shows them. */
-var KX_ALLOW={"long hair":1,"short hair":1,"wavy hair":1,"curly hair":1,"straight hair":1,"black hair":1,
- "brown hair":1,"dark hair":1,"blonde hair":1,"red hair":1,"hair style":1,"hairstyle":1,
- "denim":1,"denim top":1,"denim jacket":1,"denim shirt":1,"denim fabric":1,"jeans":1,
- "casual outfit":1,"casual wear":1,"apparel":1,"clothing":1,"fabric":1,
- "close up":1,"half body":1,"upper body":1,"full body":1,"side view":1,"three quarter view":1,
- "profile view":1,"front view":1,"waist up":1,"half body shot":1,"upper body shot":1,"full body shot":1,
- "studio light":1,"soft lighting":1,"natural light":1,"indoor":1,"outdoor":1,
- "plain background":1,"neutral background":1,"negative space":1,"copy space":1,
- "portrait":1,"fashion":1,"beauty portrait":1};
+var KX_BODYW={skin:1,face:1,hair:1,lips:1,eyes:1,eye:1};
+var KX_ALLOW={
+ /* subject */
+ "woman":1,"women":1,"man":1,"men":1,"girl":1,"boy":1,"person":1,"model":1,"female":1,"male":1,"lady":1,"guy":1,
+ /* face and hair */
+ "face":1,"hair":1,"eye":1,"hairstyle":1,"hair style":1,"long hair":1,"short hair":1,"wavy hair":1,"curly hair":1,
+ "straight hair":1,"black hair":1,"brown hair":1,"blonde hair":1,"red hair":1,"dark hair":1,"makeup":1,
+ "smile":1,"smiling":1,"lips":1,"eyes":1,"looking at camera":1,"eye contact":1,"skin":1,
+ /* beauty and genre */
+ "beautiful":1,"beauty":1,"attractive":1,"glamour":1,"fashion":1,"portrait":1,"headshot":1,
+ "close up":1,"half body":1,"upper body":1,"full body":1,"waist up":1,"side view":1,
+ "three quarter view":1,"profile view":1,"front view":1,"half body shot":1,"upper body shot":1,"full body shot":1,
+ "beauty portrait":1,"studio portrait":1,"portrait photography":1,
+ /* garments and accessories */
+ "denim":1,"denim top":1,"denim jacket":1,"denim shirt":1,"denim fabric":1,"jeans":1,"shirt":1,"dress":1,
+ "top":1,"jewellery":1,"jewelry":1,"earrings":1,"necklace":1,"watch":1,"casual outfit":1,"casual wear":1,
+ "clothing":1,"apparel":1,"fabric":1,"strapless top":1,
+ /* setting and light */
+ "studio":1,"studio shot":1,"studio light":1,"soft lighting":1,"natural light":1,"indoor":1,"outdoor":1,
+ "plain background":1,"neutral background":1,"negative space":1,"copy space":1,"gray backdrop":1,"grey backdrop":1,
+ /* colours */
+ "grey":1,"gray":1,"white":1,"black":1,"blue":1,"red":1,"green":1,"pink":1,"beige":1,"brown":1
+};
 /* one keyword per head noun: portrait / female portrait / studio portrait are one idea */
 function kxHead(t){
   var w=String(t||"").split(" ").filter(function(x){return x&&!FIN_FUNC[x]});
@@ -3059,6 +3081,7 @@ function kxBan(t,ev){
   if(KX_VAGUE[t])return "vague";
   if(KX_ALLOW[t]||KX_BODY_OK[t])return "";
   for(var i=0;i<w.length;i++){if(KX_BODY[w[i]])return "body"}
+  for(var j=0;j<w.length;j++){if(KX_BODYW[w[j]])return "body"}
   if(ev&&FIN_NOBODY.test(ev)&&/^(product photography|product photo|still life|table top|flat lay)$/.test(t))return "context";
   return "";
 }
@@ -3188,9 +3211,13 @@ function finAccept(w,st){
 }
 var FIN_NOBODY=/\b(woman|women|man|men|girl|boy|person|people|hand|hands|finger|fingers)\b/;
 var FIN_PEOPLE=[
- ["portrait",/\b(portrait|face|profile|headshot|woman|man|girl|boy)\b/],
+ ["portrait",/\b(portrait|face|profile|headshot|woman|man|girl|boy|person|model)\b/],
  ["studio portrait",/\bstudio\b/],
  ["beauty portrait",/\b(beauty|makeup|skin)\b/],
+ ["headshot",/\b(headshot|portrait|face)\b/],
+ ["face",/\bface\b/],
+ ["hair",/\bhair\b/],
+ ["hairstyle",/\bhair\b/],
  ["long hair",/\blong\b/],
  ["wavy hair",/\bwavy\b/],
  ["curly hair",/\bcurly\b/],
@@ -3198,7 +3225,17 @@ var FIN_PEOPLE=[
  ["dark hair",/\bdark\b/],
  ["brown hair",/\bbrown\b/],
  ["blonde hair",/\bblonde?\b/],
- ["hair style",/\bhair\b/],
+ ["makeup",/\bmakeup\b/],
+ ["smile",/\b(smil|smile|happy|teeth)\b/],
+ ["smiling",/\b(smil|smile)\b/],
+ ["lips",/\blips?\b/],
+ ["eyes",/\beyes?\b/],
+ ["looking at camera",/\b(looking at camera|facing|front)\b/],
+ ["skin",/\bskin\b/],
+ ["beautiful",/\b(beautiful|beauty|pretty)\b/],
+ ["beauty",/\b(beauty|makeup|skin)\b/],
+ ["attractive",/\b(attractive|beautiful|pretty)\b/],
+ ["glamour",/\b(glamour|glamorous|makeup)\b/],
  ["close up",/\b(close|detail|macro)\b/],
  ["half body",/\b(half|waist)\b/],
  ["upper body",/\b(upper|waist)\b/],
@@ -3219,6 +3256,7 @@ var FIN_PEOPLE=[
  ["negative space",/\b(plain|empty|background|backdrop)\b/],
  ["looking away",/\b(looking away|side|profile)\b/],
  ["indoor",/\b(indoor|studio|inside)\b/],
+ ["outdoor",/\b(outdoor|outside)\b/],
  ["denim top",/\bdenim\b/],
  ["strapless top",/\bstrapless\b/],
  ["casual wear",/\bcasual\b/]
