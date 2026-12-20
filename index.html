@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-Z+gfwPCpWKHSjwdOKoCGjQikZisCdg6/cyx43XsH7j0='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DmuryU/Q5WcJrPJmTX+xXK1OnU/eMU9GIRUfBRDMCUQ=' 'sha256-psdTmNP26XByveoik6f8hOkhiABKkX+ztyS1SNaGNLI='; style-src 'sha256-U86IWDaC6+cIqnfit6QB2MqLjn11PA46aSN8yIvI1qs='; img-src data: blob: 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://script.google.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 
@@ -530,7 +530,7 @@ rel_up_saved:"تم حفظ ملف النموذج: {n}",rel_up_bad:"نوع الم�
 rel_files_empty:"مفيش ملفات نماذج مرفوعة لسه.",rel_apply_file:"تطبيقه على الصور",rel_save_file:"حفظ الملف",rel_up_applied:"تم تطبيق {n} على {k} صورة.",rel_up_del:"حذف ملف النموذج",
 rel_up_need:"ارفع ملف النموذج الأول."}};
 Object.keys(EXTRA_TXT).forEach(function(l){if(!LOCALES[l])LOCALES[l]={};for(var k in EXTRA_TXT[l])if(LOCALES[l][k]==null)LOCALES[l][k]=EXTRA_TXT[l][k]});
-var BUILD_STAMP="v68.0";
+var BUILD_STAMP="v68.1";
 function showOldVersion(t){
   try{
     var ar=(typeof lang!=="undefined"&&lang==="ar")||String(navigator.language||"").slice(0,2)==="ar";
@@ -3712,7 +3712,9 @@ function singleRun(q,st){
   });
 }
 function processBatch(qs,st){
-  return Promise.all(qs.map(function(q){
+  /* One photo is read, hashed and encoded at a time. The request now carries the original bytes,
+     so holding ten full-size photos in memory at once is what would freeze a phone. */
+  function one(q){
     var rel=false,rl=function(){if(!rel){rel=true;prepRelease()}};
     return prepAcquire().then(function(){return q.file.arrayBuffer()}).then(function(buf){
       return hashBuf(buf).then(function(hs){
@@ -3722,7 +3724,10 @@ function processBatch(qs,st){
         return prepare(q.file,buf,out).then(function(b64){rl();return {q:q,b64:b64,hash:hs,thumb:out.thumb}});
       });
     }).catch(function(){rl();return null});
-  })).then(function(list){
+  }
+  var seq=[];
+  return qs.reduce(function(p,q){return p.then(function(){return one(q).then(function(x){if(x)seq.push(x)})})},Promise.resolve()).then(function(){
+    var list=seq;
     var todo=list.filter(Boolean);
     if(!todo.length)return Promise.resolve();
     return callModel(todo.map(function(x){return x.b64}),batchPrompt(todo.length),BATCH_SCHEMA,ctl.batchLed,"batch of "+todo.length+" photos").then(function(j){
