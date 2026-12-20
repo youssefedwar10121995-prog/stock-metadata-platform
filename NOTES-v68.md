@@ -42,3 +42,10 @@ Verified in a headless browser with a mock Gemini (bench rig), 1200x800 photos:
 Not verified against the live Gemini API from here: both Gemini keys in the vault are dead (the test
 entry's service account was deleted; the other entry's key is rejected), so the 10-per-request answer
 quality is unproven until a real run on the phone.
+
+## v68.1 - one photo at a time in memory
+
+`processBatch` used to read and encode the whole batch with `Promise.all`. With the original bytes in
+the request that means ten full-size photos held at once, which is what froze a phone in the old batch
+tool. The photos are now read, hashed and encoded one after another, so the request is built from the
+same bytes with one photo's buffer live at a time. Nothing else changed; the same tests pass.
